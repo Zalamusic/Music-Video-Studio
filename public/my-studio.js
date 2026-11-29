@@ -90,14 +90,8 @@
  const parseServer=async response=>{let result;try{result=await response.json()}catch{throw Error('Server returned an invalid response')}
    if(!response.ok||!result.ok)throw Error(result.error||`Request failed (${response.status})`);return result;};
  async function checkEngine(){
-   $('engineStatus').textContent='Checking your local GPU connection…';
-   try{const status=await parseServer(await fetch(productionBase+'/local/status',{credentials:'same-origin',cache:'no-store'}));
-     engineReady=Boolean(status.readyToSubmit);$('engineStatus').textContent=engineReady
-       ?`Local engine ready: ${status.modelId||'model loaded'}.`
-       :status.message||'GPU model is not ready yet.';
-   }catch(error){engineReady=false;$('engineStatus').textContent=error.message==='Sign in with the CutLoopz owner account to use private generation.'
-     ?'Owner sign-in required for private video generation.':'Cannot check engine: '+error.message;}
-   return engineReady;
+ try{const r=await fetch('/api/customer/pilot/availability',{credentials:'same-origin',cache:'no-store'});engineReady=r.ok&&(await r.json()).available===true;}catch{engineReady=false;}
+ $('engineStatus').textContent=engineReady?'Customer production preparation available.':'Customer production is unavailable or sign-in is required.';return engineReady;
  }
  async function pollGeneration(){
    if(!productionJobId)return;
@@ -143,23 +137,17 @@
      await pollGeneration();
    }catch(error){notify('generationStatus','Unable to resume: '+error.message+'. No clips were automatically retried.',true);}
  }
+ let prepareProduction;
  async function generateVideo(){
-   const btn=$('generateVideo');
-   if(!$('audioRights').checked){notify('generationStatus','Confirm your right to use the audio and artist image first.',true);return;}
-   if(!lastSongFile||!lastPhotoFile){notify('generationStatus','Upload both the actual MP3/WAV and artist photo on Page 1 before generating.',true);return;}
-   const duration=selectedDuration();
-   if(!Number.isInteger(duration)||duration<15||duration>360||duration%5){notify('generationStatus','Choose a duration in 5-second increments, from 15 seconds to 6 minutes.',true);return;}
-   if(!await checkEngine()){notify('generationStatus','GPU engine not ready; check the connection above. No video was submitted.',true);return;}
-   const form=new FormData();form.append('song',lastSongFile);form.append('photo',lastPhotoFile);form.append('durationSeconds',String(duration));
-   form.append('format',$('format').value);form.append('creativeDirection',[$('visualStyle').value,$('direction').value,$('characterNotes').value].filter(Boolean).join('. ').slice(0,2000));
-   form.append('scenePrompts',JSON.stringify(scenes.map(s=>({startSeconds:s.startSeconds,prompt:s.prompt})).slice(0,40)));
-   btn.disabled=true;$('generationResults').hidden=true;$('generationStatus').textContent='Submitting your video to the local CutLoopz engine…';
-   try{const result=await parseServer(await fetch(productionBase+'/local/jobs',{method:'POST',credentials:'same-origin',body:form}));
-    productionJobId=result.jobId;try{localStorage.setItem(productionStorageKey(),productionJobId)}catch{}
-    $('generationResults').hidden=false;$('resumeGeneration').hidden=false;$('generationJobId').textContent='Production ID: '+productionJobId;
-    if(productionPollTimer)clearTimeout(productionPollTimer);
-    await pollGeneration();
-   }catch(error){notify('generationStatus',error.message,true);btn.disabled=false;}
+ const btn=$('generateVideo');if(btn.disabled)return;
+ const photos=[lastPhotoFile,...Array.from($('extraReferences').files)].filter(Boolean);
+ const duration=selectedDuration(),artistName=$('productionArtist').value.trim();
+ if(!$('audioRights').checked||!lastSongFile||!photos.length||photos.length>6||!artistName||!Number.isInteger(duration)||duration<15||duration>360||duration%5){notify('generationStatus','Enter artist name, audio, one to six photos, valid duration and confirm rights.',true);return;}
+ btn.disabled=true;
+ try{if(!await checkEngine())throw Error('Customer production is unavailable.');
+ if(!prepareProduction){const m=await import('/customer-production-review.js');prepareProduction=m.mountProductionReview({status:$('generationStatus'),receipt:$('productionReceipt')});}
+ await prepareProduction({song:lastSongFile,photos,artistName,durationSeconds:duration,format:$('format').value,creativeDirection:[$('visualStyle').value,$('direction').value,$('characterNotes').value].filter(Boolean).join('. ').slice(0,2000)});
+ }catch(e){notify('generationStatus',e.message,true);}finally{btn.disabled=false;}
  }
 
  const notify=(id,text,bad=false)=>{const node=$(id);if(node){node.textContent=text;node.style.color=bad?'#ffafaa':'';}};
@@ -274,7 +262,7 @@
    if(!window.confirm('Restore this CutLoopz project? This replaces the current draft and clears locally stored song/photo selections. Download a backup first if you want to keep them.'))return;
    clearTimeout(saveTimer);clearTimeout(serverTimer);
    lastSongFile=null;lastPhotoFile=null;
-   $('songAudio').value='';$('evaluationAudio').value='';$('artistPhoto').value='';updatePhotoPreview(null);
+   $('songAudio').value='';$('evaluationAudio').value='';$('artistPhoto').value='';$('extraReferences').value='';$('productionArtist').value='';updatePhotoPreview(null);
    const mediaClear=await Promise.allSettled([mediaWrite('audio',null),mediaWrite('photo',null)]);
    hydrate(draft);
    // Imported, portable creative work remains viewable even without its
@@ -382,7 +370,7 @@
    if(Number.isInteger(destination))showPage(destination,{reposition:false});
    notify('saveStatus',evaluatorMode?'Evaluation saved on this device':account?'Account draft ready':'Draft saved on this device');
    $('saveNow').disabled=false;$('downloadProjectBackup').disabled=false;$('restoreProjectBackup').disabled=false;$('restoreProjectQuick').disabled=false;
-   if(!evaluatorMode)recoverGeneration();
+   /* Legacy owner jobs are not resumed in customer production. */
  }
  // A saved song URL is not an analyzed audio file. Link-only projects bypass
  // the audio-only page; users can still supply lyrics and a photo on Page 1.
@@ -633,7 +621,7 @@
    for(const id of fieldNames){const element=$(id);element.value=element.tagName==='SELECT'?element.options[0].value:'';}
    selectedSource=evaluatorMode?'link':'upload';syncSourceDisplay();
    $('songLinkStatus').textContent='Paste a public song link for free creative planning (not for video generation).';$('songLinkStatus').style.color='';$('openSongLink').hidden=true;$('openSongLink').removeAttribute('href');
-   $('duration').value='30';$('customTime').value='';syncCustomTime();$('sceneSeconds').value='15';$('format').value='vertical';$('songAudio').value='';$('evaluationAudio').value='';$('artistPhoto').value='';
+   $('duration').value='30';$('customTime').value='';syncCustomTime();$('sceneSeconds').value='15';$('format').value='vertical';$('songAudio').value='';$('evaluationAudio').value='';$('artistPhoto').value='';$('extraReferences').value='';$('productionArtist').value='';
    $('songAudio').dataset.previousName='';$('evaluationAudio').dataset.previousName='';$('artistPhoto').dataset.previousName='';lastSongFile=null;lastPhotoFile=null;
    notify('evaluationAudioStatus','Choose an MP3 or WAV to analyze actual song audio.');
    $('audioLabel').textContent='Choose an audio file for beat-informed analysis. Maximum 25 MB.';

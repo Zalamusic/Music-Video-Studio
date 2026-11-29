@@ -2716,6 +2716,7 @@ if (process.env.CUTLOOPZ_CUSTOMER_PILOT_ENABLED === 'true') {
  mountFrameProvider({app,authRouter:customerAuthRouter,root:process.env.CUTLOOPZ_CUSTOMER_PRIVATE_ROOT,fal});
  const {mountStoryboardProposal}=await import("./customer-storyboard-proposal.mjs");
  mountStoryboardProposal({app,authRouter:customerAuthRouter,root:process.env.CUTLOOPZ_CUSTOMER_PRIVATE_ROOT});
+ app.get('/api/customer/pilot/availability',async(req,res)=>{try{const u=await customerAuthRouter.authenticatedUser(req);if(!u?.id)return res.sendStatus(401);res.set('Cache-Control','no-store').json({available:true});}catch{res.sendStatus(503);}});
 }
 app.listen(PORT, () => {
  console.log(
