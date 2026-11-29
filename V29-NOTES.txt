@@ -1,0 +1,1 @@
+V29: owned asset intake, realpath containment, MP3/PCM audio duration and decoding, one to six decoded images. 11 intake + 9 media + 10 coordinator assertions passed. Requires trusted immutable asset resolver, upload routes, scene planner and scene frame generation; not mounted. No paid calls.

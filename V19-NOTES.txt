@@ -1,0 +1,1 @@
+V19: Mount delivery routes with trusted middleware that sets req.user. Schedule cleanupExpiredVideos on the single worker host. Delivery records remain intact after deletion to prevent re-rendering. HTTP range behavior and actual website mount not yet tested. Cleanup covers final MP4 only.

@@ -1,0 +1,1 @@
+NOT DEPLOYABLE: server.js calls createTrustedCustomerServices() without production dependencies. Actual provider, upload, narrative and artistic approval wiring outstanding. Synthetic audio fixtures test decoding, not real song classification. No paid calls.

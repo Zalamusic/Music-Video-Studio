@@ -1,0 +1,1 @@
+V46: persistent authenticated drafts; no approval or payment created. Synthetic audio and existing forest image used for local store test. HTTP/browser, quotas, narrative generation and approval remain unverified.

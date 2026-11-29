@@ -1,0 +1,4 @@
+import assert from 'node:assert/strict';import {createSandboxPayPalRequest} from './customer-paypal-http.mjs';
+let calls=[];const request=createSandboxPayPalRequest({clientId:'test',secret:'secret',fetchImpl:async(url,options)=>{calls.push({url,options});return {ok:true,json:async()=>url.endsWith('/token')?{access_token:'token',expires_in:3600}:{id:'order'}}}});
+await assert.rejects(()=>request('POST','/v2/checkout/orders',{}));await assert.rejects(()=>request('GET','https://evil.test'));assert.equal(calls.length,0);
+assert.equal((await request('POST','/v2/checkout/orders',{},'create-1')).id,'order');await request('GET','/v2/checkout/orders/order');assert.equal(calls.length,3);assert.equal(calls[1].options.headers['PayPal-Request-Id'],'create-1');assert.equal(calls[2].options.headers.Authorization,'Bearer token');assert.ok(calls.every(c=>c.url.startsWith('https://api-m.sandbox.paypal.com/')&&c.options.redirect==='error'));console.log('8 assertions passed');

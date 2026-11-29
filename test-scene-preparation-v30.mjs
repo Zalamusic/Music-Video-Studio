@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import {validateScenePreparation as validate} from './customer-scene-preparation.mjs';
+const root=path.resolve('ambience-assets');
+const photoPath=path.join(root,'forest.jpg'), frame=path.join(root,'warehouse.jpg');
+const plan={durationSeconds:15,photoPath,sceneEngines:['minimax','ltx','minimax'],scenePrompts:[0,5,10].map(startSeconds=>({startSeconds,prompt:'test scene'})),sceneFrames:[null,frame,null]};
+assert.equal((await validate(plan,{root})).sceneFrames[1],frame);
+await assert.rejects(validate({...plan,sceneFrames:[]},{root}),/Missing scene frame/);
+await assert.rejects(validate({...plan,sceneFrames:[null,photoPath,null]},{root}),/Reused/);
+await assert.rejects(validate({...plan,sceneEngines:['ltx','ltx','minimax'],sceneFrames:[frame,frame,null]},{root}),/Reused/);
+await assert.rejects(validate({...plan,scenePrompts:[]},{root}),/Complete/);
+await assert.rejects(validate({...plan,scenePrompts:[{startSeconds:1,prompt:'wrong'},...plan.scenePrompts.slice(1)]},{root}),/Invalid scene/);
+await assert.rejects(validate(plan,{root:path.join(root,'..','intelligence')}),/outside/);
+console.log('Scene preparation: 7 assertions passed');

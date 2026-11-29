@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {createHybridAdapter} from './cutloopz-hybrid-adapter.mjs';
+const calls=[];const mock=name=>({submit:async x=>{calls.push([name,x]);return {id:'abc',status:'queued'}},status:async id=>({name,id}),download:async(id,dest)=>({name,id,dest})});
+const a=createHybridAdapter({minimax:mock('minimax'),ltx:mock('ltx')});
+assert.equal((await a.submit({engine:'minimax'})).id,'minimax:abc');
+await assert.rejects(a.submit({engine:'ltx'}),/prepared/);
+assert.equal((await a.submit({engine:'ltx',sceneFramePath:'/scene.png'})).id,'ltx:abc');
+assert.equal(calls[1][1].photoPath,'/scene.png');
+assert.deepEqual(await a.status('ltx:abc'),{name:'ltx',id:'abc'});
+assert.deepEqual(await a.download('minimax:abc','out'),{name:'minimax',id:'abc',dest:'out'});
+await assert.rejects(a.submit({engine:'minimax',previousId:'ltx:abc'}),/predecessor/);
+await a.submit({engine:'minimax',previousId:'minimax:abc'});assert.equal(calls.at(-1)[1].previousId,'abc');
+console.log('Hybrid adapter: 8 assertions passed');

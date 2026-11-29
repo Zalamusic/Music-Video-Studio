@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {createCustomerWorker} from './customer-worker.mjs';
+let events=[],approved=true,enabled=true;
+const order={id:'o',userId:'u',jobId:'j'};
+const job={status:'processing',clips:[{status:'ready'},{status:'created',frameContinuation:true}]};
+const deps={orders:{nextWork:()=>order,review:()=>events.push('review')},experience:{tick:async()=>events.push('tick')},coordinator:{read:async()=>job},enabled:()=>enabled,prepareContinuity:async q=>{assert.deepEqual(q,{jobId:'j',sceneIndex:1});events.push('prepare');if(!approved)throw Error('rejected');}};
+const w=createCustomerWorker(deps);
+assert.equal((await w.runOnce()).state,'advanced');assert.deepEqual(events,['prepare','tick']);
+events=[];approved=false;assert.equal((await w.runOnce()).state,'needs-review');assert.deepEqual(events,['prepare','review']);
+events=[];assert.equal((await createCustomerWorker({...deps,prepareContinuity:undefined}).runOnce()).state,'needs-review');assert.deepEqual(events,['review']);
+events=[];job.clips[1].status='submitted';assert.equal((await w.runOnce()).state,'advanced');assert.deepEqual(events,['tick']);
+console.log('Worker continuity: 8 assertions passed');

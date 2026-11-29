@@ -1,0 +1,1 @@
+V47: authenticated draft music analysis endpoint; local synthetic audio test and V46 regression passed. Narrative slots are unfilled; no vocal detection or automatic narrative approval. No paid requests. HTTP/browser and full regression not verified.

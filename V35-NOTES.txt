@@ -1,0 +1,1 @@
+V35: preceding-shot frame extraction helper; review required. Not wired to sequential rendering. No new image generation.

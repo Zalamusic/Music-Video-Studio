@@ -1,0 +1,1 @@
+V49: authenticated explicit narrative review, prompt compilation and engine routing. No automatic narrative generator, approved frames or paid render. Synthetic fixture test.

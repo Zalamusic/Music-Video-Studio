@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import {createMusicPreparation} from './customer-music-preparation.mjs';
+import {analyzeMusic} from './intelligence/music-intelligence.mjs';
+const root=path.resolve('ambience-assets');
+const songPath=process.argv[2];
+const intake={songPath,durationSeconds:15,photoPath:path.join(root,'forest.jpg')};
+const continuity=Object.fromEntries(['identity','wardrobe','environment','props','actionProgress','screenDirection','lighting'].map(k=>[k,'explicit '+k]));
+const beats=[0,5,10].map((startSeconds,i)=>({startSeconds,singing:i===1,action:'Action '+i,continuity}));
+const music=await analyzeMusic(songPath,{maxAnalysisSeconds:15});assert.ok(Math.abs(music.durationSeconds-15)<=.2);assert.ok(music.scenes.length);
+const deps={root,loadIntake:async()=>intake,analyze:async()=>music,planNarrative:async({music:m})=>{assert.equal(m,music);return {orderId:'a',performanceReviewed:true,beats}},resolveApprovedFrame:async()=>({approved:true,orderId:'a',sceneIndex:1,path:path.join(root,'warehouse.jpg')})};
+const p=await createMusicPreparation(deps)({id:'a'});assert.deepEqual(p.sceneEngines,['minimax','ltx','minimax']);
+for(const bad of [{orderId:'b',performanceReviewed:true,beats},{orderId:'a',performanceReviewed:false,beats}])await assert.rejects(createMusicPreparation({...deps,planNarrative:async()=>bad})({id:'a'}),/Reviewed/);
+await assert.rejects(createMusicPreparation({...deps,analyze:async()=>({...music,durationSeconds:1})})({id:'a'}),/Incomplete/);
+console.log('7 assertions passed; actual audio decoded; BPM estimate:',music.bpmEstimate);

@@ -1,0 +1,1 @@
+Optional sequential continuity resolver in coordinator. Explicit scene numbers, preceding ready receipt, matching job/scene provenance, approval and image decoding required before submission. Resolver must be supplied by trusted server; extraction/approval persistence and private path ownership remain integration requirements. No live provider test.

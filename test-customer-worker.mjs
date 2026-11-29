@@ -1,0 +1,4 @@
+import assert from 'node:assert/strict';import {createCustomerWorker} from './customer-worker.mjs';
+let o={id:'1',userId:'a'},status='created',enabled=false,verified=true,review=0,finish=0;
+const w=createCustomerWorker({orders:{nextWork:()=>o,review:()=>review++,finish:()=>finish++},experience:{dispatch:async()=>{o.jobId='j'},tick:async()=>{status='ready'}},coordinator:{read:async()=>({status})},assemble:async()=>({path:'/tmp/video.mp4',verified}),enabled:()=>enabled});
+assert.equal((await w.runOnce()).state,'idle');enabled=true;assert.equal((await w.runOnce()).state,'dispatched');assert.equal((await w.runOnce()).state,'advanced');assert.equal((await w.runOnce()).state,'complete');assert.equal(finish,1);verified=false;assert.equal((await w.runOnce()).state,'needs-review');assert.equal(review,1);status='failed';assert.equal((await w.runOnce()).state,'needs-review');o=null;assert.equal((await w.runOnce()).state,'idle');console.log('9 assertions passed');

@@ -1,0 +1,1 @@
+V28: MiniMax reference decode gate; actual FFmpeg tests. Customer intake, LTX scene frame preparation and continuity remain outstanding.

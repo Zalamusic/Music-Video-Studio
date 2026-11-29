@@ -1,0 +1,1 @@
+V33: restored original Music Intelligence v2 and connected analysis to trusted narrative planning. Reviewed performance markers still required; no vocal detector, frame generation or live startup wiring. No paid calls.

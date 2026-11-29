@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {genres,selectAmbience} from './intelligence/ambience.mjs';
+import {ensembleGuidance} from './intelligence/ensemble.mjs';
+const a={id:'a',approved:true,rightsVerified:true,peopleFree:true,imageUrl:'https://example.com/a.jpg',environment:'airport',genres:['R&B & Soul'],tags:[]};
+assert.equal(Object.keys(genres).length,10);
+assert.equal(Object.values(genres).flatMap(x=>x.split('|')).length,78);
+assert.equal(selectAmbience({genre:'Neo-Soul',catalog:[a]}).length,1);
+assert.equal(selectAmbience({genre:'Neo-Soul',environment:'forest',catalog:[a]}).length,0);
+assert.equal(selectAmbience({genre:'Neo-Soul',catalog:[{...a,rightsVerified:false}]}).length,0);
+assert.equal(selectAmbience({genre:'Neo-Soul',catalog:Array.from({length:5},(_,i)=>({...a,id:String(i)}))}).length,3);
+assert.throws(()=>ensembleGuidance([{id:'a'},{id:'a'}]));
+assert.match(ensembleGuidance([{id:'Kim',activity:'dancing'}]),/Kim.*dancing/);
+assert.equal(ensembleGuidance([]),'');
+console.log('9 checks passed');

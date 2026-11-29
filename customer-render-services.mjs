@@ -1,0 +1,21 @@
+import {createContinuityReview} from "./customer-continuity-review.mjs";
+import {createContinuityRegistry} from './customer-continuity-registry.mjs';
+import {validateScenePreparation} from './customer-scene-preparation.mjs';
+import path from 'node:path';
+import {createMinimaxAdapter} from './cutloopz-minimax-adapter.mjs';
+import {createHybridAdapter} from './cutloopz-hybrid-adapter.mjs';
+import {createPilotOrchestrator} from './cutloopz-pilot-orchestrator.mjs';
+import {createLtxAdapter} from './cutloopz-ltx-adapter.mjs';
+export function createCustomerRenderServices({root,fal,minimax,prepareOrder,prepare,enginePrices,pricingVerified=false,ambienceCatalog=[],reviewContinuity}={}){
+ if(!path.isAbsolute(root||'')||typeof prepareOrder!=='function'||typeof prepare!=='function')throw Error('Trusted media preparation and persistent root required');
+ minimax=minimax??createMinimaxAdapter({fal});
+ if(!['submit','status','download'].every(k=>typeof minimax?.[k]==='function'))throw Error('MiniMax adapter required');
+ if(pricingVerified!==true||!['minimax','ltx'].every(k=>Number.isFinite(enginePrices?.[k])&&enginePrices[k]>0))throw Error('Verified five-second engine prices required');
+ const ltx=createLtxAdapter({fal});
+ const adapter=createHybridAdapter({minimax,ltx});
+ const continuity=createContinuityRegistry({root});
+ const coordinator=createPilotOrchestrator({baseDir:path.join(root,'jobs'),adapter,pricingVerified,enginePrices,allReferences:true,ambienceCatalog,resolveContinuityFrame:continuity.resolve});
+ const continuityReview=createContinuityReview({root,coordinator,adapter,registry:continuity});
+ const prepareContinuity=async q=>{const job=await coordinator.read(q.jobId);const previous=job.clips[q.sceneIndex-1];try{return await continuity.resolve({...q,sourceSceneIndex:q.sceneIndex-1,sourcePilotId:previous?.pilotId});}catch(e){if(e.code!=='ENOENT')throw e;}return continuityReview.prepare({...q,review:reviewContinuity});};
+ return {adapter,coordinator,continuity,continuityReview,prepareContinuity,prepareOrder,prepare:async order=>validateScenePreparation(await prepare(order),{root})};
+}

@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {createCustomerRenderServices as create} from './customer-render-services.mjs';
+const mock={submit(){},status(){},download(){}};
+const config={root:'/tmp/cutloopz',fal:{queue:{},storage:{}},minimax:mock,prepareOrder(){},prepare(){},enginePrices:{minimax:.25,ltx:.5},pricingVerified:true};
+assert.throws(()=>create({...config,root:'relative'}),/persistent root/);
+assert.throws(()=>create({...config,prepare:null}),/preparation/);
+assert.throws(()=>create({...config,minimax:{}}),/MiniMax/);
+assert.throws(()=>create({...config,pricingVerified:false}),/prices/);
+assert.throws(()=>create({...config,enginePrices:{minimax:0,ltx:.5}}),/prices/);
+assert.throws(()=>create({...config,fal:null}),/fal client/);
+const s=create(config);assert.equal(typeof s.coordinator.advance,'function');assert.equal(typeof s.adapter.download,'function');assert.equal(typeof s.prepare,'function');
+console.log('Render services: 9 assertions passed');

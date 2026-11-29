@@ -1,0 +1,1 @@
+V22 startup composition module; exclusive persistent lock fails closed after restart. Operator must reconcile and remove lock only after confirming previous process and provider jobs are inactive. Not mounted in actual server.js. Trusted media preparation, provider adapter, persistent Render disk and live HTTP verification remain required.

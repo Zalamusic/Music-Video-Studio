@@ -1,0 +1,1 @@
+V30: validates trusted five-second scene plans and distinct decodable LTX frames. No frame generation or visual semantic verification. No paid calls. Existing coordinator truncates scene prompts at 40; longer plans require correction before launch.

@@ -1,0 +1,1 @@
+Standalone private-pilot upload UI. No automatic narrative, order, or payment. Draft receipt only; not persisted. Browser HTTP integration not tested. Existing public site navigation unchanged.

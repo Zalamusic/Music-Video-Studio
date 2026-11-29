@@ -1,0 +1,1 @@
+V21: dependency-injected website routes and scheduler. Not mounted in server.js. Requires trusted upload/scene preparation, real provider adapter, persistent storage, authentication integration, CSRF review and live HTTP tests. Single process only. No paid jobs.

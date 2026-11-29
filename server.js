@@ -1,3 +1,7 @@
+import {createCreativePreviewRouter} from './cutloopz-creative-preview.mjs';
+import {createCutLoopzReviewsRouter} from './cutloopz-reviews-router.mjs';
+import {createProductionRouter} from './cutloopz-production-router.mjs';
+import {verifyProductionStorage} from './cutloopz-storage-preflight.mjs';
 import { createCinemaManifest } from './cutloopz-cinema-engine.js';
 import { createProductionPlan, getProductionScenePrompt } from './cutloopz-production-director.js';
 import {
@@ -88,6 +92,16 @@ await Promise.all([
  fs.mkdir(ORDERS, { recursive: true }),
  fs.mkdir(CUSTOMER_UPLOADS, { recursive: true })
 ]);
+// Fail closed: a paid full-production job must never start without writable storage.
+let fullProductionStorageReady = false;
+if (process.env.CUTLOOPZ_FULL_PRODUCTION_ENABLED === 'true') {
+ try {
+  await verifyProductionStorage({outputDir: OUT, productionDir: path.join(OUT, 'cutloopz-production')});
+  fullProductionStorageReady = true;
+ } catch (error) {
+  console.error('CutLoopz full production disabled: storage preflight failed:', error.message);
+ }
+}
 if (process.env.FAL_KEY) {
  fal.config({
  credentials: process.env.FAL_KEY
@@ -106,14 +120,35 @@ const customerUpload = multer({
  files: 6
  }
 });
+// Search metadata is prepared for launch, but private preview must not be indexed.
+// Only an explicitly approved official launch may set CUTLOOPZ_PUBLIC_LAUNCH=true.
+app.use((req,res,next)=>{if(process.env.CUTLOOPZ_PUBLIC_LAUNCH!=='true')res.set('X-Robots-Tag','noindex, nofollow, noarchive');next();});
 app.use(express.json({
- limit: '16kb'
+ limit: '256kb'
 }));
-app.use(
- '/api/customer-auth',
- createCustomerAuthRouter({
- storageDirectory: OUT
- }) );
+// Public no-charge creative previews; no administrator key, GPU or billing.
+app.use('/api/creative-preview',createCreativePreviewRouter({express,multer}));
+const customerAuthRouter = createCustomerAuthRouter({storageDirectory: OUT});
+app.use('/api/customer-auth', customerAuthRouter);
+const configuredOwnerEmail = String(process.env.CUTLOOPZ_OWNER_EMAIL||'').trim().toLowerCase();
+async function isOwnerOrAdmin(req){
+  if (isVideoAdmin(req)) return true; // Existing admin tooling remains compatible.
+  if (!configuredOwnerEmail || process.env.CUTLOOPZ_PUBLIC_LAUNCH === 'true') return false;
+  const user = await customerAuthRouter.authenticatedUser(req);
+  return user?.email?.toLowerCase() === configuredOwnerEmail;
+}
+// Private CutLoopz feedback: signed-in customers submit; only the configured owner can read it.
+// The review dashboard does NOT permit access with a customer account or a public profile.
+app.use('/api/cutloopz-reviews',createCutLoopzReviewsRouter({
+  express,
+  outputDirectory:OUT,
+  authenticatedUser:req=>customerAuthRouter.authenticatedUser(req),
+  isOwner:async req=>{
+    if (!configuredOwnerEmail) return false;
+    const reviewerOwner = await customerAuthRouter.authenticatedUser(req);
+    return reviewerOwner?.email?.trim().toLowerCase()===configuredOwnerEmail;
+  }
+}));
 // Read-only order history and loyalty progress.
 app.use(
  '/api/customer-order-history',
@@ -134,6 +169,39 @@ app.use('/api/performance-pilot', createPerformancePilotRouter({
   enabled: () => process.env.CUTLOOPZ_PERFORMANCE_PILOT_ENABLED === 'true',
   paidEnabled: () => process.env.ENABLE_PAID_GENERATION === 'true'
 }));
+
+// Administrator-only persistent full-song production (disabled unless explicitly enabled).
+app.use('/api/cutloopz-production', createProductionRouter({
+  express, multer,
+  baseDir: path.join(OUT, 'cutloopz-production'),
+  authorize: isOwnerOrAdmin,
+  origin: `http://127.0.0.1:${PORT}`,
+  adminKey: VIDEO_ADMIN_KEY || 'not-configured',
+  enabled: () => fullProductionStorageReady && process.env.CUTLOOPZ_FULL_PRODUCTION_ENABLED === 'true' &&
+    process.env.CUTLOOPZ_PERFORMANCE_PILOT_ENABLED === 'true' &&
+    process.env.ENABLE_PAID_GENERATION === 'true'
+}));
+
+// Create a short-lived, bearer-token Cinema review for an assembled local video.
+// No new video copy is made; the token points to an existing output file.
+app.post('/api/cutloopz-production/local/jobs/:id/share', async(req,res)=>{
+  res.set('Cache-Control','no-store');
+  const id=req.params.id;
+  if(!validId(id))return res.status(400).json({ok:false,error:'Invalid job ID.'});
+  const origin=req.get('origin');
+  if(origin){try{if(new URL(origin).host!==req.get('host'))return res.status(403).json({ok:false,error:'Invalid request origin.'});}catch{return res.status(403).json({ok:false,error:'Invalid request origin.'});}}
+  try{if(!await isOwnerOrAdmin(req))return res.status(403).json({ok:false,error:'Owner sign-in required.'});}
+  catch{return res.status(503).json({ok:false,error:'Owner authorization unavailable.'});}
+  const video=path.join(OUT,'cutloopz-production','local',id,'final.mp4');
+  try{
+    const receipt=JSON.parse(await fs.readFile(path.join(OUT,'cutloopz-production','local',id,'assembly.json'),'utf8'));
+    if(receipt.jobId!==id||receipt.outputPath!==video)throw Error('Invalid assembly receipt');
+    const stat=await fs.stat(video);if(!stat.isFile()||stat.size<1000)throw Error('Incomplete video');
+    const token=randomUUID(),expiresAt=new Date(Date.now()+7*86400000).toISOString();
+    await fs.writeFile(path.join(LINKS,`${token}.json`),JSON.stringify({kind:'local',id,expiresAt}),{flag:'wx',mode:0o600});
+    res.json({ok:true,url:'/watch/'+token,expiresAt});
+  }catch{return res.status(404).json({ok:false,error:'Finished video unavailable for sharing.'});}
+});
 
 app.get('/api/gpu/status', (req, res) => {
  if (!isVideoAdmin(req)) {
@@ -1942,10 +2010,7 @@ app.get('/preview/:token', async (req, res) => {
  'Preview link expired.'
  );
  }
- const video = path.join(
- OUT,
- `${record.id}.mp4`
- );
+ const video = path.join(OUT, `${record.id}.mp4`);
  if (!(await exists(video))) {
  return res.status(404).send(
  'Video no longer available.'
@@ -1962,53 +2027,28 @@ app.get('/preview/:token', async (req, res) => {
  );
  }
 });
-app.get('/watch/:token', (req, res) => {
- res.set('Cache-Control', 'private, no-store');
- const token = req.params.token;
- if (!validId(token)) {
- return res.status(404).send(
- 'Invalid link.'
- );
- }
- const downloadUrl =
- '/download/' + token;
- res.type('html').send(`
- <!DOCTYPE html>
- <html lang="en">
- <head>
- <meta name="viewport"
- content="width=device-width,initial-scale=1">
- <title>CutLoopz Media | Your Video</title>
- <style>
- body {
- background: #10101b;
- color: white;
- font-family: Arial, sans-serif;
- text-align: center;
- padding: 30px 15px;
- }
- a {
- display: inline-block;
- background: #b45cff;
- color: white;
- padding: 16px 24px;
- border-radius: 10px;
- text-decoration: none;
- font-weight: bold;
- margin: 12px;
- }
- </style>
- </head>
- <body>
- <h1>CutLoopz Media</h1>
- <h2>Your Music Video Is Ready!</h2>
- <p>Your private link expires after 7 days.</p>
- <a href="${downloadUrl}">
- Download Your Video
- </a>
- </body>
- </html>
- `);
+// Token-bearing watch URLs open a distraction-free Cinema review page.
+// Access remains tied to the same expiring bearer token.
+app.get('/watch/:token', (req,res)=>{
+  res.set('Cache-Control','private, no-store');
+  if(!validId(req.params.token))return res.status(404).send('Invalid review link.');
+  res.redirect(302,'/cinema.html?share='+encodeURIComponent(req.params.token));
+});
+app.get('/stream/:token', async (req,res)=>{
+  res.set('Cache-Control','private, no-store');
+  res.set('X-Content-Type-Options','nosniff');
+  if(!validId(req.params.token))return res.status(404).send('Invalid link.');
+  try{
+    const record=JSON.parse(await fs.readFile(path.join(LINKS,`${req.params.token}.json`),'utf8'));
+    if(!validId(record.id))return res.status(404).send('Invalid video.');
+    if(!Number.isFinite(Date.parse(record.expiresAt))||Date.now()>=Date.parse(record.expiresAt))
+      return res.status(410).send('This review link has expired.');
+    const video=record.kind==='local'
+      ? path.join(OUT,'cutloopz-production','local',record.id,'final.mp4')
+      : path.join(OUT,`${record.id}.mp4`);
+    if(!(await exists(video)))return res.status(404).send('Video no longer available.');
+    res.type('mp4');return res.sendFile(video); // express handles HTTP Range playback.
+  }catch{return res.status(404).send('Review link not found.');}
 });
 app.get('/download/:token', async (req, res) => {
  res.set('Cache-Control', 'private, no-store');
@@ -2040,10 +2080,9 @@ app.get('/download/:token', async (req, res) => {
  'Invalid video.'
  );
  }
- const video = path.join(
- OUT,
- `${record.id}.mp4`
- );
+ const video = record.kind === 'local'
+ ? path.join(OUT, 'cutloopz-production', 'local', record.id, 'final.mp4')
+ : path.join(OUT, `${record.id}.mp4`);
  if (!(await exists(video))) {
  return res.status(404).send(
  'Video is no longer available.'
@@ -2659,6 +2698,25 @@ document.getElementById('labForm').addEventListener('submit',async function(even
 })();
 </script></body></html>`);
 });
+if (process.env.CUTLOOPZ_CUSTOMER_PILOT_ENABLED === 'true') {
+ const {mountCustomerPilotOnServer} = await import('./customer-server-mount.mjs');
+ const {composeCustomerRuntime} = await import('./customer-runtime-composition.mjs');
+ await mountCustomerPilotOnServer({app,authRouter:customerAuthRouter,services:await composeCustomerRuntime({fal})});
+ const {mountCustomerAssetUpload}=await import('./customer-asset-upload.mjs');
+ await mountCustomerAssetUpload({app,multer,authRouter:customerAuthRouter,root:process.env.CUTLOOPZ_CUSTOMER_PRIVATE_ROOT});
+ const {mountCustomerDrafts}=await import("./customer-drafts.mjs");
+ mountCustomerDrafts({app,authRouter:customerAuthRouter,root:process.env.CUTLOOPZ_CUSTOMER_PRIVATE_ROOT});
+ const {mountDraftAnalysis}=await import("./customer-draft-analysis.mjs");
+ mountDraftAnalysis({app,authRouter:customerAuthRouter,root:process.env.CUTLOOPZ_CUSTOMER_PRIVATE_ROOT});
+ const {mountNarrativeReview}=await import("./customer-narrative-review.mjs");
+ mountNarrativeReview({app,authRouter:customerAuthRouter,root:process.env.CUTLOOPZ_CUSTOMER_PRIVATE_ROOT});
+ const {mountPlanApproval}=await import('./customer-plan-approval.mjs');
+ mountPlanApproval({app,authRouter:customerAuthRouter,root:process.env.CUTLOOPZ_CUSTOMER_PRIVATE_ROOT});
+ const {mountFrameProvider}=await import('./customer-frame-provider.mjs');
+ mountFrameProvider({app,authRouter:customerAuthRouter,root:process.env.CUTLOOPZ_CUSTOMER_PRIVATE_ROOT,fal});
+ const {mountStoryboardProposal}=await import("./customer-storyboard-proposal.mjs");
+ mountStoryboardProposal({app,authRouter:customerAuthRouter,root:process.env.CUTLOOPZ_CUSTOMER_PRIVATE_ROOT});
+}
 app.listen(PORT, () => {
  console.log(
  `CutLoopz Media running on port ${PORT}`
@@ -2682,16 +2740,6 @@ registerCutLoopzUnifiedProduction({
   app,
   isVideoAdmin,
   outputDirectory: OUT
-});
-
-import { registerCinematicRecovery } from './cutloopz-cinematic-recovery.js';
-
-registerCinematicRecovery({
-  app,
-  isVideoAdmin,
-  outputDirectory: OUT,
-  fal,
-  upload
 });
 
 import { registerCutLoopzGlamourRoutes } from './cutloopz-glamour-routes.js';

@@ -1,0 +1,1 @@
+V39: worker prepares approved continuity before advancing; existing approvals reused, invalid approvals fail closed. Trusted review callback still required. Mock worker tests, no live provider or deployment.

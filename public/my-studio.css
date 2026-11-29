@@ -1,0 +1,252 @@
+:root{--bg:#101015;--surface:#1b1a21;--panel:#222029;--line:#625134;--gold:#d7ae59;--gold-strong:#f0c774;--text:#f7f3ea;--muted:#d1c9bb;--dim:#a69d90;--error:#ffafaa}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at top,#2a221a 0%,#101015 56%);color:var(--text);font:16px/1.55 'DM Sans',sans-serif}button,input,textarea,select{font:inherit}button,a{touch-action:manipulation}button{cursor:pointer}button:disabled{opacity:.52;cursor:not-allowed}a{color:var(--gold-strong);text-decoration:none}a:hover{text-decoration:underline}[hidden]{display:none!important}:focus-visible{outline:3px solid var(--gold-strong);outline-offset:2px}.skip-link{position:absolute;top:-100px;left:10px;background:#fff;color:#111;padding:8px;z-index:5}.skip-link:focus{top:10px}
+.site-header{max-width:1050px;margin:auto;padding:14px 18px 0}.brand{display:flex;align-items:center;gap:12px;color:var(--text)}.brand img{width:48px;height:48px;object-fit:contain;background:#090909;border-radius:10px;padding:5px}.brand strong{font-size:19px;display:block;color:var(--gold-strong);line-height:1.2}.brand small{font-size:13px;color:var(--muted);display:block;margin-top:3px}.topnav{display:flex;gap:8px;overflow:auto;scrollbar-width:none;white-space:nowrap;max-width:100%;margin-top:14px;padding-bottom:10px}.topnav::-webkit-scrollbar{display:none}.topnav a{font-size:14px;font-weight:700;border:1px solid #605037;color:var(--muted);background:#221f22;padding:8px 13px;border-radius:12px}.topnav a.active{background:var(--gold);border-color:var(--gold);color:#1b1309}
+.shell{max-width:1000px;margin:0 auto;padding:10px 18px 70px}.intro{display:flex;justify-content:space-between;align-items:end;gap:15px;margin-bottom:15px}.eyebrow{color:var(--gold);font-weight:800;font-size:13px;letter-spacing:.12em}.intro h1{margin:3px 0;font-size:clamp(26px,5vw,34px);line-height:1.2}.intro p{margin:2px 0 0;color:var(--muted);font-size:15px}.status-wrap{text-align:right;max-width:240px}.status-chip{display:inline-block;border:1px solid #675532;border-radius:99px;color:var(--gold);font-size:13px;padding:4px 9px;white-space:normal}.save-message{display:block;margin-top:5px;color:var(--dim);font-size:13px}
+.studio-frame{border:1px solid #796038;background:linear-gradient(135deg,#242029,#17171d 63%);border-radius:19px;box-shadow:0 14px 50px #0005;overflow:hidden;min-height:500px}.step-header{padding:20px 22px 12px;display:flex;align-items:start;justify-content:space-between;gap:8px}.step-header h2{font-size:clamp(19px,3vw,23px);margin:2px 0 1px}.step-header p{font-size:15px;margin:0;color:var(--muted)}.step-header .subtle{font-size:14px;min-height:36px;padding:6px 11px}.progress{height:5px;background:#473d31;margin:0 22px;border-radius:99px;overflow:hidden}.progress span{display:block;height:100%;background:linear-gradient(90deg,#ad7f2d,#f0cb77);width:20%;transition:width .22s ease}.workspace-content{padding:18px 22px 22px;min-height:310px}.wizard-step h3{font-size:18px;margin:0 0 10px;color:var(--gold-strong)}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{margin-bottom:15px;min-width:0}.field label{display:block;font-size:16px;font-weight:700;margin-bottom:6px}.optional{font-size:14px;color:var(--dim);font-weight:500}input,textarea,select{display:block;width:100%;color:var(--text);background:#101015;border:1px solid #72603e;border-radius:11px;padding:11px 12px;font-size:16px;min-height:45px}textarea{resize:vertical;min-height:90px}input[type=file]{padding:8px 10px;font-size:15px;max-width:100%}input::file-selector-button{border:0;background:#5e4927;color:#fff0d0;padding:6px 8px;margin-right:9px;border-radius:6px}.hint,.helper{font-size:15px;color:var(--muted);margin:7px 0 12px}.helper{line-height:1.58}.operation-status{min-height:1.5em;color:var(--gold);font-size:15px;font-weight:600}.analysis-box,.empty-state,.blocked{border:1px solid #605039;border-radius:13px;padding:15px;background:#15151b}.analysis-box p{margin:0 0 12px}.metric-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}.metric-grid>div{border:1px solid #55462f;background:#24202a;padding:12px;border-radius:12px}.metric-grid small{color:var(--dim);font-size:14px;display:block}.metric-grid strong{font-size:21px;color:var(--gold);display:block;margin-top:3px}.gold,.subtle{border-radius:10px;min-height:44px;padding:10px 15px;font-weight:800;border:1px solid #9a773b}.gold{background:linear-gradient(110deg,#f0ca78,#bb8d40);color:#1f1608}.gold:hover:not(:disabled){filter:brightness(1.1)}.subtle{color:var(--gold-strong);background:#19171b;border-color:#635033}.subtle:hover:not(:disabled){background:#2d2530}.step-footer{border-top:1px solid #51462f;padding:12px 22px;display:flex;gap:8px;align-items:center;justify-content:space-between}.step-footer span{font-size:15px;color:var(--muted)}.step-footer button{min-width:100px}
+.story-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:9px 0 12px}.story-head strong{display:block;color:var(--gold)}.story-head span{display:block;color:var(--muted);font-size:14px}.scene-nav{display:flex;gap:7px}.scene-nav button{padding:8px 11px;min-height:39px;font-size:14px}.scene-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.scene-card{border:1px solid #695438;border-radius:12px;padding:14px;background:#17161d;min-width:0}.scene-card h4{margin:0 0 4px;color:var(--gold);font-size:17px}.scene-card .scene-meta{font-size:14px;color:var(--muted);margin-bottom:9px}.scene-card label{font-size:15px;display:block;color:var(--muted);margin-top:8px}.scene-card input,.scene-card textarea{font-size:16px;min-height:36px;padding:8px;border-color:#63543d}.scene-card textarea{min-height:130px}.review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.review-grid>div{border:1px solid #5d4b30;border-radius:11px;background:#18171e;padding:12px;overflow-wrap:anywhere}.review-grid small{display:block;color:var(--muted)}.review-grid strong{display:block;margin-top:3px}.review-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.review-actions button{min-height:40px;font-size:14px}.blocked{margin-top:18px}.blocked strong{color:var(--gold)}.blocked p{color:var(--muted);font-size:15px}.blocked button{background:#3f3841;color:#e0d4c4;border:1px solid #635336;border-radius:9px;padding:10px}.below-studio{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:18px}.tool-card{border:1px solid #604c2e;background:#1d1b22;border-radius:12px;padding:15px;display:flex;align-items:start;gap:7px;flex-direction:column}.tool-card span{font-size:20px;color:var(--gold)}.tool-card strong{font-size:15px;color:var(--text)}.tool-card small{font-size:14px;color:var(--muted)}.legal{font-size:14px;color:var(--dim);margin:16px 3px 0}
+@media(max-width:620px){.site-header{padding:13px 12px 0}.shell{padding:10px 12px 50px}.intro{align-items:start}.intro p{font-size:14px}.status-wrap{max-width:125px}.status-chip{font-size:12px}.step-header{padding:15px 15px 10px}.progress{margin:0 15px}.workspace-content{padding:15px}.fields{grid-template-columns:1fr;gap:0}.step-footer{padding:12px 15px}.step-footer button{min-width:83px}.scene-grid{grid-template-columns:1fr}.story-head{flex-wrap:wrap}.scene-nav{width:100%;justify-content:space-between}.review-grid{grid-template-columns:1fr}.below-studio{grid-template-columns:1fr}.metric-grid{gap:6px}.metric-grid>div{padding:9px}.metric-grid strong{font-size:17px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.progress span{transition:none}}
+
+/* Artist photo on Page 1. Text sizes remain accessible without expanding empty sections. */
+.photo-upload-panel{border:1px solid #695439;border-radius:13px;background:#17161d;padding:14px;margin:1px 0 15px}
+.photo-panel-heading{display:flex;align-items:flex-start;gap:12px}
+.photo-panel-icon{display:grid;place-items:center;flex:none;width:38px;height:38px;font-size:24px;color:var(--gold);border:1px solid #806438;border-radius:9px}
+.photo-upload-panel label{display:block;font-size:17px;font-weight:800;margin:2px 0 2px}
+.photo-upload-panel .hint{margin:3px 0 9px}
+.photo-upload-panel input{margin-top:6px}
+.photo-preview{margin-top:10px;max-width:160px}
+.photo-preview img{display:block;width:100%;max-height:180px;object-fit:contain;border-radius:10px;border:1px solid #7d653e;background:#0c0b10}
+@media(max-width:620px){.photo-upload-panel{padding:12px}.photo-panel-heading{gap:10px}.photo-upload-panel label{font-size:16px}.intro p{line-height:1.45}.step-header .subtle{font-size:13px}}
+
+/* Floating, keyboard-accessible Back to Top control — retained across Studio pages. */
+.back-to-top{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));z-index:30;width:50px;height:50px;border-radius:50%;border:1px solid #edc777;background:linear-gradient(135deg,#f1cb79,#c18e39);color:#21180c;box-shadow:0 6px 24px #0009;display:grid;place-items:center;font-size:27px;font-weight:800;line-height:1;cursor:pointer;touch-action:manipulation}
+.back-to-top:hover{filter:brightness(1.06)}
+.back-to-top:focus-visible{outline:3px solid #fff2cc;outline-offset:3px}
+@media(max-width:620px){.back-to-top{right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:48px;height:48px}}
+
+/* V5: link-aware song intake, accessible and compact on mobile. */
+.song-link-panel{border:1px solid #735936;border-radius:14px;background:#16151b;padding:14px;margin:4px 0 14px}
+.song-link-heading{display:flex;align-items:center;gap:10px}.song-link-heading label{display:block;font-size:17px;font-weight:800;color:var(--gold-strong)}.song-link-heading .hint{margin:2px 0 9px}
+.song-link-glyph{display:grid;place-items:center;flex:none;width:37px;height:37px;color:#1f1609;background:var(--gold);border-radius:10px;font-size:23px;font-weight:800}
+.song-link-input-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:stretch}
+.song-link-input-row input{margin:0;min-width:0}.song-link-input-row button{min-width:96px}
+.song-link-panel .operation-status{margin:10px 0 4px}.song-link-panel .hint{line-height:1.5}.song-link-panel a{display:inline-block;margin:1px 0 7px;font-size:15px;font-weight:700;text-decoration:underline}
+.source-tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.source-tags span{border:1px solid #b59a62;background:#32291d;color:#f5deb0;border-radius:999px;padding:5px 10px;font-size:13px;font-weight:800}
+@media(max-width:440px){.song-link-input-row{grid-template-columns:1fr}.song-link-input-row button{width:100%}}
+
+/* V5B: uppercase, heavy SUNO branding and transparent per-video value promise. */
+.studio-platform{font-weight:800;color:var(--text)}.studio-suno{font-weight:900;color:var(--gold-strong);letter-spacing:.045em}
+.studio-no-credits{border-left:3px solid var(--gold-strong);background:#24211d;border-radius:0 10px 10px 0;padding:11px 14px;margin:0 0 16px}
+.studio-no-credits strong{display:block;font-size:18px;line-height:1.3;font-weight:900;color:var(--gold-strong);letter-spacing:.02em}
+.studio-no-credits p{margin:4px 0 0;font-size:14px;color:var(--muted);line-height:1.55}
+
+/* V5C link-only planning: informative, not a fake audio-analysis result. */
+.studio-link-note{border:1px solid rgba(226,181,87,.42);background:rgba(204,163,74,.09);border-radius:12px;padding:12px 14px;color:var(--text,#f6eee5);font-size:clamp(.92rem,2.5vw,1rem);line-height:1.55;margin:0 0 15px;}
+
+/* V5D: mobile Back/Next must land at the new step heading, clear of edges. */
+.wizard-step > h3:first-child{scroll-margin-top:20px;}
+
+/* CutLoopz readability & source-choice update: intentionally restrained. */
+:root{--sage:#c8debe;--sage-text:#243a2a;--olive:#20251f;--olive-line:#70886b}
+body{font-size:17px;line-height:1.65}
+.workspace-content{padding-top:22px;padding-bottom:26px}
+.wizard-step h3{font-size:clamp(19px,3vw,22px);margin-bottom:14px}
+.field label{font-size:17px}
+.hint,.helper{font-size:16px;line-height:1.65}
+.optional{font-size:14px}
+input,select,textarea{font-size:17px;line-height:1.55}
+textarea{padding:15px 14px;vertical-align:top;overflow:auto}
+#lyrics{min-height:220px;line-height:1.65}
+#direction{min-height:290px;line-height:1.65;resize:vertical}
+#characterNotes{min-height:110px}
+.source-mode-field{margin:18px 0 15px}
+.source-mode{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.source-mode-btn{min-height:52px;border-radius:12px;padding:12px 14px;border:1px solid var(--olive-line);font-weight:800;font-size:16px;background:var(--olive);color:#ecf0e9;line-height:1.3}
+.source-mode-btn.selected{background:var(--sage);color:var(--sage-text);border-color:#c8debe}
+.source-mode-btn:hover:not(.selected){background:#343c32}
+.source-choice-hint{margin:10px 0 2px;color:#ddd9ce}
+.song-link-panel,.photo-upload-panel,.studio-no-credits{background:#20251f;border-color:#70886b}
+.source-tags span{background:#293429;border-color:#829b79;color:#e5efd9}
+#analyzeBtn,#directorBtn{min-height:54px;padding-inline:20px;font-size:17px}
+/* Only pulse the next action until used. Focus and hover remain stable. */
+@keyframes cutloopz-next-action{0%,100%{filter:brightness(.88);box-shadow:0 0 0 rgba(231,193,108,0)}50%{filter:brightness(1.19);box-shadow:0 0 18px rgba(231,193,108,.31)}}
+.action-needs-attention:not(:disabled):not(:hover):not(:focus-visible){animation:cutloopz-next-action 2.6s ease-in-out infinite}
+@media(max-width:620px){.source-mode{gap:8px}.source-mode-btn{min-height:54px;font-size:15px;padding:10px 7px}.workspace-content{padding:17px 16px 23px}#lyrics{min-height:225px}#direction{min-height:245px}.hint,.helper{font-size:16px}.intro p{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.action-needs-attention{animation:none!important}}
+
+/* Private owner generation: uncluttered, mobile-first, no repeated admin password fields. */
+.production-panel{margin-top:18px;border:1px solid var(--olive-line);border-radius:16px;background:#20251f;padding:18px}
+.production-panel h4{margin:0 0 5px;color:var(--gold-strong);font-size:21px}
+.production-panel p{font-size:15px;line-height:1.55;color:var(--muted)}
+.production-panel .rights-row{margin:15px 0;padding:12px;background:#141a15;border-radius:10px;border:1px solid #62745d}
+.production-panel .rights-row label{display:flex;gap:10px;align-items:flex-start;line-height:1.5;font-size:15px}
+.production-panel input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:#d7ae59;margin-top:2px}
+.production-panel button{margin:6px 8px 8px 0;min-height:49px}.production-panel .operation-status{overflow-wrap:anywhere}
+.generation-progress{margin:14px 0}.generation-progress span{display:block;margin-bottom:7px;color:var(--text)}
+.generation-progress progress{width:100%;height:14px;accent-color:#d7ae59}
+#generatedVideo{width:100%;max-height:550px;aspect-ratio:16/9;object-fit:contain;background:#08090b;border-radius:12px}
+#downloadGeneratedVideo{display:inline-block;font-weight:800;margin:10px 0;text-decoration:underline}
+@media(max-width:620px){.production-panel{padding:13px}.production-panel button{width:100%;margin:6px 0}}
+
+/* Release: compact Save / Download / Restore toolbar visible on all Studio pages. */
+.project-actions{padding:14px 22px 8px;border-bottom:1px solid #574732;background:#1d1b20}
+.project-actions-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.project-actions-grid button{min-width:0;min-height:48px;padding:9px 10px;font-size:14px;line-height:1.3}
+.project-backup-note{margin:9px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
+.project-transfer-status{margin:3px 0 0;color:var(--gold-strong);font-size:14px;line-height:1.5}
+.project-transfer-status:empty{display:none}
+@media(max-width:720px){.project-actions{padding:12px 15px 8px}.project-actions-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.project-actions-grid button{font-size:14px;min-height:49px}.project-backup-note{font-size:13px}}
+
+/* Lyrics board: show all pasted and restored verses, not just its first few lines.
+   The script measures scrollHeight; page scrolling replaces nested textarea scrolling. */
+#lyrics{min-height:265px;max-height:none;overflow-y:hidden;overscroll-behavior:contain;white-space:pre-wrap;overflow-wrap:anywhere;}
+#lyricsBoardHelp{margin:6px 0 13px;}
+
+/* Cinema review and artist profile shortcuts */
+.cinema-review-link{display:inline-flex;margin:10px 9px 5px 0;color:#f4cb79;border:1px solid #98713e;background:#1d1a19;border-radius:8px;padding:10px 13px;font-weight:750;text-decoration:none;min-height:44px;align-items:center}
+.cinema-review-link[hidden]{display:none!important}
+
+/* Unified, comfortable Studio labels on small screens. No oversized controls. */
+.topnav a{font-size:clamp(13px,2.4vw,15px);line-height:1.45}
+.project-actions-grid button{font-size:clamp(14px,2.5vw,15px)}
+.project-backup-note,.legal{font-size:14px;line-height:1.6}
+@media(max-width:620px){.topnav{gap:8px}.topnav a{font-size:13px}.intro .eyebrow{font-size:12px}.step-footer #stepCounter{font-size:14px}}
+
+/* Nov 13 artist UX revision: compact scrollable lyrics board, no endless auto-growth. */
+#lyrics {height:260px;min-height:230px;max-height:min(65vh,450px);overflow-y:auto;overflow-x:hidden;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere;overscroll-behavior:contain;}
+@media (max-width:620px) {#lyrics{height:245px;min-height:220px;max-height:55vh;}}
+/* Final-stage actions live WITH review rather than before the first song input. */
+.wizard-step[data-step="4"] .project-actions {margin:22px 0 20px;padding:18px 0 16px;border:1px solid #6f5b39;border-radius:14px;background:#211d22;}
+.wizard-step[data-step="4"] .project-actions h4{font-size:20px;color:var(--gold-strong);margin:0 17px 6px;}
+.wizard-step[data-step="4"] .project-actions-intro{color:var(--muted);font-size:15px;line-height:1.55;margin:0 17px 16px;}
+.wizard-step[data-step="4"] .project-actions-grid{padding:0 16px;grid-template-columns:repeat(2,minmax(0,1fr));}
+.wizard-step[data-step="4"] .project-backup-note{margin:13px 17px 7px;color:var(--muted);font-size:14px;}
+.wizard-step[data-step="4"] .project-transfer-status{margin:7px 17px 0;}
+.project-restore-shortcut{color:var(--muted);font-size:14px;margin:14px 0 0;}
+.inline-action{background:transparent;border:0;border-bottom:1px solid #cfaa61;border-radius:0;padding:2px 0;color:var(--gold-strong);font:inherit;cursor:pointer;min-height:32px;}
+.inline-action:hover{text-decoration:underline}.inline-action:focus-visible{outline:3px solid #eac77c;outline-offset:3px;}
+@media(max-width:620px){.wizard-step[data-step="4"] .project-actions-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.wizard-step[data-step="4"] .project-actions-grid button{min-height:52px;padding:9px 5px;}}
+
+/* Nov 13 separation: free link evaluation and MP3/WAV production must never look like one upload option. */
+.studio-journey-title{font-size:22px;color:var(--gold-strong);margin:0 0 6px;line-height:1.35}
+.studio-journey-intro{margin:5px 0 16px}
+.studio-journey-intro strong{color:#f1d08a}
+.source-mode{grid-template-columns:minmax(0,1fr);gap:24px}
+.studio-journey-card{border:1px solid #646b5a;border-radius:14px;padding:18px;background:#20251f;display:grid;gap:10px;box-shadow:0 3px 12px #0004}
+.studio-journey-card p{font-size:15px;line-height:1.6;color:#dcd9d2;margin:0}
+.studio-journey-kicker{font-size:12px;font-weight:850;letter-spacing:.07em;color:#e6c684}
+.studio-journey-card .source-mode-btn{width:100%;max-width:100%;font-size:16px;min-height:52px;text-align:center;border-radius:9px}
+.studio-evaluation-choice{border-left:4px solid #d1b26e}
+.studio-production-choice{background:#161820;border-left:4px solid #84a4cc;border-color:#5c6a80}
+.studio-production-choice .studio-journey-kicker{color:#bdd8f9}
+.studio-journey-card .source-mode-btn.selected{box-shadow:0 0 0 2px #e9d19e}
+#songLinkPanel{margin-top:19px;border:1px solid #927749;background:#23231f}
+#audioSourcePanel{margin-top:21px;padding:20px;border:1px solid #6985a4;background:#181c25;border-radius:14px}
+#audioSourcePanel label{color:#f2d79c}
+@media(max-width:620px){.source-mode{gap:19px}.studio-journey-card{padding:14px}.studio-journey-card .source-mode-btn{font-size:15px;min-height:54px}#audioSourcePanel{padding:15px}}
+
+/* Dedicated free evaluator mode. Production is a separate navigation destination. */
+.evaluation-mode .source-mode-field,
+.evaluation-mode #audioSourcePanel,
+.evaluation-mode .photo-upload-panel,
+.evaluation-mode .studio-no-credits,
+.evaluation-mode #productionPanel {display:none !important}
+.evaluation-mode .evaluation-welcome{display:block !important;background:#20251f;border:1px solid #756239;border-left:4px solid #e7c67e;border-radius:12px;color:#efe5d5;padding:15px;line-height:1.6;margin:12px 0 18px}
+.evaluation-mode .evaluation-welcome strong{color:#f1d28f}
+.evaluation-mode .song-link-panel{display:block}
+.evaluation-mode .below-studio{display:none}
+
+/* The customer never needs to choose between two workflows inside one form.
+   The global navigation is the single authoritative entry point. */
+.source-mode-field{display:none!important}
+
+/* Optional free beat-analysis upload sits inside the evaluator, never the video Studio. */
+.free-beat-panel[hidden],.free-beat-results[hidden]{display:none!important}
+.free-beat-panel{background:#1b201e;border:1px solid #7a6948;border-left:4px solid #e2c17c;border-radius:13px;padding:17px;margin:13px 0 23px}
+.free-beat-panel label{display:block;color:#f3dba3;font-size:17px;font-weight:750;margin:0 0 10px}
+.free-beat-panel input{margin:8px 0 8px}
+.free-beat-panel .gold{margin:5px 0 2px}
+.free-beat-results{padding-top:11px}
+.free-beat-results .metric-grid{margin-bottom:8px}
+@media(max-width:620px){.free-beat-panel{padding:14px}.free-beat-panel label{font-size:16px}.free-beat-panel .metric-grid strong{font-size:17px}}
+
+.evaluation-mode #directorPhotoHint{display:none!important}
+
+/* Free evaluator: exclusive, keyboard-accessible side-by-side source tabs. */
+.evaluation-source-tabs[hidden],.evaluation-mode #songLinkPanel[hidden],.evaluation-mode #freeBeatPanel[hidden]{display:none!important}
+.evaluation-source-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:6px 0 18px}
+.evaluation-source-tabs button{font:inherit;font-size:16px;font-weight:750;min-height:52px;min-width:0;padding:10px 9px;border-radius:10px;border:1px solid #82704d;background:#17161b;color:#e7d4b5;cursor:pointer}
+.evaluation-source-tabs button[aria-selected="true"]{background:#dcb76c;color:#1b160c;border-color:#f5d897;box-shadow:0 0 0 2px #e5c27c55}
+.evaluation-source-tabs button:focus-visible{outline:3px solid #f4d99e;outline-offset:3px}
+.evaluation-mode .song-link-panel,.evaluation-mode .free-beat-panel{margin:0 0 20px}
+.evaluation-mode .song-link-panel .hint,.evaluation-mode .free-beat-panel .hint{line-height:1.55}
+@media(max-width:440px){.evaluation-source-tabs{gap:7px}.evaluation-source-tabs button{font-size:15px;padding:9px 5px}}
+
+/* Artist shortcuts: always two compact links in one row, including on mobile. */
+.studio-artist-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:20px 0 10px}
+.studio-artist-shortcuts .cinema-review-link{display:flex;min-width:0;width:100%;min-height:48px;margin:0;padding:12px 7px;align-items:center;justify-content:center;text-align:center;line-height:1.25;font-size:clamp(12px,3.4vw,15px);white-space:nowrap}
+.studio-artist-shortcuts .cinema-review-link:focus-visible{outline:3px solid #f4d99e;outline-offset:3px}
+@media(max-width:360px){.studio-artist-shortcuts{gap:6px}.studio-artist-shortcuts .cinema-review-link{padding:11px 3px;font-size:12px}}
+
+/* Predictable wizard transitions: no abrupt content anchoring or hidden headings. */
+.workspace-content { overflow-anchor: none; }
+.wizard-step h3 { scroll-margin-top: 18px; }
+@media(prefers-reduced-motion:reduce) {
+  .wizard-step, .progress span { transition: none !important; }
+}
+
+
+/* Nov 15 Android storyboard touch/keyboard fix.
+   Natural page scrolling even when swiping across a scene editor.
+   Do not create inner scrolling regions or re-render focused fields. */
+.scene-card .scene-auto-grow {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  overflow-y: hidden;
+  max-height: none;
+  resize: none;
+  touch-action: pan-y;
+  overscroll-behavior-y: auto;
+  line-height: 1.5;
+  min-height: 104px;
+}
+.scene-card input {touch-action: pan-y;}
+.scene-card label {margin-top: 12px;line-height: 1.35;}
+.scene-card label:first-of-type {margin-top: 6px;}
+/* Let a swipe continue to the surrounding page at the edge of long lyrics. */
+#lyrics {overscroll-behavior-y: auto;}
+
+/* Page 1: brief lyric preview when idle, full-height editing on tap.
+   Page 3: Director fields grow with text. All three allow page swiping. */
+#lyrics {overflow-y:hidden; resize:none; touch-action:pan-y;}
+#lyrics.lyrics-expanded {max-height:none;overflow-y:hidden;}
+#direction, #characterNotes {overflow-y:hidden;max-height:none;resize:none;touch-action:pan-y;overscroll-behavior-y:auto;}
+
+/* Fixed-size mobile editing fields — never expand on focus, input or paste. */
+.scene-card .scene-auto-grow,
+.scene-card textarea {
+  height: 116px !important;
+  min-height: 116px !important;
+  max-height: 116px !important;
+  resize: none !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: auto !important;
+  touch-action: pan-y;
+}
+#lyrics, #lyrics.lyrics-expanded {
+  height: 220px !important;
+  min-height: 220px !important;
+  max-height: 220px !important;
+  resize: none !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: auto !important;
+}
+#direction, #characterNotes {
+  height: 116px !important;
+  min-height: 116px !important;
+  max-height: 116px !important;
+  resize: none !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: auto !important;
+}

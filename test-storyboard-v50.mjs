@@ -1,0 +1,3 @@
+import assert from 'node:assert/strict';
+import {proposeStoryboard} from './customer-storyboard-proposal.mjs';
+for(const durationSeconds of [15,60,120,360]){const d={id:'draft',durationSeconds,creativeDirection:'Private jet arrival'};const a={draftId:d.id,beats:Array.from({length:durationSeconds/5},()=>({vocalActivity:true}))};const p=proposeStoryboard(d,a);assert.equal(p.beats.length,durationSeconds/5);assert.equal(p.approved,false);assert.ok(p.beats.every((b,i)=>b.startSeconds===i*5&&b.singing===null&&b.action.includes(d.creativeDirection)));assert.throws(()=>proposeStoryboard(d,{...a,draftId:'other'}));}console.log('PASS storyboard scaffold: 15, 60, 120, 360 seconds; unapproved singing; draft binding');

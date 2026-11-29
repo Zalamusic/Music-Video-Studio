@@ -1,0 +1,1 @@
+V32: orchestration of trusted intake, explicit narrative and approved scene frame lookup. No paid calls. No automatic music analysis or frame generation implemented. Not mounted in server.

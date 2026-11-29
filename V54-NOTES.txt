@@ -1,0 +1,1 @@
+V54: sandbox checkout UI, explicit capture, status and delivery link. Browser and live payment untested. Manual scene frames still required.

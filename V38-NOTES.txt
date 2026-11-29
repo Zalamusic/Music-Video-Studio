@@ -1,0 +1,1 @@
+V38: trusted review service retrieves preceding receipt, extracts frame, requires explicit review and registers approval. Mock download with real FFmpeg tested. Not wired to worker; no live provider or artistic validation. Five-second timeline unchanged.

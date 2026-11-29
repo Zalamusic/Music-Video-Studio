@@ -1,0 +1,1 @@
+V24 partial: sandbox HTTP transport implemented and mock tested. Not mounted. Missing customer-trusted-services.mjs, real provider adapters and upload preparation. No live calls.

@@ -1,0 +1,1 @@
+V55: trusted injectable frame preparation service; fixture integration test passed. No live image provider configured, no browser route, no paid calls. Explicit count is not a monetary authorization. Visual approval remains mandatory. Partial failures may leave registered assets; do not retry automatically.

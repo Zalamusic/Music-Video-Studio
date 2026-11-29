@@ -1,0 +1,1 @@
+V26: rendering factory wires existing LTX adapter and injected MiniMax/media preparation. No live calls. Server startup still requires actual MiniMax and media preparation wiring. Prices must be verified before enablement.

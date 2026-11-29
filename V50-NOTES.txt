@@ -1,0 +1,1 @@
+V50: authenticated storyboard scaffold endpoint. Not semantic narrative generation; no frames generated. Singing and reference preparation require review. No paid calls.

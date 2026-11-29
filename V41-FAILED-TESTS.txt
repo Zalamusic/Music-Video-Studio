@@ -1,0 +1,9 @@
+FAIL test-creative-preview.mjs
+FAIL test-creator-directory-and-cinema.mjs
+FAIL test-cutloopz-final-polish.mjs
+FAIL test-cutloopz-storyboard-android.mjs
+FAIL test-cutloopz-ui-source-choice.mjs
+FAIL test-director-song-isolation.mjs
+FAIL test-new-customer-welcome.mjs
+FAIL test-ui-home-and-lyrics.mjs
+FAIL test-v5d-spotify-back-scroll.mjs

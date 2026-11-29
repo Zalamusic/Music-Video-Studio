@@ -1,0 +1,1 @@
+V51: Existing rule-based Story Intelligence integrated into storyboard proposal. Suggestions remain unapproved. No lyric transcription, generated frames, or paid renders. Tests: test-story-v51.mjs and existing storyboard/narrative tests.

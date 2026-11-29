@@ -1,0 +1,1 @@
+V17: single-worker dispatch foundation; injected assembly verifier, not actual FFmpeg integration. Requires one worker instance, trusted prepare and assembly services, secure delivery route, live sandbox validation. No provider calls.

@@ -1,0 +1,1 @@
+V27: MiniMax reference adapter, mock tests only. Continuation blocked pending pricing; no audio conditioning yet. Image signatures are preliminary, not full decode. Customer media preparation and live startup remain outstanding.

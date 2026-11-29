@@ -1,0 +1,1 @@
+Opt-in Demucs CPU separation and draft prompt guidance connected. Default disabled. No actual model inference verified; model weights unavailable in local cache. No narrative approval, scene frame generation, checkout or deployment performed. Existing V47 synthetic draft regression rerun. No paid calls.

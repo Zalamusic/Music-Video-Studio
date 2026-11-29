@@ -1,0 +1,1 @@
+V25: trusted service factory and sandbox transport wiring. Real production dependencies still need implementation/injection; server intentionally fails closed if enabled without them. No live calls tested.

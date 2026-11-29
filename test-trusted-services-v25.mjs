@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {createTrustedCustomerServices as create} from './customer-trusted-services.mjs';
+const env={PAYPAL_ENV:'sandbox',PAYPAL_CLIENT_ID:'test',PAYPAL_CLIENT_SECRET:'secret'};
+const production={prepareOrder(){},prepare(){},coordinator:{advance(){}},adapter:{download(){}}};
+let calls=0;
+const fetchImpl=async(url)=>{calls++;return {ok:true,json:async()=>url.endsWith('/token')?{access_token:'test',expires_in:3600}:{id:'order'}}};
+assert.throws(()=>create({env:{...env,PAYPAL_ENV:'live'},production}),/sandbox/);
+assert.throws(()=>create({env}),/production dependencies/);
+assert.throws(()=>create({env,production:{...production,adapter:{}}}),/production dependencies/);
+assert.throws(()=>create({env:{...env,PAYPAL_CLIENT_SECRET:''},production}),/credentials/);
+const s=create({env,production,fetchImpl});assert.equal(calls,0);assert.equal(s.coordinator,production.coordinator);assert.equal(s.adapter,production.adapter);assert.equal((await s.request('GET','/v2/checkout/orders/order')).id,'order');assert.equal(calls,2);
+console.log('Trusted services: 9 assertions passed');

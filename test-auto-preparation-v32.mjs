@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import {createAutomaticPreparation as create} from './customer-auto-preparation.mjs';
+const root=path.resolve('ambience-assets');
+const continuity=Object.fromEntries(['identity','wardrobe','environment','props','actionProgress','screenDirection','lighting'].map(k=>[k,'explicit '+k]));
+const beats=[0,5,10].map((startSeconds,i)=>({startSeconds,singing:i===1,action:'Action '+i,continuity}));
+const intake={durationSeconds:15,photoPath:path.join(root,'forest.jpg')};
+const frame={approved:true,orderId:'a',sceneIndex:1,path:path.join(root,'warehouse.jpg')};
+let calls=0;
+const deps={root,loadIntake:async()=>intake,loadNarrative:async()=>beats,resolveApprovedFrame:async()=>{calls++;return frame;}};
+const p=await create(deps)({id:'a'});assert.deepEqual(p.sceneFrames,[null,frame.path,null]);assert.equal(calls,1);
+for(const bad of [{approved:false},{orderId:'b'},{sceneIndex:0}])await assert.rejects(create({...deps,resolveApprovedFrame:async()=>({...frame,...bad})})({id:'a'}),/Approved/);
+await assert.rejects(create({...deps,loadNarrative:async()=>[]})({id:'a'}),/Complete/);
+await assert.rejects(create({...deps,resolveApprovedFrame:async()=>({...frame,path:intake.photoPath})})({id:'a'}),/Reused/);
+assert.throws(()=>create({root}),/Trusted/);
+console.log('8 assertions passed');

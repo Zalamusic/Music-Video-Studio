@@ -4,14 +4,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#ffffff">
-<title>Your Account | Cut Loopz Media</title>
+<meta name="theme-color" content="#100e12">
+<title>My Profile | CutLoopz Media</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
 <link rel="stylesheet" href="/zala-themes.css">
+<link rel="stylesheet" href="/cutloopz-welcome.css">
+<script src="/cutloopz-welcome.js" defer></script>
 <script src="/zala-themes.js" defer></script>
 
 <style>
@@ -460,29 +462,80 @@ body.zala-themed .zala-theme-control {
 @media(prefers-reduced-motion:reduce) {
   .progress-fill {transition:none}
 }
+
+/* Hold a stable, branded place while account status is checked. Don't flash
+   the sign-in form before a returning artist's session has been verified. */
+.account-loading{min-height:205px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center}
+.account-loading-indicator{font-size:32px;color:#bf9250;line-height:1}
+.account-loading p{font-size:15px;margin:0}
+/* When an in-page hub link is used, keep its destination readable. */
+#historyTitle{scroll-margin-top:20px}
+/* One central signed-in hub. Rewards data appears only on its dedicated page. */
+.account-hub{margin-top:23px;padding:20px;border:1px solid #bba06a;border-radius:16px;background:linear-gradient(155deg,#21191b,#100f13);color:#f8e9c8}
+.account-hub h2{font-size:21px;margin:0;color:#f1cf84}
+.account-hub p{color:#d6cabe;margin:5px 0 17px;font-size:14px}
+.account-hub-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.account-hub .hub-tile{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;padding:14px 12px;border:1px solid #80683f;border-radius:12px;background:#302528;color:#f5dbab;text-decoration:none}
+.account-hub .hub-tile span{font-size:23px;color:#f1ca7d}
+.account-hub .hub-tile strong{font-size:14px;line-height:1.25}
+.account-hub .hub-tile small{font-size:12px;color:#d1c4b4;line-height:1.4}
+.account-hub .hub-tile:hover,.account-hub .hub-tile:focus-visible{border-color:#f0ce84;background:#3c3030}
+@media(max-width:570px){.account-hub{padding:15px}.account-hub-grid{grid-template-columns:1fr}.account-hub .hub-tile{display:grid;grid-template-columns:33px 1fr;column-gap:9px;row-gap:2px;align-items:center}.account-hub .hub-tile span{grid-row:span 2}.account-hub .hub-tile small{grid-column:2}}
+
+
+/* My Profile: saved artist details first, creative destinations second. */
+.artist-owner-panel{margin-top:19px;padding:20px;border:1px solid #98794a;border-radius:18px;background:linear-gradient(140deg,#21191c,#111014);color:#f7ead3}
+.artist-owner-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.artist-owner-head h2{font-size:22px;line-height:1.2;margin:0;color:#f4d38e}
+.artist-edit-link{display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;min-height:44px;border:1px solid #eac278;border-radius:12px;color:#efd295!important;font-weight:800;text-decoration:none}
+.artist-edit-link:hover,.artist-edit-link:focus-visible{background:#352924}
+.artist-owner-status,.artist-owner-panel p{color:#d4c7b9}
+.artist-owner-identity{display:flex;align-items:center;gap:16px;margin-top:19px;min-width:0}
+.artist-owner-avatar{display:grid;place-items:center;width:92px;height:92px;flex-shrink:0;border-radius:50%;overflow:hidden;border:2px solid #c69c52;background:#332528;font-size:36px;color:#e6c178}
+.artist-owner-avatar img{width:100%;height:100%;display:block;object-fit:cover}
+.artist-owner-identity>div{min-width:0;overflow-wrap:anywhere}
+.artist-owner-identity h3{font-size:24px;line-height:1.2;color:#fff6e5;margin:0 0 5px}
+.artist-owner-identity p{font-size:14px;margin:0 0 8px}
+.artist-privacy-label{display:inline-block;padding:3px 9px;border:1px solid #846b47;border-radius:999px;color:#f0ce86;font-size:12px;font-weight:800}
+.artist-owner-bio{white-space:pre-wrap;overflow-wrap:anywhere;margin:17px 0 0;font-size:15px}
+.artist-owner-platforms{display:flex;flex-wrap:wrap;gap:7px;margin:16px 0 0}
+.artist-owner-platforms span{font-size:12px;background:#31282b;padding:5px 10px;border:1px solid #665036;border-radius:999px;color:#f3d597}
+.artist-owner-links{display:flex;flex-direction:column;gap:9px;margin-top:17px}
+.artist-owner-links a{display:block;overflow-wrap:anywhere;padding:9px 11px;border:1px solid #665036;border-radius:10px;color:#f0d28f;text-decoration:underline}
+.signed-in-caption{font-size:12px;overflow-wrap:anywhere;margin:20px 0;color:var(--muted)}
+.account-hub-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:570px){.artist-owner-panel{padding:15px}.artist-owner-avatar{width:72px;height:72px}.account-hub-grid{grid-template-columns:1fr}}
+
 </style>
+<link rel="stylesheet" href="/cutloopz-auth-premiere.css">
+<script src="/cutloopz-floating-home.js" defer></script>
+<script src="/cutloopz-studio-helper.js" defer></script>
 </head>
 
-<body>
+<body class="cutloopz-auth">
 <main>
 
 <header>
   <div class="logo">
     <img
       src="/a_sleek_cinematic_logo_on_a_black_background_a_g.png"
-      alt="Cut Loopz Media logo">
+      alt="CutLoopz Media logo">
   </div>
   <div>
-    <div class="brand">Cut Loopz Media</div>
+    <div class="brand">CutLoopz Media</div>
     <div class="sub">CINEMATIC MUSIC VIDEO STUDIO</div>
   </div>
   <a href="/customer.html" class="studio-link">
-    ← Studio
+    ← Home
   </a>
 </header>
 
-<section class="panel" id="authPanel">
-  <h1 id="heading">Welcome back, hitmaker!</h1>
+<section class="panel account-loading" id="accountLoading" role="status" aria-live="polite">
+  <span class="account-loading-indicator" aria-hidden="true">✦</span>
+  <p>Opening your creative home…</p>
+</section>
+<section class="panel hidden" id="authPanel">
+  <div class="auth-eyebrow">✦ YOUR CREATIVE HOME ✦</div><h1 id="heading">Welcome back, Hit Maker!</h1>
   <p id="description">
     Ready to make another hit? Sign in and let the creativity continue.
   </p>
@@ -544,8 +597,8 @@ body.zala-themed .zala-theme-control {
   </div>
 
   <form id="forgotForm" class="hidden">
-    <h2 style="font-size:20px">Reset your password</h2>
-    <p>Enter your account email address. We'll send you a secure reset link.</p>
+    <div class="reset-icon" aria-hidden="true">✉</div><h2 style="font-size:22px">Let’s Get You Back to Creating.</h2>
+    <p>Enter your account email and we’ll send a private, one-time link. Your music and creative work will be ready when you return.</p>
 
     <label for="forgotEmail">Email address</label>
     <input id="forgotEmail" type="email"
@@ -564,69 +617,45 @@ body.zala-themed .zala-theme-control {
 </section>
 
 <section class="panel hidden" id="profilePanel">
-  <h1 id="profileHeading">Welcome back to the studio!</h1>
-  <p id="profileGreeting">Your next masterpiece is waiting.</p>
-  <p id="welcome"></p>
+  <h1 id="profileHeading">My Profile</h1>
+  <p id="profileGreeting">Your artist identity and creative tools, together in one place.</p>
 
-  <div class="loyalty" id="loyaltyPanel"
-    aria-labelledby="loyaltyTitle">
-    <div class="loyalty-head">
-      <div class="loyalty-symbol" aria-hidden="true">🏆</div>
-      <div>
-        <h2 id="loyaltyTitle">Platinum Hitmaker</h2>
-        <p class="loyalty-sub">
-          Your music. Your milestones. Your rewards.
-        </p>
+  <section class="artist-owner-panel" aria-labelledby="artistCardHeading">
+    <div class="artist-owner-head">
+      <h2 id="artistCardHeading">My Artist Profile</h2>
+      <a href="/creator-profile.html" class="artist-edit-link" id="artistEditLink">Edit Profile</a>
+    </div>
+    <p class="artist-owner-status" id="artistSummaryStatus" role="status" aria-live="polite">Loading your artist profile…</p>
+    <div id="artistSummaryDetails" hidden>
+      <div class="artist-owner-identity">
+        <span class="artist-owner-avatar" id="artistSummaryAvatar" aria-label="Artist profile picture">♫</span>
+        <div>
+          <h3 id="artistSummaryName"></h3>
+          <p id="artistSummaryGenre"></p>
+          <span class="artist-privacy-label" id="artistSummaryVisibility"></span>
+        </div>
       </div>
+      <p class="artist-owner-bio" id="artistSummaryBio" hidden></p>
+      <div class="artist-owner-platforms" id="artistSummaryPlatforms" hidden></div>
+      <div class="artist-owner-links" id="artistSummaryLinks" hidden></div>
     </div>
+  </section>
 
-    <div class="loyalty-progress-head">
-      <span>Your progress</span>
-      <span id="progressText">0 of 6 videos</span>
+  <section class="account-hub" aria-label="My creative home">
+    <h2>My Creative Home</h2>
+    <p>Four clear destinations. Everything in one place.</p>
+    <div class="account-hub-grid">
+      <a class="hub-tile" href="/my-studio.html?source=upload"><span aria-hidden="true">▶</span><strong>Create Video</strong><small>Open the five-step video Studio.</small></a>
+      <a class="hub-tile" href="#historyTitle"><span aria-hidden="true">▣</span><strong>My Videos</strong><small>Review your orders and video history.</small></a>
+      <a class="hub-tile" href="/hit-maker-rewards.html"><span aria-hidden="true">🏆</span><strong>My Hit Maker Rewards</strong><small>Follow your milestones and benefits.</small></a>
+      <a class="hub-tile" href="/creator-directory.html"><span aria-hidden="true">♫</span><strong>Browse Other Creators</strong><small>Discover artists and their music links.</small></a>
     </div>
-
-    <div class="progress-track"
-      id="progressTrack"
-      role="progressbar"
-      aria-label="Qualifying completed paid videos"
-      aria-valuemin="0"
-      aria-valuemax="6"
-      aria-valuenow="0">
-      <div class="progress-fill" id="progressFill"></div>
-    </div>
-
-    <div class="milestones" aria-hidden="true">
-      <span class="milestone">1</span>
-      <span class="milestone">2</span>
-      <span class="milestone">3</span>
-      <span class="milestone">4</span>
-      <span class="milestone">5</span>
-      <span class="milestone">6</span>
-    </div>
-
-    <div class="reward">
-      🎁 <strong>Your reward:</strong>
-      Complete 6 qualifying paid music videos
-      to unlock a one-time
-      <strong>20% discount on your 7th video.</strong>
-    </div>
-
-    <div class="prestige">
-      <span aria-hidden="true">🏅</span>
-      <span id="prestigeText">
-        <strong>Platinum Hitmaker insignia</strong>
-        — unlocks permanently after your sixth qualifying video.
-      </span>
-    </div>
-
-    <p class="loyalty-note" id="loyaltyNote">
-      Loading your verified progress...
-    </p>
-  </div>
+  </section>
+  <p id="welcome" class="signed-in-caption"></p>
 
   <section class="history" aria-labelledby="historyTitle">
     <div class="history-heading">
-      <h2 id="historyTitle">🎬 My Studio — Video Orders</h2>
+      <h2 id="historyTitle">🎬 My Videos</h2>
       <button type="button" class="refresh" id="refreshOrders">
         Refresh
       </button>
@@ -651,7 +680,6 @@ body.zala-themed .zala-theme-control {
   </section>
 
   <div class="account-actions">
-    <a href="/customer.html#create">🎬 Create a Video</a>
     <button type="button" id="logoutButton">Sign out</button>
   </div>
 </section>
@@ -660,11 +688,11 @@ body.zala-themed .zala-theme-control {
   role="status" aria-live="polite"></p>
 
 <div class="foot">
-  <a href="/customer.html">← Back to Main Studio</a>
+  <a href="/customer.html">← CutLoopz Home</a>
 </div>
 
 </main>
-
+<footer class="cutloopz-review-footer"><span>CutLoopz Media — Your Music. Your Vision. Your Video.</span><a class="cutloopz-review-link" href="/cutloopz-reviews.html">✦ Leave a Review</a></footer>
 <script>
 'use strict';
 
@@ -673,7 +701,7 @@ const $ = id => document.getElementById(id);
 const messages = {
   register: [
     ['Hello, future hitmaker!',
-     'Welcome to Cut Loopz Media. Your next visual masterpiece starts here.'],
+     'Welcome to CutLoopz Media. Your next visual masterpiece starts here.'],
     ['Your Music. Your Vision. Your Video.',
      'Join the studio and bring your music to life.'],
     ['The spotlight is waiting!',
@@ -701,13 +729,28 @@ const messages = {
     ['Welcome to the studio, {name}!',
      'Your creative journey starts here.'],
     ['You’re officially a hitmaker, {name}!',
-     'Welcome to Cut Loopz Media.']
+     'Welcome to CutLoopz Media.']
   ]
 };
 
-const pageParams = new URLSearchParams(location.search);
-const studioView = pageParams.get('view') === 'studio';
+function cutloopzPlatformName(hostname) {
+  const host = String(hostname || '').toLowerCase().replace(/^www\./,'');
+  const names = [
+    ['youtube.com','YouTube'], ['youtu.be','YouTube'],
+    ['spotify.com','Spotify'], ['open.spotify.com','Spotify'],
+    ['tiktok.com','TikTok'], ['instagram.com','Instagram'],
+    ['soundcloud.com','SoundCloud'], ['suno.com','Suno'],
+    ['udio.com','Udio'], ['vimeo.com','Vimeo'],
+    ['music.apple.com','Apple Music'], ['facebook.com','Facebook'],
+    ['x.com','X'], ['twitter.com','X']
+  ];
+  for (const [domain,name] of names) {
+    if (host === domain || host.endsWith('.' + domain)) return name;
+  }
+  return hostname.replace(/^www\./,'');
+}
 
+const pageParams = new URLSearchParams(location.search);
 let mode = pageParams.get('mode') === 'signup'
   ? 'register'
   : 'login';
@@ -798,56 +841,6 @@ $('togglePassword').addEventListener('click', () => {
     ? '<path d="M3 3l18 18M10.6 5.1A11.7 11.7 0 0 1 12 5c6.5 0 10 7 10 7a15.6 15.6 0 0 1-3.2 4.1M6.2 6.2C3.5 8.2 2 12 2 12s3.5 7 10 7a10.6 10.6 0 0 0 4.2-.9M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'
     : '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>';
 });
-
-function resetLoyalty() {
-  $('progressText').textContent = '0 of 6 videos';
-  $('progressFill').style.width = '0%';
-  $('progressTrack').setAttribute('aria-valuenow', '0');
-  $('loyaltyPanel').classList.remove('unlocked');
-
-  document.querySelectorAll('.milestone').forEach(
-    element => element.classList.remove('complete')
-  );
-
-  $('prestigeText').textContent =
-    'Platinum Hitmaker insignia — unlocks permanently after your sixth qualifying video.';
-
-  $('loyaltyNote').textContent =
-    'Verified progress will appear here when available. Rewards and discounts are not currently being issued.';
-}
-
-function updateLoyalty(loyalty) {
-  if (!loyalty || typeof loyalty !== 'object') {
-    resetLoyalty();
-    return;
-  }
-
-  const count = Math.floor(Math.max(
-    0,
-    Math.min(6, Number(loyalty.qualifyingVideos) || 0)
-  ));
-
-  const unlocked = loyalty.platinumUnlocked === true;
-
-  $('progressText').textContent = count + ' of 6 videos';
-  $('progressFill').style.width = (count / 6 * 100) + '%';
-  $('progressTrack').setAttribute('aria-valuenow', String(count));
-  $('loyaltyPanel').classList.toggle('unlocked', unlocked);
-
-  document.querySelectorAll('.milestone').forEach(
-    (element, index) => {
-      element.classList.toggle('complete', index < count);
-    }
-  );
-
-  $('prestigeText').textContent = unlocked
-    ? '🏅 Platinum Hitmaker milestone reached!'
-    : 'Platinum Hitmaker insignia — unlocks after your sixth qualifying video.';
-
-  $('loyaltyNote').textContent = unlocked
-    ? 'You have reached the Platinum Hitmaker milestone. Automatic badge issuance and seventh-video discount redemption are not yet active.'
-    : 'Progress reflects qualifying paid and completed videos verified by the server. Automatic rewards and checkout discounts are not yet active.';
-}
 
 function friendlyDate(value) {
   if (!value) return 'Date unavailable';
@@ -976,13 +969,11 @@ async function loadOrderHistory() {
 
     if (!isCurrent()) return;
 
-    updateLoyalty(data.loyalty);
     renderOrders(data.orders);
 
   } catch (error) {
     if (!isCurrent()) return;
 
-    resetLoyalty();
     $('orderHistory').className = 'history-message';
     $('orderHistory').textContent =
       'Unable to load order history. ' +
@@ -995,23 +986,91 @@ async function loadOrderHistory() {
   }
 }
 
+// Only the signed-in owner can request this private artist profile.
+async function loadArtistSummary(generation) {
+  const status = $('artistSummaryStatus');
+  const details = $('artistSummaryDetails');
+  status.hidden = false;
+  status.textContent = 'Loading your artist profile…';
+  details.hidden = true;
+  try {
+    const response = await fetch('/api/customer-auth/creator-profile', {
+      credentials:'same-origin', cache:'no-store',
+      headers:{Accept:'application/json'}
+    });
+    const data = await response.json();
+    if (!response.ok || !data.ok) throw Error(data.error || 'Unable to load your profile.');
+    if (!signedIn || generation !== accountGeneration) return;
+    const profile = data.profile;
+    if (!profile || !profile.artistName) {
+      status.textContent = 'Your artist profile is ready to create. Tap Edit Profile to add your name, picture, and music links.';
+      return;
+    }
+    status.hidden = true;
+    $('artistSummaryName').textContent = profile.artistName;
+    $('artistSummaryGenre').textContent = profile.genre || 'Independent artist';
+    $('artistSummaryVisibility').textContent = profile.visibility === 'public'
+      ? 'Public profile' : 'Private — visible only to you';
+    const avatar = $('artistSummaryAvatar');
+    avatar.replaceChildren();
+    if (typeof profile.avatar === 'string' &&
+      /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(profile.avatar) &&
+      profile.avatar.length <= 76000) {
+      const picture = document.createElement('img');
+      picture.src = profile.avatar;
+      picture.alt = '';
+      avatar.append(picture);
+    } else avatar.textContent = '♫';
+    const bio = $('artistSummaryBio');
+    bio.textContent = profile.bio || '';
+    bio.hidden = !profile.bio;
+    const platforms = $('artistSummaryPlatforms');
+    platforms.replaceChildren();
+    for (const name of (Array.isArray(profile.platforms) ? profile.platforms : []).slice(0,8)) {
+      const tag = document.createElement('span');
+      tag.textContent = String(name);
+      platforms.append(tag);
+    }
+    platforms.hidden = !platforms.children.length;
+    const links = $('artistSummaryLinks');
+    links.replaceChildren();
+    const addLink = (href, label) => {
+      try {
+        const url = new URL(href);
+        if (url.protocol !== 'https:' || url.username || url.password) return;
+        const item = document.createElement('a');
+        item.href = url.href;
+        item.rel = 'noopener noreferrer nofollow';
+        item.target = '_blank';
+        item.textContent = cutloopzPlatformName(url.hostname) + ' · ' + label;
+        links.append(item);
+      } catch {}
+    };
+    if (profile.artistPageUrl) addLink(profile.artistPageUrl, 'Artist website');
+    for (const href of (Array.isArray(profile.videoLinks) ? profile.videoLinks : []).slice(0,8)) addLink(href, 'Watch music video');
+    for (const href of (Array.isArray(profile.socialLinks) ? profile.socialLinks : []).slice(0,6)) addLink(href, 'Music & social');
+    links.hidden = !links.children.length;
+    details.hidden = false;
+  } catch (error) {
+    if (signedIn && generation === accountGeneration) status.textContent =
+      'Your profile could not be loaded. Tap Edit Profile to try again.';
+  }
+}
+
 function showUser(user, newlyRegistered = false) {
   signedIn = true;
   accountGeneration++;
 
+  document.body.classList.remove('cutloopz-auth');
+  $('accountLoading').classList.add('hidden');
   $('authPanel').classList.add('hidden');
   $('profilePanel').classList.remove('hidden');
 
   const firstName = String(user.name || 'Hitmaker')
     .trim().split(/\s+/)[0];
 
-  const [heading, greeting] = chooseGreeting(
-    newlyRegistered ? 'newProfile' : 'profile'
-  );
-
-  $('profileHeading').textContent =
-    heading.replace('{name}', firstName);
-  $('profileGreeting').textContent = greeting;
+  $('profileHeading').textContent = 'My Profile';
+  $('profileGreeting').textContent = 'Your artist identity and creative tools, all in one place.';
 
   $('welcome').textContent =
     'Signed in as ' +
@@ -1019,7 +1078,7 @@ function showUser(user, newlyRegistered = false) {
     ' (' + String(user.email || '') + ').';
 
   message('');
-  resetLoyalty();
+  void loadArtistSummary(accountGeneration);
   void loadOrderHistory();
 }
 
@@ -1028,12 +1087,13 @@ function showAuth() {
   accountGeneration++;
   historyRequest++;
 
+  document.body.classList.add('cutloopz-auth');
+  $('accountLoading').classList.add('hidden');
   $('profilePanel').classList.add('hidden');
   $('authPanel').classList.remove('hidden');
 
   $('refreshOrders').disabled = false;
   $('orderHistory').replaceChildren();
-  resetLoyalty();
   setMode('login');
 }
 
@@ -1063,11 +1123,17 @@ async function request(route, options = {}) {
 }
 
 function afterAuthentication(user, newlyRegistered = false) {
-  if (studioView) {
-    showUser(user, newlyRegistered);
-  } else {
+  // Only a successful new-account registration triggers the one-time floating welcome.
+  // Signing in, refreshing, and restoring an existing session never trigger it.
+  if (newlyRegistered) {
+    window.CutLoopzWelcome?.queue(user);
+    // A newly registered artist first lands on the main homepage.
     window.location.replace('/customer.html');
+    return;
   }
+  if (new URLSearchParams(location.search).get('return')==='rewards'){window.location.replace('/hit-maker-rewards.html');return;}
+  if (pageParams.get('return')==='studio') {window.location.replace('/my-studio.html?source=upload');return;}
+  showUser(user, newlyRegistered);
 }
 
 $('loginTab').addEventListener('click', () => setMode('login'));
@@ -1142,15 +1208,7 @@ $('logoutButton').addEventListener('click', async () => {
 });
 
 $('forgotPasswordButton').addEventListener('click', () => {
-  $('authForm').classList.add('hidden');
-  $('forgotLinkArea').classList.add('hidden');
-  $('forgotForm').classList.remove('hidden');
-  document.querySelector('.tabs').classList.add('hidden');
-  $('heading').textContent = 'Forgot your password?';
-  $('description').textContent =
-    "We'll email you a secure link to create a new password.";
-  $('forgotEmail').value = $('email').value.trim();
-  message('');
+  window.location.href = '/forgot-password.html';
 });
 
 $('backToLoginButton').addEventListener('click', () => {
@@ -1196,7 +1254,7 @@ request('me')
       afterAuthentication(data.user);
     }
   })
-  .catch(() => {});
+  .catch(() => { if (!signedIn && !busy) { showAuth(); setMode(pageParams.get('mode') === 'signup' ? 'register' : 'login'); } });
 
 </script>
 </body>

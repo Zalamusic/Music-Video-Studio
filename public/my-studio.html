@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101014">
+<title>Create Video | CutLoopz Media</title>
+<script>if(new URLSearchParams(location.search).get("mode")==="evaluator")document.documentElement.classList.add("evaluation-mode");</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/my-studio.css">
+<link rel="stylesheet" href="/cutloopz-welcome.css">
+<script src="/cutloopz-welcome.js" defer></script>
+<script src="/cutloopz-song-link.js" defer></script>
+<script src="/cutloopz-project-backup.js" defer></script>
+<script src="/cutloopz-lyrics-board.js" defer></script>
+<script src="/cutloopz-floating-home.js" defer></script>
+<script src="/my-studio.js" defer></script>
+<script src="/cutloopz-studio-helper.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#studioWorkspace">Skip to Studio</a>
+<header class="site-header">
+ <a class="brand" href="/customer.html" aria-label="CutLoopz Media home"><img src="/a_sleek_cinematic_logo_on_a_black_background_a_g.png" alt=""><span><strong>CutLoopz Media</strong><small>A Director That Listens. A Video That Performs.</small></span></a>
+ <nav class="topnav" aria-label="Studio navigation"><a id="navCreateVideo" class="active" href="/my-studio.html?source=upload">Create Video</a><a href="/account.html">My Profile</a><a id="navFreeEvaluation" href="/my-studio.html?mode=evaluator&amp;source=link&amp;step=song">Music Evaluator</a></nav>
+</header>
+<main class="shell" id="studioWorkspace">
+ <div class="intro"><div><span class="eyebrow">YOUR MUSIC · YOUR VISION · YOUR VIDEO</span><h1 id="studioMainTitle">Create Video</h1><p id="studioMainIntro">One step at a time. Your creative work stays with your project.</p></div><div class="status-wrap"><span id="signInStatus" class="status-chip">Checking account…</span><span id="saveStatus" class="save-message" role="status">Loading draft…</span></div></div>
+ <div class="studio-frame">
+  <div class="step-header"><div><span class="eyebrow" id="stepTag">PAGE 01 / 05</span><h2 id="stepTitle">Your Song &amp; Artist</h2><p id="stepSubtitle">Bring your music into the Studio.</p></div><button type="button" id="newProject" class="subtle">New Project</button></div>
+  <div class="progress" role="progressbar" aria-label="Project progress" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1" id="stepProgress"><span id="progressFill"></span></div>
+  <div class="workspace-content">
+   <section class="wizard-step" data-step="0" aria-labelledby="songHeading">
+    <h3 id="songHeading">01 · Song details</h3>
+    <p id="evaluationWelcome" class="evaluation-welcome" hidden><strong>Free Song Evaluation.</strong> Choose one way to evaluate your song. No payment or video creation.</p>
+    <div class="evaluation-source-tabs" id="evaluationSourceTabs" role="tablist" aria-label="Choose an evaluation method" hidden>
+      <button type="button" id="evaluationLinkTab" role="tab" aria-selected="true" aria-controls="songLinkPanel" tabindex="0">Song Link</button>
+      <button type="button" id="evaluationUploadTab" role="tab" aria-selected="false" aria-controls="freeBeatPanel" tabindex="-1">MP3 / WAV</button>
+    </div>
+    <div class="song-link-panel" id="songLinkPanel" aria-labelledby="songLinkHeading" hidden>
+      <div class="song-link-heading"><span class="song-link-glyph" aria-hidden="true">↗</span><div><label id="songLinkHeading" for="songLink">Song Link · Creative Evaluation</label><p class="hint"><strong class="studio-platform studio-suno">SUNO</strong> · <strong class="studio-platform">Udio</strong> · <strong class="studio-platform">YouTube</strong> · <strong class="studio-platform">Spotify</strong> · <strong class="studio-platform">SoundCloud</strong> · <strong class="studio-platform">TikTok</strong></p></div></div>
+      <div class="song-link-input-row"><input id="songLink" type="url" maxlength="2048" inputmode="url" placeholder="https://suno.com/song/…" autocomplete="off" spellcheck="false"><button type="button" class="gold" id="useSongLink">Use Link</button></div>
+      <p id="songLinkStatus" class="operation-status" role="status">Paste a public song link for free creative planning (not for video generation).</p>
+      <a id="openSongLink" href="#" rel="noopener noreferrer" target="_blank" hidden>Open original song ↗</a>
+      <p class="hint">Use this link and your lyrics to develop a creative Director concept. Streaming audio is <strong>not</strong> imported or analyzed. For real beat analysis, choose the MP3 / WAV tab above.</p>
+    </div>
+    <div class="free-beat-panel" id="freeBeatPanel" hidden>
+      <label for="evaluationAudio">For Beat Analysis, Upload an MP3 File <span class="optional">(MP3 or WAV · free)</span></label>
+      <input type="file" id="evaluationAudio" accept=".mp3,.wav,audio/mpeg,audio/wav" aria-describedby="evaluationAudioHelp">
+      <p class="hint" id="evaluationAudioHelp">MP3 or WAV, up to 25 MB, from a song you have permission to use. CutLoopz analyzes the audio's estimated beat, tempo and energy. No video generation or payment.</p>
+      <p id="evaluationAudioStatus" class="operation-status" role="status">Choose an MP3 or WAV to analyze actual song audio.</p>
+      <button type="button" class="gold" id="evaluationAnalyzeBtn">Analyze Beats — Free</button>
+      <div class="free-beat-results" id="evaluationBeatResult" hidden aria-live="polite">
+        <div class="metric-grid">
+          <div><small>Estimated tempo</small><strong id="evaluationBpm">—</strong></div>
+          <div><small>Audio length</small><strong id="evaluationDuration">—</strong></div>
+          <div><small>Energy segments</small><strong id="evaluationEnergy">—</strong></div>
+        </div>
+        <p class="hint" id="evaluationAnalysisNote"></p>
+      </div>
+    </div>
+    <div class="fields"><div class="field"><label for="title">Song title</label><input id="title" maxlength="120" placeholder="Enter your song title" autocomplete="off"></div><div class="field"><label id="durationLabel" for="duration">Video duration</label><select id="duration"><option value="15">15 seconds</option><option value="20">20 seconds</option><option value="25">25 seconds</option><option value="30" selected>30 seconds</option><option value="35">35 seconds</option><option value="40">40 seconds</option><option value="45">45 seconds</option><option value="50">50 seconds</option><option value="55">55 seconds</option><option value="60">1:00 minutes</option><option value="65">1:05 minutes</option><option value="70">1:10 minutes</option><option value="75">1:15 minutes</option><option value="80">1:20 minutes</option><option value="85">1:25 minutes</option><option value="90">1:30 minutes</option><option value="95">1:35 minutes</option><option value="100">1:40 minutes</option><option value="105">1:45 minutes</option><option value="110">1:50 minutes</option><option value="115">1:55 minutes</option><option value="120">2:00 minutes</option><option value="125">2:05 minutes</option><option value="130">2:10 minutes</option><option value="135">2:15 minutes</option><option value="140">2:20 minutes</option><option value="145">2:25 minutes</option><option value="150">2:30 minutes</option><option value="155">2:35 minutes</option><option value="160">2:40 minutes</option><option value="165">2:45 minutes</option><option value="170">2:50 minutes</option><option value="175">2:55 minutes</option><option value="180">3:00 minutes</option><option value="185">3:05 minutes</option><option value="190">3:10 minutes</option><option value="195">3:15 minutes</option><option value="200">3:20 minutes</option><option value="205">3:25 minutes</option><option value="210">3:30 minutes</option><option value="215">3:35 minutes</option><option value="220">3:40 minutes</option><option value="225">3:45 minutes</option><option value="230">3:50 minutes</option><option value="235">3:55 minutes</option><option value="240">4:00 minutes</option><option value="245">4:05 minutes</option><option value="250">4:10 minutes</option><option value="255">4:15 minutes</option><option value="260">4:20 minutes</option><option value="265">4:25 minutes</option><option value="270">4:30 minutes</option><option value="275">4:35 minutes</option><option value="280">4:40 minutes</option><option value="285">4:45 minutes</option><option value="290">4:50 minutes</option><option value="295">4:55 minutes</option><option value="300">5:00 minutes</option><option value="305">5:05 minutes</option><option value="310">5:10 minutes</option><option value="315">5:15 minutes</option><option value="320">5:20 minutes</option><option value="325">5:25 minutes</option><option value="330">5:30 minutes</option><option value="335">5:35 minutes</option><option value="340">5:40 minutes</option><option value="345">5:45 minutes</option><option value="350">5:50 minutes</option><option value="355">5:55 minutes</option><option value="360">6:00 minutes</option><option value="custom">Custom (planning only; 5-sec increments required to render)</option></select><div id="customTimeField" hidden><label for="customTime">Exact duration (M:SS)</label><input id="customTime" inputmode="numeric" maxlength="4" placeholder="3:46"><p class="hint">For example 3:46 or 4:01. Maximum 6:00.</p></div></div></div>
+    <div class="field source-mode-field">
+      <h4 id="musicSourceLabel" class="studio-journey-title">Choose Your Path</h4>
+      <p class="hint studio-journey-intro">Song links are for <strong>free creative evaluation only</strong>. To make a finished video, you must upload an MP3/WAV file.</p>
+      <div class="source-mode" role="group" aria-labelledby="musicSourceLabel">
+        <div class="studio-journey-card studio-evaluation-choice">
+          <span class="studio-journey-kicker">FREE EVALUATION · NO VIDEO</span>
+          <button type="button" class="source-mode-btn" id="sourceLinkBtn" aria-pressed="false">Evaluate My Song · Paste Link</button>
+          <p>Use a SUNO, Udio, YouTube, Spotify, SoundCloud or TikTok link with lyrics and creative notes for a Director concept. Audio is <strong>not</strong> imported from these links.</p>
+        </div>
+        <div class="studio-journey-card studio-production-choice">
+          <span class="studio-journey-kicker">VIDEO CREATION · MP3/WAV</span>
+          <button type="button" class="source-mode-btn selected" id="sourceUploadBtn" aria-pressed="true">Create My Video · Upload Audio</button>
+          <p>Upload your authorized MP3/WAV for beat analysis and eventual video production. Your artist reference photo is added below.</p>
+        </div>
+      </div>
+      <p class="hint source-choice-hint" id="sourceChoiceHint">Choose one path. Switching won't remove your lyrics or creative notes.</p>
+    </div>
+    <div class="field" id="audioSourcePanel"><label for="songAudio">Upload MP3 or WAV <span class="optional">(required for video generation)</span></label><input id="songAudio" type="file" accept=".mp3,.wav,audio/mpeg,audio/wav"><p class="hint" id="audioLabel" role="status">Choose your authorized MP3 or WAV (max 25 MB). This is the actual audio for beat analysis and video production; song links cannot replace it.</p></div>
+    <div class="photo-upload-panel"><div class="photo-panel-heading"><span class="photo-panel-icon" aria-hidden="true">▧</span><div><label for="artistPhoto">Artist Photo <span class="optional">(optional for planning)</span></label><p class="hint">Add the artist's main reference photo here. Glamour Shots and additional looks remain separate membership features.</p></div></div><input id="artistPhoto" type="file" accept="image/jpeg,image/png,image/webp"><p class="hint" id="photoLabel" role="status">JPG, PNG or WebP · Max 12 MB · Saved privately in this browser for your current project.</p><div class="photo-preview" id="photoPreviewWrap" hidden><img id="photoPreview" alt="Preview of the selected artist reference photo"></div></div>
+    <div class="field"><label for="lyrics">Lyrics <span class="optional">(recommended for emotional direction)</span></label><textarea id="lyrics" rows="10" maxlength="12000" aria-describedby="lyricsBoardHelp" placeholder="Paste the lyrics here. Add [00:15] timestamps if you have them."></textarea><p class="hint" id="lyricsBoardHelp">Your lyrics are saved. The box stays compact; scroll inside it to review or edit the full song.</p></div>
+    <p class="helper">Your song and photo stay in this browser's private storage until you start a New Project or clear this site's data. They are not synced to other devices. You can also create a free Director storyboard using lyrics alone.</p>
+    <p class="project-restore-shortcut">Have an earlier CutLoopz project? <button type="button" id="restoreProjectQuick" class="inline-action" disabled>Restore a backup</button></p>
+   </section>
+   <section class="wizard-step" data-step="1" aria-labelledby="analyzeHeading" hidden>
+    <h3 id="analyzeHeading">02 · Free Song Analyzer</h3><p class="helper">Analyze musical rhythm and energy; no administrator password, payment, or GPU needed.</p>
+    <div class="analysis-box"><p id="analysisIntro" role="status">Your selected song from Page 1 will be used automatically. You do not need to upload it again.</p><button type="button" id="analyzeBtn" class="gold" aria-label="Evaluate song rhythm and energy">Evaluate Song</button><p id="analyzeStatus" role="status" class="operation-status"></p>
+     <div id="analysisResult" hidden><div class="metric-grid"><div><small>Estimated tempo</small><strong id="bpmValue">—</strong></div><div><small>Audio length</small><strong id="audioDurationValue">—</strong></div><div><small>Energy segments</small><strong id="energyValue">—</strong></div></div><p class="hint" id="analysisCaveat"></p></div>
+    </div><p class="helper" id="analysisHelp">Audio analysis is optional. If you are working from a song link or lyrics only, continue to the Listening Director.</p>
+   </section>
+   <section class="wizard-step" data-step="2" aria-labelledby="directorHeading" hidden>
+    <h3 id="directorHeading">03 · Listening Director</h3><p id="directorSourceNotice" class="studio-link-note" role="status" hidden></p><p class="helper">Your Director interprets the lyrics, overall mood, style, and any analyzed audio. You can edit everything before generating a storyboard.</p>
+    <div class="fields"><div class="field"><label for="visualStyle">Cinematic style</label><select id="visualStyle"><option>Cinematic Realism</option><option>Romantic Drama</option><option>Urban Music Video</option><option>Hollywood Action</option><option>Science Fiction</option><option>Fantasy</option><option>3D Animation</option><option>Anime</option><option>Music Performance</option></select></div><div class="field"><label for="format">Video format</label><select id="format"><option value="vertical">9:16 Vertical</option><option value="landscape">16:9 Widescreen</option></select></div></div>
+    <div class="fields"><div class="field"><label for="sceneSeconds">Length per scene</label><select id="sceneSeconds"><option value="10">10 seconds</option><option value="15" selected>15 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option></select></div></div><p class="hint" id="directorPhotoHint">Your artist reference photo is selected on Page 1. Tap Back to change it.</p>
+    <div class="field"><label for="direction">Your creative direction</label><textarea id="direction" maxlength="4000" rows="11" placeholder="Describe the mood, location, action, performance, wardrobe, movement, and story. For example: confident performance in a city at night with smooth, natural movements."></textarea></div>
+    <div class="field"><label for="characterNotes">Artist appearance and continuity</label><textarea id="characterNotes" maxlength="1000" rows="2" placeholder="Optional: hairstyle, distinctive outfits, expression, visual continuity..."></textarea></div>
+    <button type="button" id="directorBtn" class="gold">Get Director Input · Create Storyboard</button><p id="directorStatus" class="operation-status" role="status"></p>
+   </section>
+   <section class="wizard-step" data-step="3" aria-labelledby="storyHeading" hidden>
+    <h3 id="storyHeading">04 · Your Storyboard</h3><p class="helper">Each scene is numbered. Edit the lyric cue, action, location, or Director prompt. Swipe anywhere over the scene fields to scroll the page; your edits save automatically.</p>
+    <div id="storyEmpty" class="empty-state">No storyboard yet. Return to Page 3 and select <strong>Get Director Input · Create Storyboard</strong>.</div>
+    <div id="storyContent" hidden><div class="story-head"><div><strong id="scenePairLabel">Scenes 1–2</strong><span id="storyEmotion"></span></div><div class="scene-nav"><button type="button" id="scenePrev" class="subtle">← Scenes</button><button type="button" id="sceneNext" class="subtle">Next scenes →</button></div></div><div id="sceneCards" class="scene-grid"></div><p class="helper">Changing scenes updates your draft only; it does not start video generation.</p></div>
+   </section>
+   <section class="wizard-step" data-step="4" aria-labelledby="reviewHeading" hidden>
+    <h3 id="reviewHeading">05 · Review Your Vision</h3><p class="helper" id="reviewIntro">Review your choices, then generate with your private connected CutLoopz engine.</p><div class="studio-no-credits"><strong>NO CREDITS. JUST VIDEO.</strong><p>No credit packs or token counting. Public checkout will show the fixed price, included deliverables, and revision terms before payment. Private owner tests do not require checkout.</p></div>
+    <div id="reviewSummary" class="review-grid"></div><div class="review-actions"><button type="button" id="editSong" class="subtle">Edit Song</button><button type="button" id="editDirector" class="subtle">Edit Director</button><button type="button" id="editStoryboard" class="subtle">Edit Scenes</button></div>
+  <section class="project-actions" aria-label="Save and download your creative project">
+   <h4>Save &amp; download your project</h4>
+   <p class="project-actions-intro">Your work saves automatically while you create. When you finish reviewing, use these options to keep or download a copy.</p>
+   <div class="project-actions-grid">
+    <button type="button" id="saveNow" class="gold" disabled>Save Now</button>
+    <button type="button" id="downloadStoryboard" class="subtle" disabled>Download Storyboard</button>
+    <button type="button" id="downloadProjectBackup" class="subtle" disabled>Download Project Backup</button>
+    <button type="button" id="restoreProjectBackup" class="subtle" disabled>Restore Backup</button>
+   </div>
+   <input id="projectBackupFile" type="file" accept=".json,application/json" aria-label="Select a CutLoopz Studio backup" hidden>
+   <p class="project-backup-note">A project backup is a <strong>.json</strong> file. It may look like code when opened on a phone; choose <strong>Restore Backup</strong> here to reopen it in CutLoopz. Use <strong>Download Storyboard</strong> for a readable document. Backups exclude MP3s, photos, passwords and videos.</p>
+   <p id="projectTransferStatus" class="project-transfer-status" role="status" aria-live="polite"></p>
+  </section>
+    <div class="production-panel" id="productionPanel"><h4>Make Your Video</h4><p>Private owner production test · Connected local CutLoopz engine only. Your music and artist photo are required to render.</p><p id="engineStatus" class="operation-status" role="status">Checking local generation readiness…</p><button type="button" id="checkEngine" class="subtle">Check GPU Connection</button><button type="button" id="resumeGeneration" class="subtle" hidden>Resume Video Tracking</button><div class="rights-row"><label><input type="checkbox" id="audioRights"> I confirm I own or have permission to use this audio and artist image.</label></div><button type="button" id="generateVideo" class="gold">Generate My Video</button><p id="generationStatus" class="operation-status" role="status" aria-live="polite"></p><div id="generationResults" hidden><div class="generation-progress"><span id="generationProgressText">Preparing video…</span><progress id="generationProgress" max="100" value="0"></progress></div><video id="generatedVideo" controls playsinline preload="none" hidden></video><a id="downloadGeneratedVideo" hidden download="cutloopz-video.mp4">Download finished video</a><a id="reviewInCinema" href="/cinema.html" class="cinema-review-link" hidden>▶ Review in Artist Cinema</a><p id="generationJobId" class="hint"></p></div></div>
+   </section>
+  </div>
+  <footer class="step-footer"><button type="button" id="backBtn" class="subtle" disabled>← Back</button><span id="stepCounter">Page 1 of 5</span><button type="button" id="nextBtn" class="gold">Next →</button></footer>
+ </div>
+ <p class="legal" id="studioPrivacyNote">Draft text saves on this device, and signed-in text drafts can sync to your account. Uploaded song and artist photo are kept privately in this browser (not on your account); changing devices may require reselecting them. Clear this project with New Project.</p>
+</main>
+<button id="backToTop" class="back-to-top" type="button" aria-label="Back to top" title="Back to top" hidden><span aria-hidden="true">↑</span></button>
+</body>
+</html>
