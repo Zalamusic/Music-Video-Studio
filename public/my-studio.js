@@ -133,6 +133,7 @@
      await pollGeneration();
    }catch(error){notify('generationStatus','Unable to resume: '+error.message+'. No clips were automatically retried.',true);}
  }
+ let prepareProduction;
  async function generateVideo(){
  const btn=$('generateVideo');if(btn.disabled)return;
  const photos=[lastPhotoFile,...extraPhotos].filter(Boolean);
@@ -140,9 +141,9 @@
  if(!$('audioRights').checked||!lastSongFile||!photos.length||photos.length>6||!artistName||!Number.isInteger(duration)||duration<15||duration>360||duration%5){notify('generationStatus','Enter artist name, audio, one to six photos, valid duration and confirm rights.',true);return;}
  btn.disabled=true;
  try{
-   if(scenes.length && storyboardSourceKey===storyKey()){showPage(3);return;}
-   await makeStoryboard();
- }finally{btn.disabled=false;}
+ if(!prepareProduction){const m=await import('/customer-production-review.js');prepareProduction=m.mountProductionReview({status:$('generationStatus'),receipt:$('productionReceipt')});}
+ await prepareProduction({song:lastSongFile,photos,artistName,durationSeconds:duration,format:$('format').value,creativeDirection:[$('visualStyle').value,$('direction').value,$('characterNotes').value].filter(Boolean).join('. ').slice(0,2000)});
+ }catch(e){notify('generationStatus',e.message,true);}finally{btn.disabled=false;}
  }
 
  const notify=(id,text,bad=false)=>{const node=$(id);if(node){node.textContent=text;node.style.color=bad?'#ffafaa':'';}};

@@ -3,7 +3,8 @@ async function upload(kind,file){
  const data=new FormData();data.append('file',file);
  const response=await fetch('/api/customer/pilot/assets/'+kind,{method:'POST',credentials:'same-origin',body:data});
  if(response.status===401)throw Error('Please sign in before uploading.');
- if(!response.ok)throw Error('Upload rejected. Check the file format and size.');
+ if(response.status===404||response.status===503)throw Error('Production service is not configured or temporarily unavailable. Your Studio draft is unchanged.');
+ if(!response.ok)throw Error('Upload rejected ('+response.status+'). Check the file format and size.');
  const result=await response.json();if(typeof result.id!=='string'||result.kind!==kind)throw Error('Invalid upload response');return result.id;
 }
 const reviewPanel=document.createElement('section');reviewPanel.className="v57-review";receipt.after(reviewPanel);
@@ -36,6 +37,6 @@ return async function prepare({song,photos,artistName,durationSeconds,format,cre
  const songId=await upload('audio',song),photoIds=[];
  for(const [i,p] of photos.entries()){status.textContent=`Uploading photo ${i+1} of ${photos.length}…`;photoIds.push(await upload('image',p));}
  const r=await fetch('/api/customer/pilot/drafts',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({songId,photoIds,artistName,durationSeconds,format,creativeDirection,audioRightsConfirmed:true})});
- if(!r.ok)throw Error('Draft preparation failed ('+r.status+').');const d=await r.json();receipt.textContent='Draft saved: '+d.id;showStoryboardButton(d.id);status.textContent='Assets uploaded. Review the production storyboard next. No payment or rendering started.';
+ if(!r.ok)throw Error('Draft preparation failed ('+r.status+').');const d=await r.json();receipt.textContent='Draft saved: '+d.id;status.textContent='Preparing production storyboard…';const proposal=await post(d.id,'storyboard');showReview(d.id,proposal);status.textContent='Review every scene and select performance mode. No payment or rendering started.';
 };
 }
