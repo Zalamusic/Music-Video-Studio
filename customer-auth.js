@@ -141,6 +141,9 @@ function mailTransport() {
     host: 'smtp.gmail.com',
     port: 465,
     secure: true,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
     auth: {
       user,
       pass
@@ -154,12 +157,10 @@ async function sendResetEmail(email, name, token) {
     '/reset-password.html?token=' +
     encodeURIComponent(token);
 
-  const transporter = mailTransport();
-
-  await transporter.sendMail({
+  const message = {
     from: {
       name: 'CutLoopz Media',
-      address: process.env.SMTP_USER
+      address: process.env.CUTLOOPZ_MAIL_FROM || process.env.SMTP_USER
     },
     to: email,
     subject: 'Your CutLoopz Password Reset Link',
@@ -175,7 +176,23 @@ async function sendResetEmail(email, name, token) {
       'you can ignore this email.\n\n' +
       'CutLoopz Media',
     html: `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#09090e;padding:30px 12px;font-family:Arial,sans-serif;color:#f6eddb"><table role="presentation" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;margin:auto;border:1px solid #675034;border-radius:18px;background:#171318"><tr><td style="padding:30px 25px;text-align:center"><div style="font-size:14px;letter-spacing:3px;color:#e9c87d;font-weight:bold">✦ CUTLOOPZ MEDIA</div><h1 style="font-size:28px;line-height:1.3;color:#f8e7c4;margin:24px 0 12px">Your Creative Journey Is Still Here.</h1><p style="font-size:16px;line-height:1.7;color:#ddd2c4">We received a request to reset your CutLoopz password. Tap below to securely choose a new one.</p><p style="margin:28px 0"><a href="${link}" style="display:inline-block;padding:15px 25px;border-radius:11px;background:#e2bb6d;color:#211809;text-decoration:none;font-weight:bold">Reset My Password</a></p><p style="font-size:13px;line-height:1.6;color:#cfc2ad">This secure link expires in 30 minutes and can be used only once. If you didn't request it, you can safely ignore this email.</p><p style="font-size:13px;color:#e0c486;margin-top:25px">Your Music. Your Vision. Your Video.</p></td></tr></table></body></html>`
-  });
+  };
+  if (process.env.RESEND_API_KEY) {
+    const sender = (process.env.RESEND_FROM_EMAIL || process.env.CUTLOOPZ_MAIL_FROM || '').trim();
+    if (!sender) throw new Error('RESEND_FROM_EMAIL is required for HTTPS email delivery.');
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...message, from: (sender.includes('<') ? sender : `CutLoopz Media <${sender}>`), to: [email] }),
+      signal: AbortSignal.timeout(15000)
+    });
+    if (!response.ok) throw new Error(`Email provider rejected request (${response.status}).`);
+    const result = await response.json();
+    if (!result.id) throw new Error('Email provider did not confirm acceptance.');
+  } else {
+    const result = await mailTransport().sendMail(message);
+    if (!result.accepted?.length) throw new Error('SMTP did not accept recipient.');
+  }
 }
 
 export function createCustomerAuthRouter({
@@ -635,7 +652,7 @@ export function createCustomerAuthRouter({
       return res.status(413).json({ok:false,error:'Project draft exceeds 240 KB.'});
     // Strip unrecognized keys; never store client-supplied account identifiers.
     const allowed=['source','title','lyrics','songSeconds','sceneSeconds','style','format','direction',
-      'songLink','songName','photoName','characterNotes','scenePage','page','scenes','musicResult',
+      'artistName','songLink','songName','photoName','characterNotes','scenePage','page','scenes','musicResult',
       'analysisSourceKey','storyboardSourceKey'];
     const draft = Object.fromEntries(allowed.filter(key => Object.hasOwn(source,key)).map(key=>[key,source[key]]));
     try {

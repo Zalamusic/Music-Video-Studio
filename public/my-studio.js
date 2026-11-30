@@ -2,7 +2,7 @@
 (() => {
  const $=id=>document.getElementById(id);
  const evaluatorMode=new URLSearchParams(location.search).get('mode')==='evaluator';
- const fieldNames=['songLink','title','duration','lyrics','visualStyle','format','sceneSeconds','direction','characterNotes'];
+ const fieldNames=['productionArtist','songLink','title','duration','lyrics','visualStyle','format','sceneSeconds','direction','characterNotes'];
  const pageTitles=['Your Song & Artist','Song Analyzer','Listening Director','Your Storyboard','Review Your Vision'];
  const pageDescriptions=['Bring your music into the Studio.','Learn its rhythm and energy.','Shape the story and visual performance.','Fine-tune each numbered scene.','Check every creative choice before production.'];
  const storagePrefix=evaluatorMode?'cutloopz:free-evaluator:v1:':'cutloopz:artist-studio:v1:';
@@ -10,7 +10,7 @@
  // Audio and photos are kept in browser-owned IndexedDB, never in localStorage or
  // the account text-draft API. A browser may refuse storage; in that case the file
  // remains usable for the current page session and we clearly explain the limit.
- let mediaDbPromise=null;
+ let mediaDbPromise=null, extraPhotos=[], initialized=false;
  function mediaDb(){
    if(mediaDbPromise)return mediaDbPromise;
    mediaDbPromise=new Promise((resolve,reject)=>{
@@ -140,7 +140,7 @@
  let prepareProduction;
  async function generateVideo(){
  const btn=$('generateVideo');if(btn.disabled)return;
- const photos=[lastPhotoFile,...Array.from($('extraReferences').files)].filter(Boolean);
+ const photos=[lastPhotoFile,...extraPhotos].filter(Boolean);
  const duration=selectedDuration(),artistName=$('productionArtist').value.trim();
  if(!$('audioRights').checked||!lastSongFile||!photos.length||photos.length>6||!artistName||!Number.isInteger(duration)||duration<15||duration>360||duration%5){notify('generationStatus','Enter artist name, audio, one to six photos, valid duration and confirm rights.',true);return;}
  btn.disabled=true;
@@ -177,7 +177,7 @@
    scheduleSave();
  }
 
- const serializable=()=>({source:selectedSource,songLink:(evaluatorMode||selectedSource==='link')?$('songLink').value.trim().slice(0,2048):'',title:$('title').value,lyrics:$('lyrics').value,songSeconds:selectedDuration(),sceneSeconds:Number($('sceneSeconds').value),style:$('visualStyle').value,format:$('format').value,direction:$('direction').value,
+ const serializable=()=>({source:selectedSource,artistName:$('productionArtist').value, songLink:(evaluatorMode||selectedSource==='link')?$('songLink').value.trim().slice(0,2048):'',title:$('title').value,lyrics:$('lyrics').value,songSeconds:selectedDuration(),sceneSeconds:Number($('sceneSeconds').value),style:$('visualStyle').value,format:$('format').value,direction:$('direction').value,
   characterNotes:$('characterNotes').value,songName:lastSongFile?.name||(evaluatorMode?$('evaluationAudio').dataset.previousName:$('songAudio').dataset.previousName)||'',photoName:lastPhotoFile?.name||$('artistPhoto').dataset.previousName||'',page,scenePage,scenes,musicResult,analysisSourceKey,storyboardSourceKey});
  function saveLocal(){
    try{localStorage.setItem(storageKey,JSON.stringify({at:Date.now(),draft:serializable()}));return true;}
@@ -192,7 +192,7 @@
    }catch{notify('saveStatus','Saved on this device · account sync unavailable');return false;}
  }
  function scheduleSave(){
-   if(restoring)return;
+   if(restoring||!initialized)return;
    clearTimeout(saveTimer);clearTimeout(serverTimer);
    notify('saveStatus','Saving changes…');
    saveTimer=setTimeout(()=>{
@@ -261,9 +261,9 @@
    catch(error){notify('projectTransferStatus',error.message,true);return;}
    if(!window.confirm('Restore this CutLoopz project? This replaces the current draft and clears locally stored song/photo selections. Download a backup first if you want to keep them.'))return;
    clearTimeout(saveTimer);clearTimeout(serverTimer);
-   lastSongFile=null;lastPhotoFile=null;
+   lastSongFile=null;lastPhotoFile=null;extraPhotos=[];updateExtraLabel();
    $('songAudio').value='';$('evaluationAudio').value='';$('artistPhoto').value='';$('extraReferences').value='';$('productionArtist').value='';updatePhotoPreview(null);
-   const mediaClear=await Promise.allSettled([mediaWrite('audio',null),mediaWrite('photo',null)]);
+   const mediaClear=await Promise.allSettled([mediaWrite('audio',null),mediaWrite('photo',null),...Array.from({length:5},(_,i)=>mediaWrite('extra'+i,null))]);
    hydrate(draft);
    // Imported, portable creative work remains viewable even without its
    // original media files. Changing source inputs invalidates old scenes as usual.
@@ -287,6 +287,7 @@
    $('songLink').value=(evaluatorMode||selectedSource==='link')?safeText(draft.songLink).slice(0,2048):'';
    syncSourceDisplay();
    renderLinkStatus(false);
+   $('productionArtist').value=safeText(draft.artistName).slice(0,120);
    $('title').value=safeText(draft.title).slice(0,120);
    $('lyrics').value=safeText(draft.lyrics).slice(0,12000);
    const seconds=Number(draft.songSeconds);
@@ -319,8 +320,13 @@
    let localDraft=null,localUpdatedAt=0,serverUpdatedAt=0;
    try{
     const res=await fetch('/api/customer-auth/me',{credentials:'same-origin',cache:'no-store'});
-    if(res.ok){const d=await res.json();account=d.user||d.customer||null;}
-   }catch{}
+    if(res.ok){const d=await res.json();account=d.user||d.customer||null;if(!account?.id)throw Error('Invalid account response');}
+    else if(res.status!==401)throw Error('Account service unavailable');
+   }catch{
+    $('signInStatus').textContent='Account connection unavailable';
+    notify('saveStatus','Your saved project has not been cleared. Reload when the connection returns.',true);
+    return;
+   }
    storageKey=storagePrefix+(account?.id?'account:'+account.id:'guest');
    $('signInStatus').textContent=evaluatorMode?'Free creative planning · No video':(account?`Signed in: ${account.name||account.email||'Artist'}`:'Guest Studio · Free tools');
    try{const saved=JSON.parse(localStorage.getItem(storageKey)||'null');localDraft=saved?.draft||null;localUpdatedAt=Number(saved?.at)||0;}catch{}
@@ -331,10 +337,11 @@
    const restoredName=evaluatorMode?$('evaluationAudio').dataset.previousName:$('songAudio').dataset.previousName;
    const restoredPhotoName=$('artistPhoto').dataset.previousName;
    try{
-     const [audio,photo]=await Promise.all([mediaRead('audio'),mediaRead('photo')]);
-     if((selectedSource==='upload'||evaluatorMode)&&audio&&audio.name===restoredName&&audio.size<=25*1024*1024&&/\.(mp3|wav)$/i.test(audio.name))lastSongFile=audio;
+     const [audio,photo,...extras]=await Promise.all([mediaRead('audio'),mediaRead('photo'),...Array.from({length:5},(_,i)=>mediaRead('extra'+i))]);
+     extraPhotos=extras.filter(Boolean); updateExtraLabel();
+     if((selectedSource==='upload'||evaluatorMode)&&audio&&(!restoredName||audio.name===restoredName)&&audio.size<=25*1024*1024&&/\.(mp3|wav)$/i.test(audio.name))lastSongFile=audio;
      if(selectedSource==='link'&&!evaluatorMode&&audio)mediaWrite('audio',null).catch(()=>{});
-     if(photo&&photo.name===restoredPhotoName&&photo.size<=12*1024*1024&&['image/jpeg','image/png','image/webp'].includes(photo.type)){
+     if(photo&&(!restoredPhotoName||photo.name===restoredPhotoName)&&photo.size<=12*1024*1024&&['image/jpeg','image/png','image/webp'].includes(photo.type)){
        lastPhotoFile=photo;updatePhotoPreview(photo);
      }
    }catch{ /* A retained file is optional; the artist can select it again. */ }
@@ -360,7 +367,7 @@
    else if(sourceParam==='link'||['suno','udio','youtube','spotify','soundcloud','tiktok'].includes(sourceParam)){
      if(!lastSongFile&&!$('songAudio').dataset.previousName)selectedSource='link';
    }else {selectedSource='upload';}
-   syncSourceDisplay();updateUploadLabels();refreshAnalysisIntro();scheduleSave();
+   initialized=true;syncSourceDisplay();updateUploadLabels();refreshAnalysisIntro();scheduleSave();
    if(evaluatorMode)showPage(page,{reposition:false});
    if(evaluatorMode)notify('evaluationAudioStatus',activeSongFile()?`Ready for beat analysis: ${activeSongFile().name}`:restoredName?`Please reselect ${restoredName} to analyze beats.`:'Choose an MP3 or WAV to analyze actual song audio.');
    if(selectedSource==='link'&&sourceParam)$('songLink').focus({preventScroll:true});
@@ -616,13 +623,13 @@
  function newProject(){
    if(!window.confirm('Start a new project? Your current saved draft will be cleared.'))return;
    const oldKey=storageKey;localStorage.removeItem(oldKey);
-   Promise.all([mediaWrite('audio',null),mediaWrite('photo',null)]).catch(()=>notify('saveStatus','Project reset; stored files could not be cleared. Clear site data in browser settings.',true));
+   Promise.all([mediaWrite('audio',null),mediaWrite('photo',null),...Array.from({length:5},(_,i)=>mediaWrite('extra'+i,null))]).catch(()=>notify('saveStatus','Project reset; stored files could not be cleared. Clear site data in browser settings.',true));
    if(account&&!evaluatorMode)fetch('/api/customer-auth/studio/draft',{method:'DELETE',credentials:'same-origin'}).catch(()=>{});
    for(const id of fieldNames){const element=$(id);element.value=element.tagName==='SELECT'?element.options[0].value:'';}
    selectedSource=evaluatorMode?'link':'upload';syncSourceDisplay();
    $('songLinkStatus').textContent='Paste a public song link for free creative planning (not for video generation).';$('songLinkStatus').style.color='';$('openSongLink').hidden=true;$('openSongLink').removeAttribute('href');
    $('duration').value='30';$('customTime').value='';syncCustomTime();$('sceneSeconds').value='15';$('format').value='vertical';$('songAudio').value='';$('evaluationAudio').value='';$('artistPhoto').value='';$('extraReferences').value='';$('productionArtist').value='';
-   $('songAudio').dataset.previousName='';$('evaluationAudio').dataset.previousName='';$('artistPhoto').dataset.previousName='';lastSongFile=null;lastPhotoFile=null;
+   $('songAudio').dataset.previousName='';$('evaluationAudio').dataset.previousName='';$('artistPhoto').dataset.previousName='';lastSongFile=null;lastPhotoFile=null;extraPhotos=[];updateExtraLabel();
    notify('evaluationAudioStatus','Choose an MP3 or WAV to analyze actual song audio.');
    $('audioLabel').textContent='Choose an audio file for beat-informed analysis. Maximum 25 MB.';
    $('photoLabel').textContent='JPG, PNG or WebP · Max 12 MB · One reference photo in the standard Studio.';
@@ -684,6 +691,19 @@
    mediaWrite('audio',f).catch(()=>notify('evaluationAudioStatus',`Ready: ${f?.name||'no file'}; browser may not retain this upload after refresh.`,true));
  });
  $('evaluationAnalyzeBtn').addEventListener('click',()=>analyze());
+ function updateExtraLabel(){
+   const hint=$('extraReferenceField').querySelector('.hint');
+   hint.textContent=extraPhotos.length?extraPhotos.map(f=>f.name).join(', '):'Optional additional angles. Saved on this device.';
+ }
+ $('extraReferences').addEventListener('change',async()=>{
+   const files=Array.from($('extraReferences').files);
+   if(files.length>5||files.some(f=>!['image/jpeg','image/png','image/webp'].includes(f.type)||!f.size||f.size>12*1024*1024)){
+     $('extraReferences').value='';alert('Choose up to five JPG, PNG or WebP photos, each under 12 MB.');return;
+   }
+   extraPhotos=files;updateExtraLabel();
+   try{await Promise.all(Array.from({length:5},(_,i)=>mediaWrite('extra'+i,files[i]||null)));}
+   catch{ $('extraReferenceField').querySelector('.hint').textContent+=' — device storage failed; keep this page open.'; }
+ });
  $('artistPhoto').addEventListener('change',()=>{
    const f=$('artistPhoto').files?.[0]||null;
    if(f&&(!/\.(png|jpe?g|webp)$/i.test(f.name)||!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>12*1024*1024)){
@@ -790,5 +810,5 @@
  updateBackToTop();
  // Show the one-time new-customer welcome after account registration redirected here.
  window.CutLoopzWelcome?.consume();
- window.addEventListener('pagehide',()=>{saveLocal();if(photoPreviewUrl)URL.revokeObjectURL(photoPreviewUrl);});initialize();
+ window.addEventListener('pagehide',()=>{if(initialized&&!restoring)saveLocal();});initialize();
 })();
