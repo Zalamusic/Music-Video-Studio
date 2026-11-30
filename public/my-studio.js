@@ -75,7 +75,7 @@
  let analysisSourceKey='', storyboardSourceKey='', pendingRestore=null, sourceVersion=0;
  let selectedSource=evaluatorMode?'link':'upload'; // The free evaluator remembers its selected input independently.
  const activeSongFile=()=>evaluatorMode&&selectedSource!=='upload'?null:lastSongFile;
- let productionJobId=null,productionPollTimer=null,engineReady=false;
+ let productionJobId=null,productionPollTimer=null;
  const productionBase='/api/cutloopz-production';
  const productionStorageKey=()=>storageKey+':lastLocalJob';
  function recoverGeneration(){
@@ -89,10 +89,6 @@
 
  const parseServer=async response=>{let result;try{result=await response.json()}catch{throw Error('Server returned an invalid response')}
    if(!response.ok||!result.ok)throw Error(result.error||`Request failed (${response.status})`);return result;};
- async function checkEngine(){
- try{const r=await fetch('/api/customer/pilot/availability',{credentials:'same-origin',cache:'no-store'});engineReady=r.ok&&(await r.json()).available===true;}catch{engineReady=false;}
- $('engineStatus').textContent=engineReady?'Customer production preparation available.':'Customer production is unavailable or sign-in is required.';return engineReady;
- }
  async function pollGeneration(){
    if(!productionJobId)return;
    try{
@@ -122,7 +118,7 @@
     }
     $('generationStatus').textContent='Your video is being created on the connected CutLoopz engine.';
     productionPollTimer=setTimeout(pollGeneration,4000);
-   }catch(error){$('generationStatus').textContent='Status temporarily unavailable: '+error.message+'. Use Check GPU Connection and retry tracking.';
+   }catch(error){$('generationStatus').textContent='Status temporarily unavailable: '+error.message+'. Please retry tracking later.';
       $('generateVideo').disabled=false;}
  }
  async function resumeProduction(){
@@ -137,17 +133,16 @@
      await pollGeneration();
    }catch(error){notify('generationStatus','Unable to resume: '+error.message+'. No clips were automatically retried.',true);}
  }
- let prepareProduction;
  async function generateVideo(){
  const btn=$('generateVideo');if(btn.disabled)return;
  const photos=[lastPhotoFile,...extraPhotos].filter(Boolean);
  const duration=selectedDuration(),artistName=$('productionArtist').value.trim();
  if(!$('audioRights').checked||!lastSongFile||!photos.length||photos.length>6||!artistName||!Number.isInteger(duration)||duration<15||duration>360||duration%5){notify('generationStatus','Enter artist name, audio, one to six photos, valid duration and confirm rights.',true);return;}
  btn.disabled=true;
- try{if(!await checkEngine())throw Error('Customer production is unavailable.');
- if(!prepareProduction){const m=await import('/customer-production-review.js');prepareProduction=m.mountProductionReview({status:$('generationStatus'),receipt:$('productionReceipt')});}
- await prepareProduction({song:lastSongFile,photos,artistName,durationSeconds:duration,format:$('format').value,creativeDirection:[$('visualStyle').value,$('direction').value,$('characterNotes').value].filter(Boolean).join('. ').slice(0,2000)});
- }catch(e){notify('generationStatus',e.message,true);}finally{btn.disabled=false;}
+ try{
+   if(scenes.length && storyboardSourceKey===storyKey()){showPage(3);return;}
+   await makeStoryboard();
+ }finally{btn.disabled=false;}
  }
 
  const notify=(id,text,bad=false)=>{const node=$(id);if(node){node.textContent=text;node.style.color=bad?'#ffafaa':'';}};
@@ -419,7 +414,7 @@
    if(page===1)refreshAnalysisIntro();
    if(page===2)setTimeout(fitDirectorFields,0);
    updateActionAttention();
-   if(page===3)renderScenes();if(page===4){renderReview();if(!evaluatorMode)checkEngine();}
+   if(page===3)renderScenes();if(page===4){renderReview();}
    scheduleSave();
    if(reposition){
      const visibleHeading=page===0?$('songHeading'):document.querySelector(`.wizard-step[data-step="${page}"] h3`);
@@ -739,7 +734,7 @@
  $('restoreProjectBackup').addEventListener('click',()=>$('projectBackupFile').click());
  $('restoreProjectQuick').addEventListener('click',()=>$('projectBackupFile').click());
  $('projectBackupFile').addEventListener('change',restoreProjectBackup);
- $('checkEngine').addEventListener('click',checkEngine);$('generateVideo').addEventListener('click',generateVideo);
+ $('generateVideo').addEventListener('click',generateVideo);
  $('resumeGeneration').addEventListener('click',resumeProduction);
  $('editSong').addEventListener('click',()=>showPage(0));$('editDirector').addEventListener('click',()=>showPage(2));$('editStoryboard').addEventListener('click',()=>showPage(3));$('newProject').addEventListener('click',newProject);
  if(evaluatorMode){
