@@ -4,11 +4,14 @@ import {readFile} from 'node:fs/promises';
 const read=name=>readFile(new URL(name,import.meta.url),'utf8');
 test('Studio has owner generate, rights, recovery and progress rather than disabled CTA',async()=>{
  const html=await read('./public/my-studio.html');const js=await read('./public/my-studio.js');
- for(const id of ['generateVideo','audioRights','checkEngine','resumeGeneration','generationProgress','generatedVideo','downloadGeneratedVideo'])assert.ok(html.includes(`id="${id}"`),id);
+ for(const id of ['generateVideo','audioRights','productionReceipt','generationStatus','resumeGeneration','generationProgress','generatedVideo','downloadGeneratedVideo'])assert.ok(html.includes(`id="${id}"`),id);
  assert.ok(!html.includes('Generate Video — Not Enabled'));
- assert.match(js,/fetch\(productionBase\+'\/local\/jobs'/);
- assert.match(js,/lastSongFile\|\|!lastPhotoFile/);
- assert.match(js,/localStorage\.setItem\(productionStorageKey\(\),productionJobId\)/);
+ const review=await read('./public/customer-production-review.js');
+ assert.match(js,/import\('\/customer-production-review\.js'\)/);
+ assert.match(js,/!lastSongFile\|\|!photos\.length/);
+ assert.match(review,/\/api\/customer\/pilot\/drafts/);
+ assert.match(review,/reviewConfirmed:true/);
+ assert.match(review,/visualReviewConfirmed:true/);
  assert.match(js,/resumeProduction/);
 });
 test('Private owner access uses authenticated session, not first-registered user or browser admin password',async()=>{

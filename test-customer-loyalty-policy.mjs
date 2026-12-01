@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {qualifyingCaptureIds,discountedPriceCents} from './customer-loyalty-policy.mjs';
+const order=i=>({userId:'a',priceCents:6999,captureId:`c${i}`,deliveryPath:'delivered',payment:{environment:'live',verified:true,status:'COMPLETED',currency:'USD',amountCents:6999,captureId:`c${i}`}});
+const six=Array.from({length:6},(_,i)=>order(i));
+assert.equal(qualifyingCaptureIds(six,'a').length,6);
+assert.equal(qualifyingCaptureIds([...six,six[0]],'a').length,6);
+assert.equal(qualifyingCaptureIds(six,'b').length,0);
+for(const patch of [{environment:'sandbox'},{verified:false},{amountCents:1},{status:'PENDING'},{captureId:'wrong'}]) assert.equal(qualifyingCaptureIds([{...six[0],payment:{...six[0].payment,...patch}}],'a').length,0);
+assert.equal(qualifyingCaptureIds([{...six[0],deliveryPath:null},{...six[1],reviewRequired:1}],'a').length,0);
+assert.equal(discountedPriceCents(6999),5599);
+assert.equal(discountedPriceCents(7999),6399);
+assert.throws(()=>discountedPriceCents(-1));
+console.log('12 loyalty policy assertions passed');

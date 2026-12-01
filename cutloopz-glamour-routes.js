@@ -1,3 +1,4 @@
+import { mountMembershipCheckout } from './customer-membership-checkout.mjs';
 /**
  * CutLoopz Glamour integration v1.
  * Connects pricing, admin-only account inspection, and wardrobe planning.
@@ -8,12 +9,12 @@ import path from 'node:path';
 import {
  quoteGlamourTerm,
  createGlamourMembershipStore,
- buildWardrobeSchedule
+ buildWardrobeSchedule, membershipActive, wardrobeAllowance
 } from './cutloopz-glamour-membership.js';
 const TERMS = ['month1', 'month3', 'month6', 'year1'];
 const customerIdValid = id =>
  typeof id === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(id);
-export function registerCutLoopzGlamourRoutes({ app, isVideoAdmin, outputDirectory }) {
+export function registerCutLoopzGlamourRoutes({ app, isVideoAdmin, outputDirectory, authenticatedUser }) {
  if (!app || typeof app.get !== 'function' ||
  typeof app.post !== 'function' ||
  typeof isVideoAdmin !== 'function' ||
@@ -24,6 +25,7 @@ export function registerCutLoopzGlamourRoutes({ app, isVideoAdmin, outputDirecto
  const store = createGlamourMembershipStore({
  directory: path.join(outputDirectory, 'glamour-memberships')
  });
+ const checkoutEnabled = mountMembershipCheckout({app,authenticatedUser,store,directory:path.join(outputDirectory,'glamour-memberships')});
  const adminOnly = (req, res, next) => {
  if (!isVideoAdmin(req)) {
  return res.status(403).json({ ok: false, error: 'Administrator access required.' });
@@ -41,9 +43,22 @@ export function registerCutLoopzGlamourRoutes({ app, isVideoAdmin, outputDirecto
  videoGenerationIncluded: false,
  photosBasic: 1,
  photosGlamour: 5,
- membershipCheckoutEnabled: false,
+ membershipCheckoutEnabled: checkoutEnabled,
  plans: TERMS.map(quoteGlamourTerm)
  });
+ });
+ // Customer identity is derived exclusively from the existing session.
+ app.get('/api/glamour/me', async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  try {
+   if (typeof authenticatedUser !== 'function') return res.sendStatus(503);
+   const user = await authenticatedUser(req);
+   if (!customerIdValid(user?.id)) return res.sendStatus(401);
+   const member = await store.get(user.id);
+   const active = membershipActive(member);
+   return res.json({ok:true, active, expiresAt:member?.expiresAt ?? null,
+    termId:member?.termId ?? null, photoLimit:wardrobeAllowance(member), autoRenewal:false});
+  } catch { return res.status(503).json({ok:false,error:'Membership status unavailable.'}); }
  });
  // Until customer sessions are integrated, NEVER expose another person's
  // subscription details through a public endpoint.

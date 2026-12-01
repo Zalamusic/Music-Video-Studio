@@ -8,7 +8,8 @@ test('Opening Android keyboard does not rebuild and blur the scene editor', () =
   const code = read('my-studio.js');
   assert.doesNotMatch(code, /window\.addEventListener\('resize',\(\)=>\{if\(page===3\)renderScenes\(\)\}/);
   assert.match(code, /function fitSceneTextarea\(input\)/);
-  assert.match(code, /input\.addEventListener\('input',\(\)=>\{change\(input\.value\);if\(textarea\)fitSceneTextarea\(input\)/);
+  assert.match(code, /input\.addEventListener\('input',\(\)=>\{change\(input\.value\);scheduleSave\(\)\}/);
+  assert.match(read('my-studio.css'), /height: 116px !important;[\s\S]*?max-height: 116px !important;[\s\S]*?overflow-y: auto !important;/);
   assert.match(read('my-studio.css'), /\.scene-card \.scene-auto-grow \{/);
   assert.match(read('my-studio.css'), /touch-action: pan-y;/);
 });

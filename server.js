@@ -2701,7 +2701,15 @@ document.getElementById('labForm').addEventListener('submit',async function(even
 if (process.env.CUTLOOPZ_CUSTOMER_PILOT_ENABLED === 'true') {
  const {mountCustomerPilotOnServer} = await import('./customer-server-mount.mjs');
  const {composeCustomerRuntime} = await import('./customer-runtime-composition.mjs');
- await mountCustomerPilotOnServer({app,authRouter:customerAuthRouter,services:await composeCustomerRuntime({fal})});
+ let customerPilotMounted = false;
+ try {
+  await mountCustomerPilotOnServer({app,authRouter:customerAuthRouter,services:await composeCustomerRuntime({fal})});
+  customerPilotMounted = true;
+ } catch (error) {
+  if (error.code !== 'EEXIST' || !String(error.path || '').endsWith('/customer-worker.lock')) throw error;
+  console.error('[CutLoopz] Customer worker recovery required. Production blocked; website remains available.');
+ }
+ if (customerPilotMounted) {
  const {mountCustomerAssetUpload}=await import('./customer-asset-upload.mjs');
  await mountCustomerAssetUpload({app,multer,authRouter:customerAuthRouter,root:process.env.CUTLOOPZ_CUSTOMER_PRIVATE_ROOT});
  const {mountCustomerDrafts}=await import("./customer-drafts.mjs");
@@ -2717,6 +2725,14 @@ if (process.env.CUTLOOPZ_CUSTOMER_PILOT_ENABLED === 'true') {
  const {mountStoryboardProposal}=await import("./customer-storyboard-proposal.mjs");
  mountStoryboardProposal({app,authRouter:customerAuthRouter,root:process.env.CUTLOOPZ_CUSTOMER_PRIVATE_ROOT});
  app.get('/api/customer/pilot/availability',async(req,res)=>{try{const u=await customerAuthRouter.authenticatedUser(req);if(!u?.id)return res.sendStatus(401);res.set('Cache-Control','no-store').json({available:true});}catch{res.sendStatus(503);}});
+ } else {
+  app.get('/api/customer/pilot/availability', (req,res) => {
+   res.set('Cache-Control','no-store').status(503).json({
+    available:false,
+    recoveryRequired:true
+   });
+  });
+ }
 }
 app.listen(PORT, () => {
  console.log(
@@ -2748,5 +2764,6 @@ import { registerCutLoopzGlamourRoutes } from './cutloopz-glamour-routes.js';
 registerCutLoopzGlamourRoutes({
   app,
   isVideoAdmin,
-  outputDirectory: OUT
+  outputDirectory: OUT,
+  authenticatedUser: req => customerAuthRouter.authenticatedUser(req)
 });

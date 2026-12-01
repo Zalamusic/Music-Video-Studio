@@ -5,7 +5,7 @@ export function createCustomerProduction({orders,coordinator,prepare,enabled=()=
  async function start(user,id){
   if(!enabled())throw Error('Customer production disabled');
   const o=await owned(user,id);
-  if(o.payment?.status!=='COMPLETED'||o.payment.currency!=='USD'||o.payment.amountCents!==6999||!o.payment.captureId||o.payment.verified!==true)throw Error('Verified payment required');
+  if(o.payment?.status!=='COMPLETED'||o.payment.currency!=='USD'||!Number.isSafeInteger(o.priceCents)||o.priceCents<=0||o.payment.amountCents!==o.priceCents||!o.payment.captureId||o.payment.verified!==true)throw Error('Verified payment required');
   if(o.jobId)return {jobId:o.jobId};
   // claim must be durable and atomic across workers; uncertain claims require reconciliation.
   if(!await orders.claim(id,o.payment.captureId))throw Error('Order already claimed; reconciliation required');

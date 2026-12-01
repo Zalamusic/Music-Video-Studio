@@ -25,7 +25,7 @@ test('V5D Back/Next anchors the current step; restored drafts do not force scrol
  const [js,css,html]=await Promise.all([read('./public/my-studio.js'),read('./public/my-studio.css'),read('./public/my-studio.html')]);
  assert.match(js,/function showPage\(index,\{reposition=true\}=\{\}\)/);
  assert.match(js,/page===0\?\$\('songHeading'\)/);
- assert.match(js,/scrollIntoView\(\{block:'start',behavior:'instant'\}\)/);
+ assert.match(js,/scrollIntoView\(\{block:'start',behavior:reduced\?'auto':'smooth'\}\)/);
  assert.match(js,/showPage\(page,\{reposition:false\}\)/);
  assert.match(js,/showPage\(destination,\{reposition:false\}\)/);
  assert.match(css,/scroll-margin-top:20px/);

@@ -329,7 +329,8 @@
    let serverDraft=null;
    if(account&&!evaluatorMode){try{const r=await fetch('/api/customer-auth/studio/draft',{credentials:'same-origin',cache:'no-store'});if(r.ok){const response=await r.json();serverDraft=response.draft;serverUpdatedAt=Date.parse(response.updatedAt)||0;}}catch{}}
    // Use the most recent draft when account sync and local edits differ.
-   hydrate(localDraft && (localUpdatedAt>=serverUpdatedAt || !serverDraft)?localDraft:serverDraft);
+   const restoredDraft=localDraft && (localUpdatedAt>=serverUpdatedAt || !serverDraft)?localDraft:serverDraft;
+   hydrate(restoredDraft);
    const restoredName=evaluatorMode?$('evaluationAudio').dataset.previousName:$('songAudio').dataset.previousName;
    const restoredPhotoName=$('artistPhoto').dataset.previousName;
    try{
@@ -355,14 +356,14 @@
    }
    renderAnalysis();updateProjectActions();if(page===3)renderScenes();
    const sourceParam=new URLSearchParams(location.search).get('source');
-   if(evaluatorMode){
+   if(evaluatorMode&&!restoredDraft){
      const selected=new URLSearchParams(location.search).get('source');
      if(selected==='upload'||selected==='audio'||selected==='mp3')selectedSource='upload';
      else if(selected==='link'||['suno','udio','youtube','spotify','soundcloud','tiktok'].includes(selected))selectedSource='link';
    }
-   else if(sourceParam==='link'||['suno','udio','youtube','spotify','soundcloud','tiktok'].includes(sourceParam)){
+   else if(!evaluatorMode&&!restoredDraft&&(sourceParam==='link'||['suno','udio','youtube','spotify','soundcloud','tiktok'].includes(sourceParam))){
      if(!lastSongFile&&!$('songAudio').dataset.previousName)selectedSource='link';
-   }else {selectedSource='upload';}
+   }else if(!evaluatorMode&&!restoredDraft){selectedSource='upload';}
    initialized=true;syncSourceDisplay();updateUploadLabels();refreshAnalysisIntro();scheduleSave();
    if(evaluatorMode)showPage(page,{reposition:false});
    if(evaluatorMode)notify('evaluationAudioStatus',activeSongFile()?`Ready for beat analysis: ${activeSongFile().name}`:restoredName?`Please reselect ${restoredName} to analyze beats.`:'Choose an MP3 or WAV to analyze actual song audio.');

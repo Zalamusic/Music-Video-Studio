@@ -199,14 +199,14 @@ outline-offset:3px}
  <span>
  Membership status
  </span>
- <span class="value"> Not yet connected
+ <span class="value" id="memberStatus"> Loading
  </span>
  </div>
  <div class="row">
  <span>
  Membership expiration
  </span>
- <span class="value">
+ <span class="value" id="memberExpiry">
  Awaiting verified membership lookup
  </span>
  </div>
@@ -253,7 +253,7 @@ outline-offset:3px}
  </strong>
  </p>
  <p class="tiny">
- There are no automatic renewal charges. Renewal checkout is not yet available.
+ There are no automatic renewal charges. Renewal uses the same prepaid checkout when available.
  </p>
  </section>
  </div>
@@ -275,7 +275,7 @@ outline-offset:3px}
  </a>
  </div>
  <p class="tiny">
- Video creation is purchased separately at $79.99 per video. No membership payment or activation can occur on this page.
+ Video creation is purchased separately at $79.99 per video. Membership activation requires verified payment.
  </p>
  </section>
  <p aria-live="polite" class="tiny" id="accountStatus" role="status">
@@ -286,6 +286,8 @@ outline-offset:3px}
  'use strict';
 const byId=id=>document.getElementById(id);
 const usd=cents=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
+const pendingKey='cutloopz-glamour-pending';
+let signedIn=false, checkoutEnabled=false, busy=false;
 const terms={month1:'1 month',month3:'3 months',month6:'6 months',year1:'1 year'};
 async function loadAccount(){
  try{
@@ -294,12 +296,34 @@ async function loadAccount(){
  const data=await response.json();
  if(!response.ok||data.ok!==true||!data.user){byId('loginPrompt').classList.remove('hidden');byId('accountStatus').textContent='Sign in to access your account.';return;}
  byId('accountPanel').classList.remove('hidden');
- const user=data.user;
+ const user=data.user; signedIn=true;
  byId('accountName').textContent=(user.name||'CutLoopz member')+(user.email?' · '+user.email:'');
- byId('accountStatus').textContent='Signed in. Membership status requires a verified account-linked endpoint, which is not enabled yet.';
+ const memberResponse=await fetch('/api/glamour/me',{credentials:'same-origin',cache:'no-store'});
+ if(!memberResponse.ok){byId('accountStatus').textContent='Membership status temporarily unavailable.';return;}
+ const member=await memberResponse.json();
+ if(member.ok!==true)throw Error('Invalid membership response');
+ byId('memberStatus').textContent=member.active?'Active':(member.expiresAt?'Expired':'Basic Studio');
+ byId('memberExpiry').textContent=member.expiresAt?new Date(member.expiresAt).toLocaleDateString():'Not applicable';
+ byId('accountStatus').textContent='Signed in · '+member.photoLimit+' reference photo(s) under your membership.';
  }catch{
  byId('loginPrompt').classList.remove('hidden');
  byId('accountStatus').textContent='Could not verify your sign-in. Please try again.'; }
+}
+async function checkout(termId){
+ if(busy||!signedIn||!checkoutEnabled)return;
+ busy=true;
+ try{
+ let pending=JSON.parse(localStorage.getItem(pendingKey)||'null');
+ if(pending && termId && pending.termId!==termId)throw Error('Finish your existing checkout first.');
+ if(!pending){if(!termId)return;pending={id:crypto.randomUUID(),termId};localStorage.setItem(pendingKey,JSON.stringify(pending));}
+ const post=async(action,body)=>{const response=await fetch('/api/glamour/checkout/'+action,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!response.ok)throw Error('Checkout unavailable. Retry the same pending order.');return response.json();};
+ const order=await post('create',pending);
+ if(order.status==='APPROVED'||order.status==='COMPLETED'){
+ await post('capture',{id:pending.id});localStorage.removeItem(pendingKey);await loadAccount();await loadPlans();byId('pricesStatus').textContent='Payment verified. Membership updated.';return;
+ }
+ const url=new URL(order.approval);if(url.protocol!=='https:'||!['www.paypal.com','paypal.com'].includes(url.hostname))throw Error('Payment approval unavailable.');
+ location.assign(url.href);
+ }catch(e){byId('pricesStatus').textContent=e.message||'Checkout unavailable. Retry the same order.';}finally{busy=false;}
 }
 async function loadPlans(){
  try{
@@ -307,6 +331,7 @@ async function loadPlans(){
  if(!response.ok)throw Error('Cannot retrieve current pricing.');
  const data=await response.json();
  if(data.ok!==true||!Array.isArray(data.plans))throw Error('Pricing response is invalid.');
+ checkoutEnabled=data.membershipCheckoutEnabled===true;
  const plans=byId('plans');plans.replaceChildren();
  for(const p of data.plans){
  if(!Object.hasOwn(terms,p.termId)||!Number.isInteger(p.amountCents))continue;
@@ -314,14 +339,16 @@ async function loadPlans(){
  const term=document.createElement('h2');term.textContent=terms[p.termId];
  const price=document.createElement('div');price.className='value';price.style.fontSize='29px';price.textContent=usd(p.amountCents);
  const info=document.createElement('p');info.textContent='One upfront payment · No automatic renewal';
- item.append(term,price,info);plans.append(item);
+ const buy=document.createElement('button');buy.className='link primary';buy.textContent='Continue to PayPal';buy.disabled=!checkoutEnabled||!signedIn;buy.addEventListener('click',()=>checkout(p.termId));
+ item.append(term,price,info,buy);plans.append(item);
  }
- byId('pricesStatus').textContent='Current membership prices · Checkout coming soon';
+ byId('pricesStatus').textContent=checkoutEnabled&&signedIn?'Choose a prepaid plan':'Current membership prices · Checkout unavailable';
+ if(checkoutEnabled&&signedIn&&localStorage.getItem(pendingKey)){const resume=document.createElement('button');resume.className='link';resume.textContent='Resume pending checkout';resume.addEventListener('click',()=>checkout());plans.prepend(resume);}
  }catch{
  byId('pricesStatus').textContent='Membership prices are temporarily unavailable. Visit the Glamour plans page later.';
  }
 }
-loadAccount();loadPlans();
+loadAccount().then(loadPlans);
 // Appearance is saved only in this browser; no account or membership data is stored.
 (function configureAppearance(){
  const themeKey='cutloopz-glamour-appearance';
