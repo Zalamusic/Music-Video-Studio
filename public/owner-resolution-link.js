@@ -1,0 +1,2 @@
+'use strict';
+(()=>{async function show(){try{const r=await fetch('/api/customer/owner/resolutions',{credentials:'same-origin',cache:'no-store'});if(!r.ok||document.getElementById('ownerResolutionLink'))return;const a=document.createElement('a');a.id='ownerResolutionLink';a.href='/owner-resolutions.html';a.textContent='Owner production support';a.style.cssText='display:block;text-align:center;padding:12px;color:inherit';document.body.append(a);}catch{}}show();})();

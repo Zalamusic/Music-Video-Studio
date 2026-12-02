@@ -7,6 +7,6 @@ export async function mountCustomerPilotOnServer({app,authRouter,env=process.env
  const root=env.CUTLOOPZ_CUSTOMER_PRIVATE_ROOT;
  if(!path.isAbsolute(root||'')||!env.PAYPAL_MERCHANT_ID)throw Error('Private persistent root and merchant required');
  if(typeof authRouter?.authenticatedUser!=='function'||!services?.prepareOrder||!services?.prepare||!services?.coordinator?.advance||!services?.adapter?.download||!services?.request)throw Error('Trusted production services required');
- const runtime=await start(app,{...services,root,merchantId:env.PAYPAL_MERCHANT_ID,authenticatedUser:req=>authRouter.authenticatedUser(req),enabled:()=>env.CUTLOOPZ_CUSTOMER_PILOT_ENABLED==='true'&&env.PAYPAL_ENV==='sandbox'&&env.ENABLE_PAID_GENERATION==='true'});
+ const runtime=await start(app,{...services,root,merchantId:env.PAYPAL_MERCHANT_ID,registrationRecords:()=>authRouter.registrationRecords?.() ?? [],authenticatedUser:req=>authRouter.authenticatedUser(req),enabled:()=>env.CUTLOOPZ_CUSTOMER_PILOT_ENABLED==='true'&&env.PAYPAL_ENV==='sandbox'&&env.ENABLE_PAID_GENERATION==='true'});
  return {state:'mounted',runtime};
 }

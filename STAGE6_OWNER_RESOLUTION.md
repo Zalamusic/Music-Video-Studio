@@ -1,0 +1,1 @@
+Owner support dashboard at /owner-resolutions.html. Uses existing cookie-authenticated owner endpoints. Profile link appears after successful owner authorization probe on page load; after in-page login a reload may be needed. No refund or retry actions. Browser/runtime testing pending.

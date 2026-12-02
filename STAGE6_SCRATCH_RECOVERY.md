@@ -1,0 +1,1 @@
+Startup-only recovery of seven-day-old vocal scratch directories, under existing exclusive customer lock before routes mount. No lock stealing. Other temporary directories and provider media are excluded. Long-running deployments require restart for orphan recovery. External provider retention remains unverified.

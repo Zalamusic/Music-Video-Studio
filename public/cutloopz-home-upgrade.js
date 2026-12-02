@@ -230,6 +230,7 @@
  signOut.disabled = true;
  error.textContent = '';
  try {
+ await window.cutloopzDisablePush();
  const response = await fetch('/api/customer-auth/logout', {
  method: 'POST',
  credentials: 'same-origin',

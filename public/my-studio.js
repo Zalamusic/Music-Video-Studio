@@ -142,7 +142,7 @@
  btn.disabled=true;
  try{
  if(!prepareProduction){const m=await import('/customer-production-review.js');prepareProduction=m.mountProductionReview({status:$('generationStatus'),receipt:$('productionReceipt')});}
- await prepareProduction({song:lastSongFile,photos,artistName,durationSeconds:duration,format:$('format').value,creativeDirection:[$('visualStyle').value,$('direction').value,$('characterNotes').value].filter(Boolean).join('. ').slice(0,2000)});
+ await prepareProduction({song:lastSongFile,photos,artistName,title:$('title').value,lyrics:$('lyrics').value,durationSeconds:duration,format:$('format').value,creativeDirection:[$('visualStyle').value,$('direction').value,$('characterNotes').value].filter(Boolean).join('. ').slice(0,2000)});
  }catch(e){notify('generationStatus',e.message,true);}finally{btn.disabled=false;}
  }
 

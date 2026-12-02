@@ -3,6 +3,22 @@
  const expired=document.getElementById('cinemaExpired');
  const video=document.getElementById('reviewVideo'),empty=document.getElementById('emptyScreen'),status=document.getElementById('cinemaStatus'),download=document.getElementById('downloadCinemaVideo'),shareButton=document.getElementById('shareCinemaVideo');
  const isId=s=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s||'');
+ const order=params.get('order');
+ if(isId(order)){
+  status.textContent='Checking your production…';
+  shareButton.hidden=true;
+  fetch('/api/customer/notification-result/'+encodeURIComponent(order),{credentials:'same-origin',cache:'no-store'}).then(async response=>{
+   if(response.status===401){location.replace('/account.html?return=cinema&order='+encodeURIComponent(order));return;}
+   if(!response.ok)throw Error('Order unavailable');
+   const result=await response.json();status.textContent=result.message||'Production status unavailable';
+   if(!result.canPlay)return;
+   const base='/api/customer/videos/'+encodeURIComponent(order);
+   video.addEventListener('loadedmetadata',()=>{empty.hidden=true;expired.hidden=true;video.classList.add('is-ready');download.href=base+'/download';download.hidden=false;});
+   video.addEventListener('error',()=>{expired.hidden=false;download.hidden=true;status.textContent='Video unavailable or expired.';});
+   video.src=base+'/play';
+  }).catch(()=>{status.textContent='Unable to access this production. Please try again.';});
+  return;
+ }
  let activeShareUrl=isId(share)?location.origin+'/watch/'+encodeURIComponent(share):null;
  if(!isId(share)&&!isId(job))return;
  const url=isId(share)?'/stream/'+encodeURIComponent(share):'/api/cutloopz-production/local/jobs/'+encodeURIComponent(job)+'/video';

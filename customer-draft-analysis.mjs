@@ -1,3 +1,4 @@
+import {collectGuidance} from './intelligence/stage6-guidance.mjs';
 import {createDraftStore} from './customer-drafts.mjs';
 import {analyzeMusic} from './intelligence/music-intelligence.mjs';
 import {compileScenePrompt} from './intelligence/prompt-intelligence.mjs';
@@ -10,7 +11,8 @@ export function createDraftAnalysis(root,{separate=process.env.CUTLOOPZ_LOCAL_DE
   const music=await analyzeMusic(intake.songPath,{maxAnalysisSeconds:draft.durationSeconds,minSceneSeconds:3,maxSceneSeconds:10});
   if(Math.abs(music.durationSeconds-draft.durationSeconds)>0.2||!music.scenes?.length)throw Error('Incomplete analysis');
   const vocal=separate?await separate({root,songPath:intake.songPath,durationSeconds:draft.durationSeconds}):null;
-  return {vocal,vocalStatus:vocal?'REVIEW_REQUIRED':'SEPARATION_DISABLED',draftId:id,status:'NARRATIVE_REVIEW_REQUIRED',creativeDirection:draft.creativeDirection,music,performanceReviewed:false,beats:Array.from({length:draft.durationSeconds/5},(_,i)=>({startSeconds:i*5,endSeconds:(i+1)*5,singing:null,action:null,continuity:null,promptGuidance:compileScenePrompt({creativeDirection:draft.creativeDirection,startSeconds:i*5}).prompt,vocalActivity:vocal?vocal.intervals.some(v=>v.startSeconds<(i+1)*5&&v.endSeconds>i*5):null}))};
+  const guidance=await collectGuidance(intake.songPath,draft,vocal?.transcription);
+  return {guidance,vocal,vocalStatus:vocal?'REVIEW_REQUIRED':'SEPARATION_DISABLED',draftId:id,status:'NARRATIVE_REVIEW_REQUIRED',creativeDirection:draft.creativeDirection,music,performanceReviewed:false,beats:Array.from({length:draft.durationSeconds/5},(_,i)=>({startSeconds:i*5,endSeconds:(i+1)*5,singing:null,action:null,continuity:null,promptGuidance:compileScenePrompt({creativeDirection:draft.creativeDirection,startSeconds:i*5}).prompt,vocalActivity:vocal?vocal.intervals.some(v=>v.startSeconds<(i+1)*5&&v.endSeconds>i*5):null}))};
  };
 }
 export function mountDraftAnalysis({app,authRouter,root}){

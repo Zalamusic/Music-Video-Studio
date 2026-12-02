@@ -128,7 +128,8 @@ app.use(express.json({
 }));
 // Public no-charge creative previews; no administrator key, GPU or billing.
 app.use('/api/creative-preview',createCreativePreviewRouter({express,multer}));
-const customerAuthRouter = createCustomerAuthRouter({storageDirectory: OUT});
+let registrationOrders;
+const customerAuthRouter = createCustomerAuthRouter({storageDirectory: OUT,onRegistered: async user => { if (!registrationOrders) throw Error("Notification store unavailable"); registrationOrders.recordSignup(user); }});
 app.use('/api/customer-auth', customerAuthRouter);
 const configuredOwnerEmail = String(process.env.CUTLOOPZ_OWNER_EMAIL||'').trim().toLowerCase();
 async function isOwnerOrAdmin(req){
@@ -2703,7 +2704,8 @@ if (process.env.CUTLOOPZ_CUSTOMER_PILOT_ENABLED === 'true') {
  const {composeCustomerRuntime} = await import('./customer-runtime-composition.mjs');
  let customerPilotMounted = false;
  try {
-  await mountCustomerPilotOnServer({app,authRouter:customerAuthRouter,services:await composeCustomerRuntime({fal})});
+  const mounted = await mountCustomerPilotOnServer({app,authRouter:customerAuthRouter,services:await composeCustomerRuntime({fal})});
+  registrationOrders = mounted.runtime?.orders;
   customerPilotMounted = true;
  } catch (error) {
   if (error.code !== 'EEXIST' || !String(error.path || '').endsWith('/customer-worker.lock')) throw error;

@@ -510,6 +510,7 @@ body.zala-themed .zala-theme-control {
 <link rel="stylesheet" href="/cutloopz-auth-premiere.css">
 <script src="/cutloopz-floating-home.js" defer></script>
 <script src="/cutloopz-studio-helper.js" defer></script>
+<style>.recent-video-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}.recent-video-tile{display:block;min-width:0;color:inherit;text-decoration:none}.recent-video-tile video{width:100%;aspect-ratio:16/9;object-fit:contain;background:#111;border-radius:8px;pointer-events:none}.recent-video-tile span{display:block;overflow-wrap:anywhere}@media(min-width:800px){.recent-video-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}</style>
 </head>
 
 <body class="cutloopz-auth">
@@ -665,6 +666,7 @@ body.zala-themed .zala-theme-control {
       Your music video orders, all in one place.
     </p>
 
+    <div id="recentVideos" aria-label="Recent available videos"></div>
     <div id="orderHistory"
       class="history-message"
       role="status"
@@ -680,7 +682,10 @@ body.zala-themed .zala-theme-control {
   </section>
 
   <div class="account-actions">
-    <button type="button" id="logoutButton">Sign out</button>
+    <button type="button" id="enablePush">Enable device notifications</button>
+<button type="button" id="disablePush">Disable device notifications</button>
+<p id="pushStatus" role="status"></p>
+<button type="button" id="logoutButton">Sign out</button>
   </div>
 </section>
 
@@ -932,6 +937,29 @@ function renderOrders(orders) {
   });
 }
 
+let recentRequest=0;
+async function loadRecentVideos(){
+ const generation=accountGeneration, request=++recentRequest, container=$('recentVideos');
+ container.replaceChildren();
+ try{
+  const response=await fetch('/api/customer/recent-videos',{credentials:'same-origin',cache:'no-store'});
+  if(!response.ok)throw Error('Unavailable');
+  const data=await response.json();
+  if(!signedIn||generation!==accountGeneration||request!==recentRequest)return;
+  const videos=(Array.isArray(data.videos)?data.videos:[]).filter(v=>/^[0-9a-f-]{36}$/i.test(v.id));
+  if(!videos.length)return;
+  const grid=document.createElement('div');grid.className='recent-video-grid';
+  const url=v=>'/cinema.html?order='+encodeURIComponent(v.id);
+  for(const v of videos.slice(0,4)){
+   const link=document.createElement('a');link.href=url(v);link.className='recent-video-tile';
+   const preview=document.createElement('video');preview.muted=true;preview.playsInline=true;preview.preload='metadata';preview.setAttribute('aria-hidden','true');preview.src='/api/customer/videos/'+encodeURIComponent(v.id)+'/play#t=0.1';
+   const title=document.createElement('span');title.textContent=v.title;link.append(preview,title);grid.append(link);
+  }
+  container.append(grid);
+  if(videos.length>4){const label=document.createElement('label');label.textContent='More videos ';const select=document.createElement('select');select.add(new Option('Choose a video',''));for(const v of videos.slice(4))select.add(new Option(v.title,url(v)));select.addEventListener('change',()=>{if(select.value)location.assign(select.value);});label.append(select);container.append(label);}
+ }catch{if(signedIn&&generation===accountGeneration&&request===recentRequest)container.textContent='Recent videos temporarily unavailable.';}
+}
+
 async function loadOrderHistory() {
   if (!signedIn) return;
 
@@ -1080,6 +1108,7 @@ function showUser(user, newlyRegistered = false) {
   message('');
   void loadArtistSummary(accountGeneration);
   void loadOrderHistory();
+  void loadRecentVideos();
 }
 
 function showAuth() {
@@ -1094,6 +1123,7 @@ function showAuth() {
 
   $('refreshOrders').disabled = false;
   $('orderHistory').replaceChildren();
+  $('recentVideos').replaceChildren();
   setMode('login');
 }
 
@@ -1132,6 +1162,7 @@ function afterAuthentication(user, newlyRegistered = false) {
     return;
   }
   if (new URLSearchParams(location.search).get('return')==='rewards'){window.location.replace('/hit-maker-rewards.html');return;}
+  if (pageParams.get('return')==='cinema' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(pageParams.get('order')||'')) {window.location.replace('/cinema.html?order='+encodeURIComponent(pageParams.get('order')));return;}
   if (pageParams.get('return')==='studio') {window.location.replace('/my-studio.html?source=upload');return;}
   showUser(user, newlyRegistered);
 }
@@ -1141,7 +1172,7 @@ $('registerTab').addEventListener('click', () => setMode('register'));
 
 $('refreshOrders').addEventListener(
   'click',
-  () => void loadOrderHistory()
+  () => {void loadOrderHistory();void loadRecentVideos();}
 );
 
 $('authForm').addEventListener('submit', async event => {
@@ -1194,6 +1225,7 @@ $('logoutButton').addEventListener('click', async () => {
   $('logoutButton').disabled = true;
 
   try {
+    await window.cutloopzDisablePush();
     await request('logout', {method:'POST'});
     showAuth();
     message('You have signed out.');
@@ -1257,5 +1289,7 @@ request('me')
   .catch(() => { if (!signedIn && !busy) { showAuth(); setMode(pageParams.get('mode') === 'signup' ? 'register' : 'login'); } });
 
 </script>
+<script src="/cutloopz-push-account.js"></script>
+<script src="/owner-resolution-link.js"></script>
 </body>
 </html>

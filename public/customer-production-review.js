@@ -30,13 +30,13 @@ function showCheckout(draftId,planId){
  });
 }
 
-return async function prepare({song,photos,artistName,durationSeconds,format,creativeDirection}){
+return async function prepare({song,photos,artistName,title,lyrics,durationSeconds,format,creativeDirection}){
  if(!song||photos.length<1||photos.length>6)throw Error('Select audio and one to six artist photos.');
  if(song.size>100*1024*1024||photos.some(p=>p.size>20*1024*1024))throw Error('Media exceeds upload limits.');
  reviewPanel.replaceChildren();receipt.textContent='';status.textContent='Uploading soundtrack…';
  const songId=await upload('audio',song),photoIds=[];
  for(const [i,p] of photos.entries()){status.textContent=`Uploading photo ${i+1} of ${photos.length}…`;photoIds.push(await upload('image',p));}
- const r=await fetch('/api/customer/pilot/drafts',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({songId,photoIds,artistName,durationSeconds,format,creativeDirection,audioRightsConfirmed:true})});
+ const r=await fetch('/api/customer/pilot/drafts',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({songId,photoIds,artistName,title,lyrics,durationSeconds,format,creativeDirection,audioRightsConfirmed:true})});
  if(!r.ok)throw Error('Draft preparation failed ('+r.status+').');const d=await r.json();receipt.textContent='Draft saved: '+d.id;status.textContent='Preparing production storyboard…';const proposal=await post(d.id,'storyboard');showReview(d.id,proposal);status.textContent='Review every scene and select performance mode. No payment or rendering started.';
 };
 }

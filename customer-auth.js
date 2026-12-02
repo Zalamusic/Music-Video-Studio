@@ -196,7 +196,7 @@ async function sendResetEmail(email, name, token) {
 }
 
 export function createCustomerAuthRouter({
-  storageDirectory = '/app/outputs'
+  storageDirectory = '/app/outputs', onRegistered = async () => {}
 } = {}) {
   const router = express.Router();
 
@@ -360,6 +360,7 @@ export function createCustomerAuthRouter({
 
       users.push(user);
       await save();
+      try { await onRegistered({id:user.id, createdAt:user.createdAt}); } catch { console.error('CutLoopz registration notification unavailable'); }
       await createSession(req, res, user);
 
       res.status(201).json({
@@ -817,6 +818,10 @@ export function createCustomerAuthRouter({
 
   // Private preview: allow a signed-in, explicitly configured owner to use the
   // local engine. Never infer ownership from the first registrant or a URL flag.
+  router.registrationRecords = async () => {
+    const state = await readCustomerAccountState(storageDirectory);
+    return state.users.map(({id,createdAt}) => ({id,createdAt}));
+  };
   router.authenticatedUser = async req => {
     await initialize();
     return findSession(req)?.user || null;

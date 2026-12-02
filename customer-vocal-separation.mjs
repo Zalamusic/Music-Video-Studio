@@ -1,3 +1,4 @@
+import {transcribeStem} from './intelligence/stage6-transcribe.mjs';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {mkdtemp,rm,stat} from 'node:fs/promises';
@@ -13,6 +14,7 @@ export async function separateAndAnalyze({root,songPath,durationSeconds,run=exec
  await run('demucs',['-n','htdemucs','--two-stems','vocals','-d','cpu','-o',work,input],{timeout:900000,maxBuffer:1048576});
  const stem=path.join(work,'htdemucs','song','vocals.wav');
  if(!(await stat(stem)).isFile())throw Error('Missing vocal stem');
- return await analyzeVocalStem(stem,{durationSeconds});
+ const analysis=await analyzeVocalStem(stem,{durationSeconds});
+ return {...analysis,transcription:await transcribeStem(stem)};
  }finally{await rm(work,{recursive:true,force:true});}
 }

@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {mkdtemp,mkdir,writeFile,utimes,rm,stat,symlink,realpath} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {customerDelivery} from './customer-assembly.mjs';
+import {cleanupExpiredVideos} from './customer-delivery-routes.mjs';
+const root=await realpath(await mkdtemp(path.join(tmpdir(),'retention-')));
+try{
+ const now=Date.now(), day=86400000, rows=[];
+ for(const [i,age] of [[1,7*day-1000],[2,7*day],[3,8*day]]){
+ const jobId=`12345678-1234-1234-1234-123456789ab${i}`,dir=path.join(root,jobId),deliveryPath=path.join(dir,'final.mp4');await mkdir(dir);await writeFile(deliveryPath,'fixture');await utimes(deliveryPath,new Date(now-age),new Date(now-age));rows.push({id:String(i),jobId,deliveryPath,userId:'artist'});}
+ const orders={get:id=>rows.find(o=>o.id===id),delivered:()=>rows};
+ const get=(id,userId='artist')=>customerDelivery({orders,user:{id:userId},id,root,now});
+ assert.equal((await get('1')).size,7);await assert.rejects(get('2'));await assert.rejects(get('1','other'));
+ assert.equal(await cleanupExpiredVideos({orders,root,now}),2);await stat(rows[0].deliveryPath);await assert.rejects(stat(rows[1].deliveryPath),{code:'ENOENT'});assert.equal(await cleanupExpiredVideos({orders,root,now}),0);
+ console.log('Retention boundary, ownership and idempotency: passed');
+}finally{await rm(root,{recursive:true,force:true});}

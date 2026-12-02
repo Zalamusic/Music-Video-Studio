@@ -6,7 +6,7 @@ async function upload(kind,file){
  const data=new FormData();data.append('file',file);
  const response=await fetch('/api/customer/pilot/assets/'+kind,{method:'POST',credentials:'same-origin',body:data});
  if(response.status===401)throw Error('Please sign in before uploading.');
- if(!response.ok)throw Error('Upload rejected. Check the file format and size.');
+ if(!response.ok)throw Error('Upload failed: HTTP ' + response.status);
  const result=await response.json();if(typeof result.id!=='string'||result.kind!==kind)throw Error('Invalid upload response');return result.id;
 }
 form.addEventListener('submit',async event=>{

@@ -1,3 +1,4 @@
+import {recoverVocalScratch} from './customer-scratch-recovery.mjs';
 import path from 'node:path';
 import {mkdir,open,unlink,realpath} from 'node:fs/promises';
 import {openOrders} from './customer-orders-store.mjs';
@@ -16,15 +17,15 @@ export async function acquireStartupLock(root){
  try{await handle.writeFile(JSON.stringify({pid:process.pid,startedAt:new Date().toISOString()}));await handle.sync();}catch(e){await handle.close();throw e;}
  let released=false;return async()=>{if(released)return;released=true;await handle.close();await unlink(file);};
 }
-export async function startCustomerPilot(app,{root,authenticatedUser,prepareOrder,prepare,coordinator,adapter,prepareContinuity,request,merchantId,enabled=()=>false,onError=()=>{}}){
+export async function startCustomerPilot(app,{root,authenticatedUser,registrationRecords,prepareOrder,prepare,coordinator,adapter,prepareContinuity,request,merchantId,enabled=()=>false,onError=()=>{}}){
  if(!app||!authenticatedUser||!prepareOrder||!prepare||!coordinator?.advance||!adapter?.download)throw Error('Missing trusted startup dependencies');
  const release=await acquireStartupLock(root);let orders;
- try{orders=openOrders(path.join(root,'orders.sqlite'));const checkout=createCheckout({orders,request,merchantId});
+ try{await recoverVocalScratch(root);orders=openOrders(path.join(root,'orders.sqlite'));const checkout=createCheckout({orders,request,merchantId});
  const production=createCustomerProduction({orders,coordinator,prepare,enabled});
  const experience=createCustomerExperience({orders,checkout,production,coordinator,enabled});
  const output=path.join(root,'delivery');await mkdir(output,{recursive:true,mode:0o700});
  const worker=createCustomerWorker({orders,experience,coordinator,prepareContinuity,assemble:createAssembly({root:output,adapter}),enabled});
- const bridge=mountCustomerWebsite(app,{authenticatedUser,orders,checkout,experience,worker,root:output,prepareOrder,enabled,onError});bridge.start();
+ const bridge=mountCustomerWebsite(app,{authenticatedUser,registrationRecords,orders,checkout,experience,worker,root:output,privateRoot:root,prepareOrder,enabled,onError});bridge.start();
  // No automatic lock release: stop scheduling, drain in-flight requests externally, then exit and reconcile lock.
  return {stopScheduling:()=>bridge.stop(),orders,bridge};
  }catch(e){orders?.close();await release();throw e;}
