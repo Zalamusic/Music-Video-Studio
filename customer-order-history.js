@@ -185,9 +185,9 @@ export function createCustomerOrderHistoryRouter({
         publicOrders.push({
           id:order.id, title:String(order.plan?.title || order.plan?.songTitle || 'Music Video').slice(0,120),
           createdAt:order.createdAt || null,
-          paymentStatus:paid?'completed':'pending',
-          videoStatus:order.reviewRequired?(store.resolution(order.id)?.kind==='failed'?'failed':'needs-review'):order.deliveryPath?'completed':order.jobId?'processing':paid?'queued':'pending',
-          resultUrl:paid?'/cinema.html?order='+encodeURIComponent(order.id):null,
+          paymentStatus:order.ownerAuthorization?'not-applicable':paid?'completed':'pending',
+          videoStatus:order.reviewRequired?(store.resolution(order.id)?.kind==='failed'?'failed':'needs-review'):order.deliveryPath?'completed':order.jobId?'processing':paid||order.ownerAuthorization?'queued':'pending',
+          resultUrl:paid||order.ownerAuthorization?'/cinema.html?order='+encodeURIComponent(order.id):null,
           qualifiesForPlatinum:!!qualifiesForPlatinum
         });
       }

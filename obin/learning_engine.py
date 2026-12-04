@@ -110,22 +110,20 @@ def client():
 
 
 def study_source(source, genre, mode, text=""):
-    from google.genai import types
+    from research_guard import normalize_source, screen_study, screen_content
+    from research_engine import reserve_budget, MAX_DAILY_STUDIES
     if mode not in ("video", "text"):
         raise ValueError("Unsupported research mode.")
-
-    if mode == "video":
-        from urllib.parse import urlparse
-
-        parsed = urlparse(source)
-        allowed = {
-            "youtube.com",
-            "www.youtube.com",
-            "youtu.be",
-        }
-
-        if parsed.scheme != "https" or parsed.hostname not in allowed:
-            raise ValueError("Use a supported public YouTube URL.")
+    source = normalize_source(source)
+    from urllib.parse import urlsplit
+    host = urlsplit(source).hostname
+    if mode == "video" and host != "www.youtube.com":
+        raise ValueError("Use a supported public YouTube URL.")
+    if mode == "text" and (not text.strip() or not screen_content(text[:100000])["accepted"]):
+        raise ValueError("Research text is unavailable or out of scope.")
+    if not screen_content(genre)["accepted"]:
+        raise ValueError("Invalid research genre.")
+    genre = genre[:120]
 
     identity = hashlib.sha256(
         json.dumps([source, genre, mode, text]).encode()
@@ -139,6 +137,10 @@ def study_source(source, genre, mode, text=""):
 
     if existing:
         return json.loads(existing[0])
+
+    if not reserve_budget("study", MAX_DAILY_STUDIES, identity):
+        raise RuntimeError("Daily study limit reached or study already reserved.")
+    from google.genai import types
 
     prompt = f"""
     Research mode: {mode}
@@ -193,6 +195,11 @@ def study_source(source, genre, mode, text=""):
     result["model"] = MODEL
     result["status"] = "REVIEW_REQUIRED"
 
+    screened = screen_study(result)
+    if not screened["accepted"]:
+        raise ValueError("No supported cinematic evidence passed screening.")
+    result["techniques"] = screened["accepted"]
+
     with database() as conn:
         conn.execute(
             """
@@ -222,7 +229,7 @@ def approve_study(study_id):
             raise ValueError("Study not found.")
 
 
-def retrieve_knowledge(genre, query, limit=12):
+def retrieve_knowledge(genre, query, limit=12, production=False):
     import re
 
     def tokens(value):
@@ -234,9 +241,16 @@ def retrieve_knowledge(genre, query, limit=12):
     matches = []
 
     with database() as conn:
-        rows = conn.execute(
-            "SELECT content FROM studies WHERE approved=1"
-        ).fetchall()
+        if production:
+            reviews_exist = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='knowledge_reviews'").fetchone()
+            if not reviews_exist:
+                return []
+            rows = conn.execute("""
+                SELECT s.content FROM studies s JOIN knowledge_reviews r ON s.id=r.study_id
+                WHERE s.approved=1 AND r.commercial_use=1 AND r.evidence_verified=1
+            """).fetchall()
+        else:
+            rows = conn.execute("SELECT content FROM studies WHERE approved=1").fetchall()
 
     for row in rows:
         study = json.loads(row[0])
@@ -290,6 +304,7 @@ def main():
 
     parser.add_argument("--source", default="")
     parser.add_argument("--genre", default="")
+    parser.add_argument("--production", action="store_true")
     parser.add_argument("--query", default="")
     parser.add_argument("--file", default="")
     parser.add_argument("--id", default="")
@@ -319,7 +334,7 @@ def main():
 
     else:
         result = retrieve_knowledge(
-            args.genre, args.query
+            args.genre, args.query, production=args.production
         )
 
     print(json.dumps(result, indent=2))

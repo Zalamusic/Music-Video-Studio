@@ -1,4 +1,4 @@
-const MIN_SECONDS=15,MAX_SECONDS=360;
+const MIN_SECONDS=10,MAX_SECONDS=360;
 const validAsset=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(id);
 const make=(tag,label)=>{const el=document.createElement(tag);if(label!==undefined)el.textContent=label;return el;};
 

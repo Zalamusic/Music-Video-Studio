@@ -6,7 +6,7 @@ import {createPushDelivery,validateSubscription} from './customer-push.mjs';
 import { customerVideoPriceCents } from './customer-pilot-price.mjs';
 import {mountCustomerDelivery,cleanupExpiredVideos} from './customer-delivery-routes.mjs';
 // Mount before the site's catch-all. All dependencies are trusted server-side services.
-export function mountCustomerWebsite(app,{authenticatedUser,registrationRecords=async()=>[],orders,checkout,experience,worker,root,privateRoot,prepareOrder,environment='sandbox',enabled=()=>false,onError=()=>{}}){
+export function mountCustomerWebsite(app,{authenticatedUser,registrationRecords=async()=>[],orders,checkout,experience,worker,root,privateRoot,prepareOrder,environment='sandbox',enabled=()=>false,workerEnabled=enabled,onError=()=>{}}){
  if(!authenticatedUser||!prepareOrder||!worker)throw Error('Missing website dependencies');
  const auth=async(req,res,next)=>{try{const user=await authenticatedUser(req);if(!user?.id)return res.status(401).json({error:'Sign in required'});req.user=user;res.set('Cache-Control','private, no-store');next();}catch{return res.status(401).json({error:'Sign in required'});}};
  const route=(fn,requiresProduction=false)=>async(req,res)=>{
@@ -20,16 +20,19 @@ export function mountCustomerWebsite(app,{authenticatedUser,registrationRecords=
  };
  const orderRoot='/api/customer/production/orders';
  const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(x);
- const quote=o=>({id:o.id,price:(o.priceCents/100).toFixed(2),currency:'USD',environment});
+ const quote=o=>({id:o.id,title:String(o.plan?.title||'Music video').slice(0,120),durationSeconds:o.plan?.durationSeconds??null,price:(o.priceCents/100).toFixed(2),currency:'USD',environment});
  app.post(orderRoot,auth,mutation(async req=>{
   const requestId=req.body?.requestId;
   if(!uuid(requestId))throw publicError('Missing checkout request reference.');
   const existing=orders.findRequest(req.user.id,requestId);
   if(existing)return quote(existing);
+  const requestedPrice=customerVideoPriceCents(environment,req.body?.durationSeconds);
   let prepared;
   try{prepared=await prepareOrder(req.user,req.body);}
   catch(error){onError(error);throw publicError(error?.expose===true?error.message:'Check your audio, reference photo, and video length. The soundtrack must be at least as long as the selected video.');}
-  const o=orders.create(req.user.id,prepared.plan,prepared.renderBudgetUSD,customerVideoPriceCents(environment,prepared.plan.durationSeconds),requestId,environment);
+  const preparedPrice=customerVideoPriceCents(environment,prepared.plan.durationSeconds);
+  if(prepared.plan.durationSeconds!==req.body.durationSeconds||preparedPrice!==requestedPrice)throw Error('Validated production duration and checkout duration disagree');
+  const o=orders.create(req.user.id,prepared.plan,prepared.renderBudgetUSD,preparedPrice,requestId,environment);
   return quote(o);
  }));
  app.post(orderRoot+'/:id/checkout',auth,mutation(async req=>({paypalId:await checkout.create(req.user,req.params.id)})));
@@ -72,7 +75,7 @@ export function mountCustomerWebsite(app,{authenticatedUser,registrationRecords=
    try{await cleanupExpiredVideos({orders,root});}catch(e){onError(e);}
    if(privateRoot){try{await cleanupCompletedIntermediates({orders,root:privateRoot});}catch(e){onError(e);}}
   }
-  if(enabled())await (worker.runBatch?worker.runBatch():worker.runOnce());
+  if(workerEnabled())await (worker.runBatch?worker.runBatch():worker.runOnce());
  }catch(e){onError(e);}finally{busy=false;}}
  async function notificationTick(){if(notificationBusy)return;notificationBusy=true;try{try{for(const user of await registrationRecords()){if(user?.id&&Number.isFinite(Date.parse(user.createdAt)))orders.recordSignup(user);}}catch(e){onError(e);}try{await push.tick();}catch(e){onError(e);}}finally{notificationBusy=false;}}
  async function tick(){await Promise.all([productionTick(),notificationTick()]);}

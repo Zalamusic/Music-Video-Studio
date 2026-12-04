@@ -7,7 +7,7 @@ const providerId=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(v
 // data is a correlation check only and is never evidence that money was paid.
 export function createCheckout({orders,request,merchantId,environment='sandbox'}){
  if(!['sandbox','live'].includes(environment)||!merchantId||typeof request!=='function')throw Error('PayPal checkout configuration required');
- function owned(user,id){const o=orders.get(id);if(!user?.id||o?.userId!==user.id)throw Error('Order unavailable');return o;}
+ function owned(user,id){const o=orders.get(id);if(!user?.id||o?.userId!==user.id||o.ownerAuthorization)throw Error('Order unavailable');return o;}
  function matchingUnit(p,o){
   if(p?.id!==o.paypalId||!Array.isArray(p.purchase_units)||p.purchase_units.length!==1)throw Error('Payment verification failed');
   const u=p.purchase_units[0];

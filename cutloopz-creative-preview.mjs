@@ -45,7 +45,7 @@ export function validateStory(body){
  if(typeof body.lyrics!=='string' || body.lyrics.length>12000)throw Error('Lyrics must be under 12,000 characters.');
  if(typeof body.prompt!=='string' || body.prompt.length>4000)throw Error('Creative direction must be under 4,000 characters.');
  const seconds=Number(body.songSeconds), sceneSeconds=Number(body.sceneSeconds||15);
- if(!Number.isFinite(seconds)||seconds<15||seconds>360)throw Error('Video duration must be between 15 seconds and 6 minutes.');
+ if(!Number.isFinite(seconds)||seconds<10||seconds>360)throw Error('Video duration must be between 10 seconds and 6 minutes.');
  if(!Number.isInteger(sceneSeconds)||sceneSeconds<3||sceneSeconds>30)throw Error('Scene length must be between 3 and 30 seconds.');
  return {title:str(body.title,120)||'Untitled Song',lyrics:body.lyrics,songSeconds:seconds,
   prompt:body.prompt,format:body.format==='landscape'?'landscape':'vertical',sceneSeconds,

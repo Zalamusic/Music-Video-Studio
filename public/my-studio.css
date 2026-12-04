@@ -250,3 +250,13 @@ textarea{padding:15px 14px;vertical-align:top;overflow:auto}
   overflow-y: auto !important;
   overscroll-behavior-y: auto !important;
 }
+
+/* OBIN intro and production options follow the existing cinema treatment. */
+.obin-intro {
+ margin:1rem 0; padding:clamp(.9rem,3vw,1.5rem); border:1px solid rgba(225,177,86,.35);
+ border-radius:14px; background:linear-gradient(145deg,rgba(225,177,86,.12),rgba(22,19,20,.96));
+}
+.obin-intro .obin-kicker { margin:0 0 .5rem; color:#f3cf87; font-size:.82rem; letter-spacing:.08em; font-weight:700; }
+.obin-intro h4,.obin-intro strong { color:#ffe0a0; }
+.obin-production-choices > div,.obin-production-choices > details { margin:.75rem 0; min-width:0; }
+.obin-production-choices #directCreativeBrief > summary { cursor:pointer; min-height:44px; align-content:center; color:#f3cf87; }

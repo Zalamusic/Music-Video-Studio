@@ -1,3 +1,4 @@
+import {durationLabel} from './cutloopz-video-pricing.js';
 const ROOT='/api/customer/production';
 const isId=value=>typeof value==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
 const validPayPalId=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(value);
@@ -73,11 +74,18 @@ export function mountProductionCheckout({status,receipt,results,progressText,pro
   clearTimer();closeButtons();panel.replaceChildren();clearResult();
   active=id;resume.hidden=false;receipt.textContent='Order: '+id;onActiveOrder(id);
  }
+ function describe(order){
+  const duration=Number.isInteger(order.durationSeconds)&&order.durationSeconds>0?' · '+durationLabel(order.durationSeconds):'';
+  return (order.title||'Music video')+duration;
+ }
  function showStatus(order){
   if(active!==order.id)return;
   clearTimer();
   notify(order.message||'Check your order status again shortly.');
   if(!order.paid)return;
+  if(/^\d+\.\d{2}$/.test(order.price)&&order.currency==='USD'){
+   receipt.textContent=describe(order)+' · '+(order.environment==='sandbox'?'Sandbox payment: ':'Paid: ')+'$'+order.price+' USD';
+  }
   closeButtons();panel.replaceChildren();results.hidden=false;jobId.textContent='Order: '+order.id;
   const complete=order.state==='complete';
   progress.value=complete?100:order.totalScenes?Math.round(100*order.completedScenes/order.totalScenes):0;
@@ -114,6 +122,7 @@ export function mountProductionCheckout({status,receipt,results,progressText,pro
   closeButtons();panel.replaceChildren();
   if(order.environment!==config.environment||order.currency!=='USD'||!/^\d+\.\d{2}$/.test(order.price))throw Error('Checkout price could not be verified.');
   node('h4',config.environment==='sandbox'?'PayPal sandbox checkout':'PayPal checkout',panel);
+  node('p',describe(order),panel);
   node('p',config.environment==='sandbox'?`Test amount: $${order.price} USD. Do not use a real payment account.`:`Total: $${order.price} USD. OBIN begins production after PayPal confirms payment.`,panel);
   const mount=node('div','',panel);
   let verifying=false,started=order.checkoutStarted===true;

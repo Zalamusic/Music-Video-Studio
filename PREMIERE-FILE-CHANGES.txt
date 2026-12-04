@@ -1,95 +1,95 @@
-CutLoopz Premiere | file comparison against supplied ZIP
+Changes from daad31d
 
-Unchanged source files: 405
+M	.env.example
+M	Dockerfile
+M	PREMIERE-VALIDATION.md
+M	PRODUCTION-ENGINEERING.md
+M	README.md
+M	customer-asset-upload.mjs
+M	customer-auth.js
+M	customer-direct-production.mjs
+M	customer-experience.mjs
+M	customer-fal-submit.mjs
+M	customer-glamour-wardrobe.mjs
+M	customer-lock-recovery.mjs
+M	customer-media-intake.mjs
+M	customer-order-history.js
+M	customer-orders-store.mjs
+M	customer-paypal.mjs
+M	customer-pilot-price.mjs
+M	customer-production.mjs
+M	customer-provider-image.mjs
+M	customer-render-services.mjs
+M	customer-runtime-composition.mjs
+M	customer-scene-planner.mjs
+M	customer-scene-preparation.mjs
+M	customer-server-mount.mjs
+M	customer-startup.mjs
+M	customer-storyboard-proposal.mjs
+M	customer-trusted-services.mjs
+M	customer-website.mjs
+M	customer-worker.mjs
+M	cutloopz-creative-preview.mjs
+M	cutloopz-hybrid-adapter.mjs
+M	cutloopz-ltx-adapter.mjs
+M	cutloopz-pilot-orchestrator.mjs
+M	intelligence/obin-director.mjs
+M	intelligence/shot-routing.mjs
+M	intelligence/stage6-guidance.mjs
+M	obin/autonomous_worker.py
+M	obin/intelligence_engine.py
+M	obin/learning_engine.py
+M	obin/research_engine.py
+M	obin/research_guard.py
+M	obin/test_research_engine.py
+M	package.json
+M	public/account.html
+M	public/customer-glamour-studio.js
+D	public/customer-pilot.js
+M	public/customer-production-checkout.js
+D	public/customer-production-review.js
+M	public/customer.html
+M	public/cutloopz-home-upgrade.js
+M	public/cutloopz-project-backup.js
+M	public/glamour-dashboard.html
+M	public/glamour.html
+M	public/my-studio.css
+M	public/my-studio.html
+M	public/my-studio.js
+M	scripts/test-premiere-checkout-browser.cjs
+M	server.js
+M	test-account-runtime.mjs
+M	test-customer-duration-pricing.mjs
+M	test-customer-lock-recovery.mjs
+M	test-direct-production-integration.mjs
+M	test-owner-studio-private-generation.mjs
+M	test-premiere-checkout.mjs
+M	test-premiere-live-http.mjs
+M	test-premiere-server.mjs
+M	test-startup-v22.mjs
+M	test-website.mjs
 
-Modified (53)
-Dockerfile
-README.md
-customer-assembly.mjs
-customer-asset-upload.mjs
-customer-auth.js
-customer-delivery-routes.mjs
-customer-experience.mjs
-customer-lock-recovery.mjs
-customer-loyalty-reservation.mjs
-customer-media-intake.mjs
-customer-membership-checkout.mjs
-customer-membership-payment.mjs
-customer-order-history.js
-customer-orders-store.mjs
-customer-paypal.mjs
-customer-pilot-price.mjs
-customer-push.mjs
-customer-render-services.mjs
-customer-runtime-composition.mjs
-customer-scene-preparation.mjs
-customer-server-mount.mjs
-customer-startup.mjs
-customer-website.mjs
-customer-worker.mjs
-cutloopz-glamour-membership.js
-cutloopz-glamour-routes.js
-cutloopz-ltx-adapter.mjs
-cutloopz-minimax-adapter.mjs
-cutloopz-pilot-orchestrator.mjs
-intelligence/obin-director.mjs
-intelligence/obin-quality.mjs
-intelligence/stage6-guidance.mjs
-package.json
-public/account.html
-public/cinema.html
-public/customer-pilot.html
-public/cutloopz-cinema.css
-public/cutloopz-cinema.js
-public/cutloopz-home-upgrade.js
-public/cutloopz-notification-worker.js
-public/cutloopz-project-backup.js
-public/cutloopz-push-account.js
-public/glamour-dashboard.html
-public/glamour.html
-public/hit-maker-rewards.js
-public/my-studio.html
-public/my-studio.js
-server.js
-test-account-runtime.mjs
-test-evaluation-versus-video-journey.mjs
-test-minimax-v27.mjs
-test-owner-studio-private-generation.mjs
-test-website.mjs
+Added:
+OWNER-REAL-PRODUCTION.md
+PREMIERE-RELEASE-CORRECTIONS.md
+customer-owner-ledger.mjs
+customer-owner-production.mjs
+customer-production-capabilities.mjs
+customer-worker-lock.mjs
+customer-worker-recovery.mjs
+cutloopz-kling-adapter.mjs
+owner-real-production.html
+public/cutloopz-public-pricing.js
+public/cutloopz-video-pricing.css
+public/cutloopz-video-pricing.js
+public/owner-real-production.css
+public/owner-real-production.js
+scripts/premiere-preflight.mjs
+test-owner-real-production.mjs
+test-production-v2-routing.mjs
 
-Added (30)
-.dockerignore
-.env.example
-.github/legacy/install-performance-pilot.yml.disabled
-.github/workflows/premiere-integration.yml
-.gitignore
-GLAMOUR-INTEGRATION.md
-PREMIERE-FILE-CHANGES.txt
-PREMIERE-VALIDATION.md
-PRODUCTION-ENGINEERING.md
-customer-direct-production.mjs
-customer-fal-submit.mjs
-customer-glamour-reminders.mjs
-customer-glamour-wardrobe.mjs
-customer-notification-policy.mjs
-customer-production-concurrency.mjs
-customer-provider-image.mjs
-customer-request-origin.mjs
-package-lock.json
-public/customer-glamour-studio.js
-public/customer-production-checkout.js
-scripts/test-premiere-checkout-browser.cjs
-test-customer-duration-pricing.mjs
-test-direct-production-integration.mjs
-test-glamour-integration.mjs
-test-premiere-checkout.mjs
-test-premiere-delivery-notifications.mjs
-test-premiere-live-http.mjs
-test-premiere-server.mjs
-test-production-concurrency.mjs
-test-production-provider-image.mjs
-
-Removed (3)
-.github/workflows/install-performance-pilot.yml
-public/customer-pilot.js
-public/customer-production-review.js
+Unneeded historical archives/backups excluded:
+CUTLOOPZ_ARTIST_BUTTONS_ONE_ROW.tar.gz
+CutLoopz-V57-Clean-Transfer.zip
+CutLoopz-V58-Studio-Bridge.zip
+server-backup.js.txt

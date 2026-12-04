@@ -6,7 +6,7 @@ import {createDraftStore} from './customer-drafts.mjs';
 // Rule-based story proposals only; no frame generation or render approval.
 export function proposeStoryboard(draft,analysis){
  const n=draft.durationSeconds/5;
- if(!Number.isInteger(n)||n<3||n>72||analysis.draftId!==draft.id||analysis.beats?.length!==n)throw Error('Invalid analysis');
+ if(!Number.isInteger(n)||n<2||n>72||analysis.draftId!==draft.id||analysis.beats?.length!==n)throw Error('Invalid analysis');
  const story=createStoryIntelligencePlan({title:analysis.guidance?.title||draft.title||'Untitled Song',lyrics:analysis.guidance?.lyrics?.text||'',songSeconds:draft.durationSeconds,musicPlan:analysis.music,prompt:draft.creativeDirection,format:draft.format,sceneSeconds:5});
  if(story.scenes.length!==n)throw Error('Story timing mismatch');
  return {storyWarnings:story.qualityChecks.warnings,draftId:draft.id,status:'NARRATIVE_REVIEW_REQUIRED',approved:false,performanceReviewed:false,method:'rule-based-story-intelligence',beats:analysis.beats.map((b,i)=>{

@@ -13,7 +13,6 @@ import argparse
 from pathlib import Path
 from datetime import datetime, timezone
 
-from google.genai import types
 
 from learning_engine import (
     client,
@@ -33,7 +32,6 @@ from research_engine import (
     MAX_DAILY_STUDIES,
 )
 
-from cinematic_analysis import analyze_video
 
 
 ENGINE = "OBIN_V2"
@@ -122,8 +120,11 @@ def atomic_json(path, data):
 
 
 def read_article(source, genre):
+    from google.genai import types
+    from research_guard import normalize_source
     from urllib.parse import urlparse
 
+    source = normalize_source(source)
     parsed = urlparse(source)
 
     if (
@@ -131,11 +132,12 @@ def read_article(source, genre):
         or not parsed.hostname
         or parsed.username
         or parsed.password
+        or parsed.hostname not in {"theasc.com","www.theasc.com","shotdeck.com","www.shotdeck.com","film-grab.com","www.film-grab.com","imdb.com","www.imdb.com"}
     ):
         raise ValueError("Invalid article URL.")
 
     if not reserve_budget(
-        "study", MAX_DAILY_STUDIES, source
+        "study", MAX_DAILY_STUDIES, "article-read:"+source
     ):
         raise RuntimeError("Daily study limit reached.")
 
@@ -215,6 +217,8 @@ def study_local_video(path, genre, authorized=False):
 
     path = Path(path).resolve()
 
+    from cinematic_analysis import analyze_video
+    from google.genai import types
     measurements = analyze_video(path)
 
     digest = hashlib.sha256()

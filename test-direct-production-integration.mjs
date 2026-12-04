@@ -58,7 +58,7 @@ try{
  const body={songId:'song',photoIds:['lead'],artistName:'Artist One',durationSeconds:15,format:'vertical',audioRightsConfirmed:true,creativeDirection:'Enter the VIP club before the artist lip-syncs; the crowd has its own tasks.',genre:'R&B',vibe:'cobalt and amber'};
  await assert.rejects(trusted.prepareOrder({id:'artist-two'},body));
  await assert.rejects(trusted.prepareOrder(user,{...body,audioRightsConfirmed:false}));
- await assert.rejects(trusted.prepareOrder(user,{...body,performanceMode:'bypass'}),/available performance mode/);
+ await assert.rejects(trusted.prepareOrder(user,{...body,performanceMode:'bypass'}),/available creative direction and production style/);
  const prepared=await trusted.prepareOrder(user,body);
  assert.equal(prepared.plan.productionVersion,1);
  assert.equal(prepared.renderBudgetUSD,1.53);

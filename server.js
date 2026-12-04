@@ -2459,13 +2459,16 @@ try {
   try {
    const {mountCustomerProductionOnServer} = await import('./customer-server-mount.mjs');
    const {composeCustomerRuntime} = await import('./customer-runtime-composition.mjs');
-   const mounted = await mountCustomerProductionOnServer({app,env:customerEnv,authRouter:customerAuthRouter,
+   const {createOwnerProductionPolicy} = await import('./customer-owner-production.mjs');
+   const ownerPolicy=createOwnerProductionPolicy(customerEnv);
+   const mounted = await mountCustomerProductionOnServer({app,env:customerEnv,authRouter:customerAuthRouter,ownerPolicy,
     services:{...await composeCustomerRuntime({env:customerEnv,fal}),onError:reportCustomerError}});
    customerRuntime = mounted.runtime;
    productionAvailable = mounted.enabled;
+   if (!productionAvailable()) console.log('[CutLoopz] Owner production available; customer PayPal checkout is not configured or enabled.');
   } catch(error) {
    reportCustomerError(error);
-   console.error('[CutLoopz] Production checkout unavailable. Check paid configuration and persistent worker lock.');
+   console.error('[CutLoopz] Production runtime did not mount:',error.message);
   }
  }
  if (!customerRuntime) {

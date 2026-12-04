@@ -31,9 +31,12 @@ test('Local production starts automatically while external paid approval is pres
  assert.match(router,/req.body\?\.confirmPaidClip!=='yes'/);
  assert.match(adapter,/form\.set\('creativePrompt'/);
 });
-test('Every five-second duration is available and scene prompts reach worker',async()=>{
+test('The paid selector uses the approved catalog and scene prompts reach worker',async()=>{
  const html=await read('./public/my-studio.html'),model=await read('./cutloopz-local-model-service.mjs');
- for(let sec=15;sec<=360;sec+=5)assert.match(html,new RegExp(`value="${sec}"`));
+ const {SHORT_VIDEO_TIERS,FULL_VIDEO_TIER}=await import('./public/cutloopz-video-pricing.js');
+ assert.match(html,/id="fullDuration"/);
+ assert.deepEqual(SHORT_VIDEO_TIERS.map(x=>x.seconds),[10,15,20,30,60]);
+ assert.equal(FULL_VIDEO_TIER.maxSeconds,360);
  assert.match(model,/CUTLOOPZ_VISUAL_PROMPT:creativePrompt/);
  assert.match(model,/CUTLOOPZ_VIDEO_FORMAT:format/);
 });

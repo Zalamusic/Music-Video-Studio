@@ -873,6 +873,7 @@ function statusLabel(value) {
     pending:'Pending',
     'needs-review':'Needs attention',
     paid:'Paid',
+    'not-applicable':'Owner test (no payment)',
     completed:'Completed',
     processing:'Processing',
     queued:'Queued',
@@ -1179,6 +1180,7 @@ function afterAuthentication(user, newlyRegistered = false) {
   if (new URLSearchParams(location.search).get('return')==='rewards'){window.location.replace('/hit-maker-rewards.html');return;}
   if (pageParams.get('return')==='cinema' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(pageParams.get('order')||'')) {window.location.replace('/cinema.html?order='+encodeURIComponent(pageParams.get('order')));return;}
   if (pageParams.get('return')==='glamour') {const term=pageParams.get('term');window.location.replace('/glamour-dashboard.html'+(['month1','month3','month6','year1'].includes(term)?'?term='+encodeURIComponent(term):''));return;}
+  if (pageParams.get('return')==='owner-production') {window.location.replace('/owner-real-production.html');return;}
   if (pageParams.get('return')==='studio') {window.location.replace('/my-studio.html?source=upload');return;}
   showUser(user, newlyRegistered);
 }

@@ -20,7 +20,7 @@
  function installPricing() {
  const pricing = document.getElementById('pricing');
  const panel = pricing?.querySelector('.panel');
- if (!panel || panel.dataset.cutloopzPriceUpdate === 'v1') return;
+ if (!panel || panel.dataset.cutloopzPriceUpdate === 'v2') return;
  // Display public rates; authenticated checkout calculates and locks the actual quote.
  panel.innerHTML = `
  <div class="cutloopz-price-header">
@@ -28,11 +28,8 @@
  <h3>Cinematic Music Videos</h3>
  <p class="cutloopz-price-note">One video. No subscription required.</p>
  </div>
- <div class="cutloopz-video-price" aria-label="Short music videos from 24 dollars and 99 cents">
- <strong>$24.99</strong><span>Social Cut · 15–60 seconds</span>
  </div>
- </div>
- <p><strong>$79.99</strong> for videos over 60 seconds (up to 6 minutes). Same production features at either length.</p>
+ <div data-video-price-table><p>See the current prices when choosing a duration in <a href="/my-studio.html">My Studio</a>.</p></div>
  <p>Bring your music and creative vision to life. Video production is
  purchased separately from optional Glamour membership.</p>
  <div class="cutloopz-glamour-price-section">
@@ -54,7 +51,8 @@
  <p class="cutloopz-price-note cutloopz-coming-soon">
  Your final quote is shown before payment.
  </p>`;
- panel.dataset.cutloopzPriceUpdate = 'v1';
+ panel.dataset.cutloopzPriceUpdate = 'v2';
+ void import('/cutloopz-video-pricing.js').then(m=>m.renderVideoPricing(panel.querySelector('[data-video-price-table]'))).catch(()=>{});
  }
  function installStyles() {
  if (document.getElementById('cutloopz-home-upgrade-styles')) return;

@@ -10,7 +10,7 @@ import {pipeline} from 'node:stream/promises';
 const exec=promisify(execFile);
 export const LTX_MODEL='fal-ai/ltx-2.3/audio-to-video';
 export const LTX_FIVE_SECOND_FLOOR_USD=0.51;
-export function createLtxAdapter({fal,fetchImpl=fetch,run=exec,submitOnce=createSingleFalSubmit({fetchImpl})}={}){
+export function createLtxAdapter({fal,fetchImpl=fetch,run=exec,submitOnce=createSingleFalSubmit({fetchImpl}),trustedMedia=(u)=>u.protocol==='https:'&&/(^|\.)fal\.media$/.test(u.hostname)&&!u.port&&!u.username&&!u.password}={}){
  if(!fal?.queue||!fal?.storage)throw Error('fal client required');
  return {
  async health(){return {modelLoaded:!!process.env.FAL_KEY,modelId:LTX_MODEL}},
@@ -30,6 +30,6 @@ export function createLtxAdapter({fal,fetchImpl=fetch,run=exec,submitOnce=create
   }finally{await fs.rm(dir,{recursive:true,force:true});}
  },
  async status(id){const s=await fal.queue.status(LTX_MODEL,{requestId:id});return {status:s.status==='COMPLETED'?'ready':s.status==='IN_QUEUE'?'queued':s.status==='IN_PROGRESS'?'processing':'failed'}},
- async download(id,dest){const r=await fal.queue.result(LTX_MODEL,{requestId:id});const url=new URL(r.data.video.url);if(url.protocol!=='https:'||!/(^|\.)fal\.media$/.test(url.hostname))throw Error('Unexpected video host');const response=await fetchImpl(url,{redirect:'error',signal:AbortSignal.timeout(120000)});if(!response.ok||!response.body)throw Error('Video download failed');let size=0;const temp=dest+'.partial';try{await pipeline(Readable.fromWeb(response.body),new Transform({transform(chunk,_,cb){size+=chunk.length;cb(size>120*1024*1024?Error('Video too large'):null,chunk)}}), (await import('node:fs')).createWriteStream(temp,{flags:'wx'}));await run('ffprobe',['-v','error','-select_streams','v:0','-show_entries','stream=codec_type','-of','csv=p=0',temp],{timeout:15000}).then(x=>{if(!x.stdout.includes('video'))throw Error('No video stream')});await fs.rename(temp,dest);}catch(e){await fs.rm(temp,{force:true});throw e}return dest;}
+ async download(id,dest){const r=await fal.queue.result(LTX_MODEL,{requestId:id});const url=new URL(r.data.video.url);if(!trustedMedia(url))throw Error('Unexpected video host');const response=await fetchImpl(url,{redirect:'error',signal:AbortSignal.timeout(120000)});if(!response.ok||!response.body)throw Error('Video download failed');let size=0;const temp=dest+'.partial';try{await pipeline(Readable.fromWeb(response.body),new Transform({transform(chunk,_,cb){size+=chunk.length;cb(size>120*1024*1024?Error('Video too large'):null,chunk)}}), (await import('node:fs')).createWriteStream(temp,{flags:'wx'}));await run('ffprobe',['-v','error','-select_streams','v:0','-show_entries','stream=codec_type','-of','csv=p=0',temp],{timeout:15000}).then(x=>{if(!x.stdout.includes('video'))throw Error('No video stream')});await fs.rename(temp,dest);}catch(e){await fs.rm(temp,{force:true});throw e}return dest;}
  };
 }

@@ -7,7 +7,7 @@ export async function validateScenePreparation(plan,{root}={}){
  if(!path.isAbsolute(root||''))throw Error('Private frame root required');
  const base=await realpath(root);
  const n=plan.durationSeconds/5;
- if(!Number.isInteger(n)||n<3||n>72||!Array.isArray(plan.sceneEngines)||plan.sceneEngines.length!==n||!Array.isArray(plan.scenePrompts)||plan.scenePrompts.length!==n)throw Error('Complete five-second scene plan required');
+ if(!Number.isInteger(n)||n<2||n>72||!Array.isArray(plan.sceneEngines)||plan.sceneEngines.length!==n||!Array.isArray(plan.scenePrompts)||plan.scenePrompts.length!==n)throw Error('Complete five-second scene plan required');
  const seen=new Set();
  const owned=plan.framePolicy==='authenticated-owned-reference-v1';
  const refs=new Set();
@@ -19,12 +19,12 @@ export async function validateScenePreparation(plan,{root}={}){
   const continuation=new Set(plan.frameContinuationScenes||[]);
   for(let i=0;i<n;i++){
    const e=plan.sceneEngines[i],sc=plan.scenePrompts[i],frame=plan.sceneFrames[i],look=plan.lookFramePaths[i],b=plan.sceneIntelligence[i]?.blocking;
-   if(!['ltx','minimax'].includes(e)||sc?.startSeconds!==i*5||!sc.prompt?.trim()||!b)throw Error('Invalid autonomous scene');
+   if(!['ltx','minimax','kling'].includes(e)||sc?.startSeconds!==i*5||!sc.prompt?.trim()||!b)throw Error('Invalid autonomous scene');
    if(look!=null&&!refs.has(look)||frame!=null&&!refs.has(frame))throw Error('Unexpected autonomous frame reference');
    if(continuation.has(i+1)){
     const previous=plan.sceneIntelligence[i-1]?.blocking;
     if(!previous||!b.carryAction||previous.lookId!==b.lookId||previous.locationId!==b.locationId||frame)throw Error('Invalid autonomous continuation');
-   }else if(e==='ltx'&&!frame)throw Error('Starting reference required for performance');
+   }else if(['ltx','kling'].includes(e)&&!frame)throw Error('Starting reference required for performance');
    else if(e==='minimax'&&frame)throw Error('Unexpected narrative starting frame');
   }
   for(const p of refs)await validateReferenceImage(p);

@@ -26,7 +26,7 @@ globalThis.fetch=async (resource,opts={})=>{
   const b=JSON.parse(opts.body);
   assert.equal(b.intent,'CAPTURE');assert.equal(b.purchase_units.length,1);
   unit=b.purchase_units[0];
-  assert.equal(unit.payee.merchant_id,'LOCALTEST');assert.equal(unit.amount.value,'24.99');
+  assert.equal(unit.payee.merchant_id,'LOCALTEST');assert.equal(unit.amount.value,'7.99');
   assert.equal(unit.custom_id,unit.reference_id);
   assert.ok(key);return Response.json({id:'FIXTURE-ORDER-01'});
  }
@@ -79,7 +79,7 @@ try{
  assert.equal((await req(orders,{cookie:stranger,data})).status,400);
  const created=await req(orders,{cookie:artist,data});
  assert.equal(created.status,200,await created.clone().text());
- const order=await created.json();assert.equal(order.price,'24.99');
+ const order=await created.json();assert.equal(order.price,'7.99');
  assert.equal((await (await req(orders,{cookie:artist,data})).json()).id,order.id);
  const url=orders+'/'+order.id;
  assert.equal((await req(url,{cookie:stranger})).status,400);

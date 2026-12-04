@@ -18,7 +18,7 @@ export function createMediaIntake({root,resolveOwnedAsset,checkPhoto=()=>{}}={})
   if(!user?.id||!body||body.audioRightsConfirmed!==true)throw Error('Authentication and audio rights required');
   const {songId,photoIds,durationSeconds,format='landscape'}=body;
   if(!Array.isArray(photoIds)||photoIds.length<1||photoIds.length>6||new Set(photoIds).size!==photoIds.length)throw Error('One to six unique references required');
-  if(!Number.isInteger(durationSeconds)||durationSeconds<15||durationSeconds>360||durationSeconds%5||!['landscape','vertical'].includes(format))throw Error('Invalid production format');
+  if(!Number.isInteger(durationSeconds)||durationSeconds<10||durationSeconds>360||durationSeconds%5||!['landscape','vertical'].includes(format))throw Error('Invalid production format');
   const songPath=await asset(user,songId,'audio');const s=await stat(songPath);if(s.size>100*1024*1024||s.size<16)throw Error('Invalid audio size');
   const {stdout}=await exec('ffprobe',['-v','error','-show_entries','format=duration:stream=codec_type,codec_name:stream_disposition=attached_pic','-of','json',songPath],{timeout:15000});
   const probe=JSON.parse(stdout);if(!probe.streams?.some(x=>x.codec_type==='audio'&&['mp3','pcm_s16le','pcm_s24le','pcm_s32le','pcm_f32le'].includes(x.codec_name))||probe.streams.some(x=>x.codec_type==='video'&&x.disposition?.attached_pic!==1)||!Number.isFinite(Number(probe.format?.duration))||Number(probe.format.duration)<durationSeconds)throw Error('Invalid or short soundtrack');

@@ -7,7 +7,7 @@ account data, or model weights.
 
 ## Start locally without charges
 
-Install Node 22.13 or newer in the 22.x line, FFmpeg/FFprobe and Python 3.
+Use Linux (or WSL) with Node 22.13 or newer in the 22.x line, FFmpeg/FFprobe, Python 3, util-linux `flock` and `getconf`.
 From this directory:
 
 ```sh
@@ -33,7 +33,7 @@ for the managed customer workflow.
 2. Back up the existing disk and databases before a rollout. Preserve the current
    `OUTPUT_DIR`, `CUTLOOPZ_CUSTOMER_PRIVATE_ROOT`, and existing Upstash URL and
    token, if in use. Do not start a second service or worker on the production disk.
-3. Use a Docker Web Service. Start command is the Dockerfile default. Render
+3. Use your existing Docker Web Service. Linux util-linux `flock` and `getconf` are installed by the Dockerfile. Start command is the Dockerfile default. Render
    supplies `PORT`. Set HTTP health-check path to `/healthz` and use **one
    service instance with a persistent disk**. Both output and customer-private
    paths must be inside the persistent mount (usual existing mount:
@@ -43,7 +43,7 @@ for the managed customer workflow.
    `CUTLOOPZ_MEMBERSHIP_CHECKOUT_ENABLED=false`. Inspect sign-in, uploads,
    account, Cinema, and notification surfaces before turning on billing. Neither
    an HTTP health check nor availability proves live PayPal or fal connectivity.
-5. Use the existing configuration entries in `.env.example`. Configure live
+5. Use the existing configuration entries in `.env.example`. In the Render shell, `node scripts/premiere-preflight.mjs` checks local config without contacting any provider or printing credentials. Configure live
    values only after the owner authorizes live checkout and provider spending.
 
 [Render persistent disk requirements](https://render.com/docs/disks) ·
@@ -54,7 +54,7 @@ for the managed customer workflow.
 | Purpose | Required / behavior |
 | --- | --- |
 | Live video checkout | `PAYPAL_ENV=live`, `CUTLOOPZ_LIVE_CHECKOUT_ENABLED=true`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, and `PAYPAL_MERCHANT_ID` from the same live merchant. If the generic entries are unset, their `PAYPAL_LIVE_*` counterparts are accepted in live mode. Never reuse live credentials in sandbox. |
-| Managed providers | `ENABLE_PAID_GENERATION=true`, `FAL_KEY`, `CUTLOOPZ_PRICING_VERIFIED=true` and a verified positive USD cost per five-second clip in both `CUTLOOPZ_MINIMAX_5S_USD` and `CUTLOOPZ_LTX_5S_USD`. The current verified-budget floors are $0.46 for MiniMax and $0.51 for LTX per five seconds. Confirm current prices before enabling. The worker uses a $40 internal video-render budget per job; it is not a provider account-level spending cap. |
+| Managed providers | `ENABLE_PAID_GENERATION=true`, `FAL_KEY`, `CUTLOOPZ_PRICING_VERIFIED=true` and verified USD costs per five-second clip for the providers you enable. Current conservative floors are $0.46 for `CUTLOOPZ_MINIMAX_5S_USD`, $0.51 for `CUTLOOPZ_LTX_5S_USD`, and $0.53 for optional `CUTLOOPZ_KLING_5S_USD`. Visible synchronized singing needs LTX; a compatible story route can work without it. Confirm current prices before enabling. The worker uses an internal video-render budget per job; it is not a provider account-level spending cap. |
 | OBIN enhancements | Set `OPENAI_API_KEY` and `CUTLOOPZ_OBIN_MODEL` for model-assisted planning/review if desired. Without these OBIN uses its built-in directing rules. Additional model calls can have separate costs, outside the video-provider budget. Optional rejected-shot retry uses the same authorized render budget; enable only via `CUTLOOPZ_OBIN_RETRY_ENABLED=true`. |
 | Glamour | Optional and separate from video checkout. Configure its `PAYPAL_LIVE_*` credentials plus `CUTLOOPZ_MEMBERSHIP_CHECKOUT_ENABLED=true` and the documented HTTPS return URL matching the dashboard. The supplied design sells fixed-length terms; do not assume automatic rebilling. |
 | Notifications | In-app works from the same database. Set `CUTLOOPZ_NOTIFICATION_OWNER_ID` to the owner’s internal account ID for owner alerts, and configure the VAPID trio for optional browser push. HTTPS, an enrolled browser and device permission are required. Mail-related features use the existing configured SMTP or Resend values. |
@@ -66,14 +66,20 @@ off unless separately using those owner-only tools. Enabling paid generation
 while in PayPal sandbox can still incur **real fal costs**; PayPal mode does not
 control the fal account. Do not use real provider credentials for a local test.
 
-Sandbox orders and live orders are stored separately. Do not rename or copy an
-orders database between environments. Do not delete a stale production lock:
-stop all workers, take a backup, then inspect with
-`node customer-lock-recovery.mjs /app/outputs/customer-private`.
-After reconciling the outstanding orders with PayPal and the provider, an
-authorized operator can rerun with `--apply --all-workers-stopped
---provider-jobs-reconciled`. This archives the lock and preserves order data.
-An unbound claimed order requires manual review before recovery.
+Sandbox and live orders remain in separate databases. Keep the existing data
+paths. The fixed worker uses a Linux kernel lock released when its process dies.
+Never remove the `customer-worker.guard` inode. Old worker metadata is replaced
+only when it can be identified as abandoned. After a restart, paid or authorized
+orders with saved provider IDs can continue; uncertain submissions and unbound
+claims go to manual review without another request.
+
+For an ambiguous **legacy** lock only, stop the Render service and inspect using
+`node customer-lock-recovery.mjs /app/outputs/customer-private`. Preserve the
+database and provider records. Apply recovery only after confirming all old workers
+have stopped and reconciling provider requests. See `PREMIERE-RELEASE-CORRECTIONS.md`.
+
+Private owner production does not require PayPal. See
+`OWNER-REAL-PRODUCTION.md`; keep normal customer checkout protected.
 
 ### Model references
 
@@ -82,18 +88,26 @@ An unbound claimed order requires manual review before recovery.
 ### Operator sign-off
 
 This release is not deployed. Run the local test suite and consult
-`PREMIERE-VALIDATION.md` for verified, simulated and unverified paths. Before
+`PREMIERE-RELEASE-CORRECTIONS.md` for verified, simulated and unverified paths. Before
 public launch, explicitly authorize a controlled merchant checkout, validate the
 provider receipts and a full video, and check the live account notifications.
 Do not assume club-quality video or accurate lip sync from simulated tests.
 
 ### Price tiers and bounded concurrency
 
-Artist checkout offers the same production path at both lengths: **$24.99**
-for 15–60 seconds and **$79.99** for 65–360 seconds (USD, in five-second
-increments). The long sandbox quote keeps its existing test price of $69.99.
-Server-validated duration sets the base rate, rewards apply to that rate, and
-existing orders keep the original locked quote. The Social Cut has a $12 internal provider-video reservation cap (the longer-video cap remains $40). Verify margins and service costs before launch; hosting, payment and optional analysis costs are separate.
+| Duration | USD |
+| --- | ---: |
+| 10 seconds | $5.99 |
+| 15 seconds | $7.99 |
+| 20 seconds | $9.99 |
+| 30 seconds | $14.99 |
+| 60 seconds | $24.99 |
+| Full length, over 60 seconds through 6 minutes | $79.99 |
+
+Full-length videos are offered in five-second increments. New sandbox and live
+orders use the same table; previous orders keep their confirmed price and new
+orders preserve eligible rewards. No credits or required membership. Generation
+cost inputs and the revenue comparison are in `PREMIERE-RELEASE-CORRECTIONS.md`.
 
 Defaults: `CUTLOOPZ_PRODUCTION_JOB_WORKERS=2`,
 `CUTLOOPZ_PRODUCTION_SCENE_WINDOW=2`. An independent shot may be submitted

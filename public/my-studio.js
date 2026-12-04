@@ -2,10 +2,11 @@
 (() => {
  const $=id=>document.getElementById(id);
  const evaluatorMode=new URLSearchParams(location.search).get('mode')==='evaluator';
- const fieldNames=['productionPerformanceMode','productionArtist','songLink','title','duration','lyrics','visualStyle','format','sceneSeconds','direction','characterNotes'];
+ const fieldNames=['productionDirectionMode','productionPerformanceMode','productionArtist','songLink','title','duration','lyrics','visualStyle','format','sceneSeconds','direction','characterNotes'];
  const pageTitles=['Your Song & Artist','Song Analyzer','Listening Director','Your Storyboard','Review Your Vision'];
  const pageDescriptions=['Bring your music into the Studio.','Learn its rhythm and energy.','Shape the story and visual performance.','Fine-tune each numbered scene.','Check every creative choice before production.'];
  const storagePrefix=evaluatorMode?'cutloopz:free-evaluator:v1:':'cutloopz:artist-studio:v1:';
+ const STUDIO_AUDIO_LIMIT=(evaluatorMode?25:100)*1024*1024;
  const MEDIA_DB_NAME='cutloopz-studio-media-v1';
  // Audio and photos are kept in browser-owned IndexedDB, never in localStorage or
  // the account text-draft API. A browser may refuse storage; in that case the file
@@ -61,14 +62,57 @@
    label.textContent=name?`Your draft remembers “${name}”, but the actual audio file is unavailable in this browser. Go Back to Page 1 and choose the MP3 or WAV again.`:'No music selected yet. Choose a song on Page 1, or skip analysis and go directly to the Listening Director.';
  }
 
- const durationOptions=Array.from({length:70},(_,i)=>15+i*5);
+ const durationOptions=Array.from({length:71},(_,i)=>10+i*5);
+ let videoCatalog=null;
+ function configureDurationOptions(){
+  if(evaluatorMode||!videoCatalog){
+   $('evaluatorDurationAnchor').append($('productionDurationField'));
+   $('duration').replaceChildren(...durationOptions.map(seconds=>new Option(seconds+' seconds',String(seconds))),new Option('Custom concept duration','custom'));
+  }else{
+   const {SHORT_VIDEO_TIERS,FULL_VIDEO_TIER,usd,durationLabel}=videoCatalog;
+   const {minSeconds,maxSeconds,step,cents}=FULL_VIDEO_TIER;
+   $('duration').replaceChildren(...SHORT_VIDEO_TIERS.map(tier=>new Option(tier.seconds+' seconds · '+usd(tier.cents),String(tier.seconds))),
+    new Option('Full-length music video (up to 6 minutes) · '+usd(cents),'full'),new Option('Saved custom length (planning only)','custom'));
+   $('fullDuration').replaceChildren(...Array.from({length:(maxSeconds-minSeconds)/step+1},(_,i)=>minSeconds+i*step)
+    .map(seconds=>new Option(durationLabel(seconds),String(seconds))));
+   $('fullDuration').value='180';
+  }
+  $('duration').value='30';
+  syncCustomTime();
+ }
+ const directionHelp={
+  obin:'Give OBIN creative freedom to interpret your music and develop your cinematic production.',
+  vision:'Bring your own concept to life. OBIN follows your storyline, environments, and artistic preferences.',
+  collaborative:'Combine your creative vision with OBIN’s cinematic decisions and production recommendations.'
+ };
+ const styleHelp={
+  auto:'Allow OBIN to select the production style best suited to your music and creative direction.',
+  performance:'Artist performance, expressive movement, dynamic camera work, and synchronized vocals.',
+  story:'Turn your music into a visual story through characters, environments, and cinematic sequences.',
+  hybrid:'Combine artist performance and cinematic storytelling in one edited production.'
+ };
+ function refreshProductionChoices({openBrief=false}={}){
+  const mode=$('productionDirectionMode').value;
+  $('productionDirectionHelp').textContent=directionHelp[mode];
+  $('productionStyleHelp').textContent=styleHelp[$('productionPerformanceMode').value];
+  if(openBrief&&mode!=='obin')$('directCreativeBrief').open=true;
+ }
+
  function selectedDuration(){
+  if($('duration').value==='full')return Number($('fullDuration').value);
   if($('duration').value!=='custom')return Number($('duration').value);
   const raw=$('customTime').value.trim(),match=/^(\d{1,2}):([0-5]\d)$/.exec(raw);
   const seconds=match?(Number(match[1])*60+Number(match[2])):NaN;
-  return Number.isFinite(seconds)&&seconds>=15&&seconds<=360?seconds:NaN;
+  return Number.isFinite(seconds)&&seconds>=10&&seconds<=360?seconds:NaN;
  }
- function syncCustomTime(){ $('customTimeField').hidden=$('duration').value!=='custom'; }
+ function syncCustomTime(){
+  const mode=$('duration').value;
+  $('customTimeField').hidden=mode!=='custom';$('fullDurationField').hidden=mode!=='full';
+  const price=videoCatalog?.videoPriceCents(selectedDuration());
+  if(!evaluatorMode)$('productionEstimate').textContent=price
+   ?'Video price: '+videoCatalog.usd(price)+' USD. Your confirmed checkout includes any eligible rewards.'
+   :'Custom runtimes are for creative planning only. Choose a listed price tier to check out.';
+ }
  let storageKey=storagePrefix+'guest', account=null, saveTimer=null, serverTimer=null;
  let page=0, scenePage=0, scenes=[], musicResult=null, lastSongFile=null, lastPhotoFile=null, restoring=false, photoPreviewUrl=null;
  let stepScrollFrame=null;
@@ -116,12 +160,14 @@
   if(!account?.id){notify('generationStatus','Sign in to create and track your video.',true);return;}
   const song=lastSongFile, photos=[lastPhotoFile,...extraPhotos].filter(Boolean);
   const duration=selectedDuration(),artistName=$('productionArtist').value.trim();
-  if(!$('audioRights').checked||!song||!lastPhotoFile||photos.length>6||!artistName||!Number.isInteger(duration)||duration<15||duration>360||duration%5){
-   notify('generationStatus','Enter your artist name, add an MP3/WAV and lead photo, choose a five-second duration increment, and confirm usage rights.',true);return;
+  if(!$('audioRights').checked||!song||!lastPhotoFile||photos.length>6||!artistName||!$('title').value.trim()){
+   notify('generationStatus','Add your MP3/WAV, lead photo, artist name, and song title, then confirm usage rights.',true);return;
   }
+  if(!videoCatalog?.videoPriceCents(duration)){notify('generationStatus','Choose a listed duration and price tier for production.',true);return;}
   const text=(id)=>$(id).value;
   const brief={song,photos,artistName,title:text('title'),lyrics:text('lyrics'),genre:text('obinGenre'),vibe:text('obinVibe'),
-   durationSeconds:duration,format:text('format'),performanceMode:text('productionPerformanceMode'),
+   durationSeconds:duration,format:text('format'),creativeDirectionMode:text('productionDirectionMode'),
+   productionStyle:text('productionPerformanceMode'),performanceMode:text('productionPerformanceMode')==='hybrid'?'auto':text('productionPerformanceMode'),
    creativeDirection:[text('visualStyle'),text('direction'),text('characterNotes')].filter(Boolean).join('. ').slice(0,5200)};
   btn.disabled=true;$('resumeGeneration').disabled=true;
   try{
@@ -158,7 +204,7 @@
    scheduleSave();
  }
 
- const serializable=()=>({source:selectedSource,performanceMode:$('productionPerformanceMode').value,artistName:$('productionArtist').value, songLink:(evaluatorMode||selectedSource==='link')?$('songLink').value.trim().slice(0,2048):'',title:$('title').value,lyrics:$('lyrics').value,songSeconds:selectedDuration(),sceneSeconds:Number($('sceneSeconds').value),style:$('visualStyle').value,format:$('format').value,direction:$('direction').value,
+ const serializable=()=>({source:selectedSource,creativeDirectionMode:$('productionDirectionMode').value,productionStyle:$('productionPerformanceMode').value,performanceMode:$('productionPerformanceMode').value,artistName:$('productionArtist').value, songLink:(evaluatorMode||selectedSource==='link')?$('songLink').value.trim().slice(0,2048):'',title:$('title').value,lyrics:$('lyrics').value,songSeconds:selectedDuration(),sceneSeconds:Number($('sceneSeconds').value),style:$('visualStyle').value,format:$('format').value,direction:$('direction').value,
   characterNotes:$('characterNotes').value,obinGenre:$('obinGenre')?.value,obinVibe:$('obinVibe')?.value,songName:lastSongFile?.name||(evaluatorMode?$('evaluationAudio').dataset.previousName:$('songAudio').dataset.previousName)||'',photoName:lastPhotoFile?.name||$('artistPhoto').dataset.previousName||'',page,scenePage,scenes,musicResult,analysisSourceKey,storyboardSourceKey});
  function saveLocal(){
    try{localStorage.setItem(storageKey,JSON.stringify({at:Date.now(),draft:serializable()}));return true;}
@@ -273,13 +319,20 @@
    $('title').value=safeText(draft.title).slice(0,120);
    $('lyrics').value=safeText(draft.lyrics).slice(0,12000);
    const seconds=Number(draft.songSeconds);
-   $('duration').value=durationOptions.includes(seconds)?String(seconds):(seconds>=15&&seconds<=360?'custom':'30');
+   const listed=evaluatorMode||!videoCatalog?durationOptions.includes(seconds):videoCatalog.SHORT_VIDEO_TIERS.some(tier=>tier.seconds===seconds);
+   const full=!evaluatorMode&&videoCatalog&&seconds>=videoCatalog.FULL_VIDEO_TIER.minSeconds&&videoCatalog.videoPriceCents(seconds)!==null;
+   $('duration').value=listed?String(seconds):full?'full':(seconds>=10&&seconds<=360?'custom':'30');
+   if(full)$('fullDuration').value=String(seconds);
    if($('duration').value==='custom')$('customTime').value=`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
    syncCustomTime();
    $('sceneSeconds').value=String([10,15,20,30].includes(Number(draft.sceneSeconds))?draft.sceneSeconds:15);
    $('visualStyle').value=[...$('visualStyle').options].some(o=>o.value===draft.style)?draft.style:'Cinematic Realism';
    $('format').value=draft.format==='landscape'?'landscape':'vertical';
-   $('productionPerformanceMode').value=['auto','performance','story'].includes(draft.performanceMode)?draft.performanceMode:'auto';
+   const productionStyle=draft.productionStyle??draft.performanceMode;
+   $('productionPerformanceMode').value=Object.hasOwn(styleHelp,productionStyle)?productionStyle:'auto';
+   $('productionDirectionMode').value=Object.hasOwn(directionHelp,draft.creativeDirectionMode)
+    ?draft.creativeDirectionMode:(draft.direction||draft.characterNotes?'collaborative':'obin');
+   refreshProductionChoices({openBrief:true});
    $('direction').value=safeText(draft.direction).slice(0,4000);
    $('characterNotes').value=safeText(draft.characterNotes).slice(0,1000);
    if($('obinGenre'))$('obinGenre').value=safeText(draft.obinGenre).slice(0,100);
@@ -325,7 +378,7 @@
    try{
      const [audio,photo,...extras]=await Promise.all([mediaRead('audio'),mediaRead('photo'),...Array.from({length:5},(_,i)=>mediaRead('extra'+i))]);
      extraPhotos=extras.filter(Boolean); updateExtraLabel();
-     if((selectedSource==='upload'||evaluatorMode)&&audio&&(!restoredName||audio.name===restoredName)&&audio.size<=25*1024*1024&&/\.(mp3|wav)$/i.test(audio.name))lastSongFile=audio;
+     if((selectedSource==='upload'||evaluatorMode)&&audio&&(!restoredName||audio.name===restoredName)&&audio.size<=STUDIO_AUDIO_LIMIT&&/\.(mp3|wav)$/i.test(audio.name))lastSongFile=audio;
      if(selectedSource==='link'&&!evaluatorMode&&audio)mediaWrite('audio',null).catch(()=>{});
      if(photo&&(!restoredPhotoName||photo.name===restoredPhotoName)&&photo.size<=12*1024*1024&&['image/jpeg','image/png','image/webp'].includes(photo.type)){
        lastPhotoFile=photo;updatePhotoPreview(photo);
@@ -365,6 +418,8 @@
    $('saveNow').disabled=false;$('downloadProjectBackup').disabled=false;$('restoreProjectBackup').disabled=false;$('restoreProjectQuick').disabled=false;
    if(!evaluatorMode){
     void getWardrobe().catch(()=>{});
+    if(account?.id)void fetch('/api/customer/owner/production/config',{credentials:'same-origin',cache:'no-store'})
+     .then(async r=>{if(r.ok&&(await r.json()).enabled===true)$('ownerProductionLink').hidden=false;}).catch(()=>{});
     if(account?.id&&previousOrder()){
      $('resumeGeneration').hidden=false;
      if(orderPattern.test(new URLSearchParams(location.search).get('order')||'')){showPage(0,{reposition:false});void resumeProduction();}
@@ -410,7 +465,7 @@
    $('backBtn').disabled=page===0;updateStepNavigation();
    if(!evaluatorMode){
     $('directCreativeBrief').hidden=false;
-    (page===0?$('directCreativeAnchor'):$('directorCreativeAnchor')).append($('directorCreativeFields'));
+    ([0,4].includes(page)?$('directCreativeAnchor'):$('directorCreativeAnchor')).append($('directorCreativeFields'));
     if(page===0||page===4)(page===0?$('productionStartAnchor'):$('productionReviewAnchor')).after($('productionPanel'));
     $('productionPanel').hidden=!([0,4].includes(page));
    }
@@ -501,7 +556,7 @@
    selectedSource=mode;
    if(mode==='link'){
      lastSongFile=null;$('songAudio').value='';$('songAudio').dataset.previousName='';
-     $('audioLabel').textContent='Choose an MP3 or WAV (max 25 MB).';
+     $('audioLabel').textContent='Choose an MP3 or WAV (max 100 MB for production).';
      mediaWrite('audio',null).catch(()=>notify('saveStatus','The old audio file may still be in browser storage; you can clear it with New Project.',true));
    }else{
      $('songLink').value='';$('songLinkStatus').textContent='Paste a public song link for free creative planning (not for video generation).';
@@ -534,7 +589,7 @@
  async function analyze(){
    const statusId=evaluatorMode?'evaluationAudioStatus':'analyzeStatus';
    if(!activeSongFile()){notify(statusId,evaluatorMode?'Select the MP3 / WAV tab and choose an audio file for beat analysis.':'The actual MP3/WAV file is missing. Tap Back, select it on Page 1, then return here. Or skip analysis and use the Director.',true);return;}
-   if(lastSongFile.size>25*1024*1024){notify(statusId,'The song must be smaller than 25 MB.',true);return;}
+   if(lastSongFile.size>25*1024*1024){notify(statusId,'The optional free beat analyzer accepts up to 25 MB. Your production upload can still be used for checkout.',true);return;}
    const form=new FormData();form.append('audio',activeSongFile());
    const btn=$(evaluatorMode?'evaluationAnalyzeBtn':'analyzeBtn');btn.disabled=true;notify(statusId,'Analyzing rhythm and intensity…');
    const expectedKey=musicKey(),version=sourceVersion;
@@ -628,10 +683,10 @@
    for(const id of fieldNames){const element=$(id);element.value=element.tagName==='SELECT'?element.options[0].value:'';}
    selectedSource=evaluatorMode?'link':'upload';syncSourceDisplay();
    $('songLinkStatus').textContent='Paste a public song link for free creative planning (not for video generation).';$('songLinkStatus').style.color='';$('openSongLink').hidden=true;$('openSongLink').removeAttribute('href');
-   $('duration').value='30';$('customTime').value='';syncCustomTime();$('sceneSeconds').value='15';$('format').value='vertical';$('songAudio').value='';$('evaluationAudio').value='';$('artistPhoto').value='';$('extraReferences').value='';$('productionArtist').value='';
+   $('duration').value='30';$('fullDuration').value='180';$('customTime').value='';refreshProductionChoices();syncCustomTime();$('sceneSeconds').value='15';$('format').value='vertical';$('songAudio').value='';$('evaluationAudio').value='';$('artistPhoto').value='';$('extraReferences').value='';$('productionArtist').value='';
    $('songAudio').dataset.previousName='';$('evaluationAudio').dataset.previousName='';$('artistPhoto').dataset.previousName='';lastSongFile=null;lastPhotoFile=null;extraPhotos=[];updateExtraLabel();
    notify('evaluationAudioStatus','Choose an MP3 or WAV to analyze actual song audio.');
-   $('audioLabel').textContent='Choose an audio file for beat-informed analysis. Maximum 25 MB.';
+   $('audioLabel').textContent='Choose an MP3 or WAV (max 100 MB for production).';
    $('photoLabel').textContent='JPG, PNG or WebP · Max 12 MB · One reference photo in the standard Studio.';
    updatePhotoPreview(null);
    sourceVersion++;scenes=[];musicResult=null;analysisSourceKey='';storyboardSourceKey='';pendingRestore=null;$('storyEmotion').textContent='';
@@ -662,7 +717,10 @@
  $('songLink').addEventListener('input',()=>{const a=$('openSongLink');a.hidden=true;a.removeAttribute('href');$('songLinkStatus').textContent='Tap Use Link to confirm this source.';updateStepNavigation();});
  $('songLink').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();renderLinkStatus(true);}});
  $('duration').addEventListener('change',()=>{syncCustomTime();invalidateSongOutputs();wardrobe?.changed()});
- $('customTime').addEventListener('input',()=>{invalidateSongOutputs();wardrobe?.changed();});
+ $('fullDuration').addEventListener('change',()=>{syncCustomTime();invalidateSongOutputs();wardrobe?.changed();});
+ $('customTime').addEventListener('input',()=>{syncCustomTime();invalidateSongOutputs();wardrobe?.changed();});
+ $('productionDirectionMode').addEventListener('change',()=>refreshProductionChoices({openBrief:true}));
+ $('productionPerformanceMode').addEventListener('change',()=>refreshProductionChoices());
  for(const id of ['obinGenre','obinVibe'])$(id)?.addEventListener('input',scheduleSave);
  // Do not rebuild scene inputs on resize. On Android the on-screen keyboard
  // changes the viewport height, and rebuilding would destroy the focused
@@ -672,7 +730,7 @@
    if(selectedSource!=='upload')return;
    $('songLink').value='';
    const f=$('songAudio').files?.[0]||null;
-   if(f && (!/\.(mp3|wav)$/i.test(f.name)||f.size>25*1024*1024)){alert('Select an MP3 or WAV under 25 MB.');$('songAudio').value='';lastSongFile=null;invalidateSongOutputs({music:true});return;}
+   if(f && (!/\.(mp3|wav)$/i.test(f.name)||f.size>STUDIO_AUDIO_LIMIT||!f.size)){alert('Select an MP3 or WAV up to 100 MB.');$('songAudio').value='';lastSongFile=null;invalidateSongOutputs({music:true});return;}
    lastSongFile=f;invalidateSongOutputs({music:true});updateActionAttention();
    $('songAudio').dataset.previousName=f?.name||'';
    updateUploadLabels();refreshAnalysisIntro();updateStepNavigation();scheduleSave();
@@ -718,7 +776,7 @@
  });
  $('nextBtn').addEventListener('click',()=>{
    if(page===0){
-     if(!Number.isFinite(selectedDuration())){alert('Enter a valid custom duration between 0:15 and 6:00.');return;}
+     if(!Number.isFinite(selectedDuration())){alert('Enter a valid custom duration between 0:10 and 6:00.');return;}
      if(evaluatorMode){
        if(selectedSource==='link'&&!renderLinkStatus(true)){$('songLink').focus();return;}
        if(selectedSource==='upload'&&!activeSongFile()){
@@ -812,6 +870,13 @@
  updateBackToTop();
  // Show the one-time new-customer welcome after account registration redirected here.
  window.CutLoopzWelcome?.consume();
- showPage(0,{reposition:false});
- window.addEventListener('pagehide',()=>{if(initialized&&!restoring)saveLocal();});initialize();
+ window.addEventListener('pagehide',()=>{if(initialized&&!restoring)saveLocal();});
+ const start=()=>{
+  configureDurationOptions();
+  showPage(0,{reposition:false});
+  if(!evaluatorMode&&!videoCatalog)notify('generationStatus','Pricing is temporarily unavailable. Reload before creating a video.',true);
+  return initialize();
+ };
+ if(evaluatorMode)void start();
+ else void import('/cutloopz-video-pricing.js').then(module=>{videoCatalog=module;}).catch(()=>{}).then(start);
 })();

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#050505">
+<title>CutLoopz Private Owner Production</title>
+<link rel="stylesheet" href="/cutloopz-cinema.css">
+<link rel="stylesheet" href="/owner-real-production.css">
+<script src="/owner-real-production.js" defer></script>
+</head>
+<body><div class="cinema-shell">
+<header class="cinema-header"><a href="/customer.html" class="cinema-brand">✦ CutLoopz <span>Media</span></a><nav><a href="/my-studio.html">Back to Studio</a></nav></header>
+<main>
+<div class="cinema-heading"><div><p class="cinema-label">PRIVATE OWNER TOOL</p><h1>Real Production Test</h1><p>Test the production workflow without creating a customer sale or PayPal payment.</p></div></div>
+<section class="theater">
+<p id="ownerState" class="cinema-status" role="status" aria-live="polite">Checking your owner access…</p>
+<form id="ownerProject" class="owner-project" hidden>
+<label>Project title <input name="title" maxlength="120" required></label>
+<label>Artist name <input name="artistName" maxlength="80" required></label>
+<label>Soundtrack (MP3 or WAV) <input name="song" type="file" accept=".mp3,.wav,audio/mpeg,audio/wav" required></label>
+<label>Artist reference photos (1–6) <input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required></label>
+<label>Duration in seconds <input name="durationSeconds" type="number" min="10" max="360" step="5" value="15" required></label>
+<label>Orientation <select name="format"><option value="vertical">Vertical 9:16</option><option value="landscape">Landscape 16:9</option></select></label>
+<label>Creative direction <select name="creativeDirectionMode"><option value="obin">Let OBIN direct</option><option value="vision">Use your vision</option><option value="collaborative">Build on your ideas</option></select></label>
+<label>Production style <select name="productionStyle"><option value="auto">Let OBIN choose performance and story</option><option value="performance">Performance and lip sync</option><option value="story">Story without lip sync</option><option value="hybrid">Performance + Story</option></select></label>
+<label>Genre <input name="genre" maxlength="100"></label>
+<label>Vibe <input name="vibe" maxlength="120"></label>
+<label class="owner-wide">Your creative direction <textarea name="creativeDirection" maxlength="6000" rows="4"></textarea></label>
+<label class="owner-wide owner-check"><input name="audioRightsConfirmed" type="checkbox" required> I have permission to use this soundtrack and these reference photos.</label>
+<button class="cinema-button" id="quoteOwnerProject" type="submit">Get a render quote</button>
+</form>
+<form id="confirmOwnerProject" class="owner-confirm" hidden>
+<h2>Approve one real render</h2>
+<p id="ownerQuote"></p>
+<p>OBIN directs locally. This approval covers managed video rendering, including any permitted retry within the estimate. It does not place a PayPal order or count toward artist rewards. Actual billed cost is not verified by CutLoopz.</p>
+<label class="owner-check"><input name="approvePaidRender" type="checkbox" required> I authorize this real render and the displayed maximum estimated provider rendering cost.</label>
+<button class="cinema-button" type="submit">Approve and queue real production</button>
+</form>
+<div class="owner-confirm" id="ownerJob" hidden><h2>Production status</h2><p id="ownerJobStatus" role="status" aria-live="polite"></p><p id="ownerCost"></p><details id="ownerReceipts" hidden><summary>Provider request IDs for billing reconciliation</summary><ul id="ownerReceiptList"></ul></details><a id="ownerResult" class="cinema-button" href="/cinema.html" hidden>Watch in Video Theater</a></div>
+<div class="owner-confirm" id="ownerRecent" hidden><h2>Recent owner tests</h2><ul id="ownerRecentList"></ul></div>
+</section>
+</main></div></body></html>

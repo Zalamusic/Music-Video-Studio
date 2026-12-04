@@ -37,7 +37,7 @@ export function createPilotOrchestrator({baseDir,adapter,clock=()=>new Date().to
  async function read(id){return JSON.parse(await fs.readFile(file(id),'utf8'))}
  async function create({durationSeconds,approved,photoPath,songPath,maximumEstimatedUSD=0,format='landscape',creativeDirection='',scenePrompts=[],photoPaths=[],referenceIndices=[],continuationScenes=[],sceneEngines=[],sceneFrames=[],genre='',sceneIntelligence=[],frameContinuationScenes=[],lookFramePaths=[],directionMethod}={}){
   if(!['landscape','vertical'].includes(format))throw Error('Video orientation must be landscape or vertical');
-  if(!Number.isInteger(durationSeconds)||durationSeconds<15||durationSeconds>360||durationSeconds%5)throw Error('Duration must be 15–360 seconds in five-second increments');
+  if(!Number.isInteger(durationSeconds)||durationSeconds<10||durationSeconds>360||durationSeconds%5)throw Error('Duration must be 10–360 seconds in five-second increments');
   if(!path.isAbsolute(photoPath||'')||!path.isAbsolute(songPath||''))throw Error('Absolute input paths required');
   const step=variableClips&&durationSeconds===60?7.5:5;
   const refs=photoPaths.length?photoPaths:[photoPath];
@@ -49,15 +49,15 @@ export function createPilotOrchestrator({baseDir,adapter,clock=()=>new Date().to
   if(!Array.isArray(lookFramePaths)||(lookFramePaths.length!==0&&lookFramePaths.length!==count)||lookFramePaths.some(p=>p!==null&&!path.isAbsolute(p)))throw Error('Invalid wardrobe references');
   if(!Array.isArray(frameContinuationScenes)||new Set(frameContinuationScenes).size!==frameContinuationScenes.length||frameContinuationScenes.some(n=>!Number.isInteger(n)||n<2||n>count||continuationScenes.includes(n))||(frameContinuationScenes.length&&typeof resolveContinuityFrame!=='function'))throw Error('Invalid frame continuation plan');
   if(enginePrices){
-   if(sceneEngines.length!==count||sceneEngines.some(e=>!['minimax','ltx'].includes(e)||!Number.isFinite(enginePrices[e])||enginePrices[e]<=0))throw Error('Verified engine plan required');
-   if(sceneEngines.some((e,i)=>e==='ltx'&&!frameContinuationScenes.includes(i+1)&&!path.isAbsolute(sceneFrames[i]||'')))throw Error('Prepared LTX scene frames required');
+   if(sceneEngines.length!==count||sceneEngines.some(e=>!['minimax','ltx','kling'].includes(e)||!Number.isFinite(enginePrices[e])||enginePrices[e]<=0))throw Error('Verified engine plan required');
+   if(sceneEngines.some((e,i)=>['ltx','kling'].includes(e)&&!frameContinuationScenes.includes(i+1)&&!path.isAbsolute(sceneFrames[i]||'')))throw Error('Prepared start frames required');
    if(continuationScenes.some(n=>sceneEngines[n-1]!=='minimax'||sceneEngines[n-2]!=='minimax'))throw Error('Invalid cross-engine video continuation');
   }
   if(!Array.isArray(sceneIntelligence)||sceneIntelligence.length>count)throw Error('Invalid scene intelligence');
   const intelligence=Array.from({length:count},(_,i)=>{
    const data=sceneIntelligence[i]||{};
    const assets=selectAmbience({genre,environment:data.environment,mood:data.mood,excludedTags:data.excludedTags||[],identityCount:referenceIndices.length?1:refs.length,catalog:ambienceCatalog});
-   return {edit:validateEdit(data.edit),singing:data.cinematography?.singing??null,blocking:data.blocking??null,blockingText:typeof data.blockingText==='string'?data.blockingText.slice(0,1800):'',cinematography:cinematographyGuidance(data.cinematography),realism:realismGuidance({genre,explicitStyle:Boolean(creativeDirection||scenePrompts.length)}),ambience:assets.map(a=>({id:a.id,imageUrl:a.imageUrl,environment:a.environment,mood:a.mood})),ensemble:ensembleGuidance(data.cast||[])};
+   return {edit:validateEdit(data.edit),singing:data.cinematography?.singing??null,blocking:data.blocking??null,routing:data.routing??null,blockingText:typeof data.blockingText==='string'?data.blockingText.slice(0,1800):'',cinematography:cinematographyGuidance(data.cinematography),realism:realismGuidance({genre,explicitStyle:Boolean(creativeDirection||scenePrompts.length)}),ambience:assets.map(a=>({id:a.id,imageUrl:a.imageUrl,environment:a.environment,mood:a.mood})),ensemble:ensembleGuidance(data.cast||[])};
   });
   const estimate=(enginePrices?sceneEngines.reduce((sum,e)=>sum+enginePrices[e]*step/5,0):durationSeconds/5*unitPriceUSD)+continuationScenes.length*continuationPriceUSD;
   if(approved!==true || !Number.isFinite(maximumEstimatedUSD) || maximumEstimatedUSD<=0 || maximumEstimatedUSD+1e-8<estimate)throw Error('Explicit finite budget approval required');
@@ -87,7 +87,7 @@ export function createPilotOrchestrator({baseDir,adapter,clock=()=>new Date().to
      await validateReferenceImage(frame.path);
      clip.sceneFramePath=frame.path;
     }
-    if(enginePrices&&clip.engine==='ltx'&&!(await fs.stat(clip.sceneFramePath)).isFile())throw Error('Missing prepared scene frame');
+    if(enginePrices&&['ltx','kling'].includes(clip.engine)&&!(await fs.stat(clip.sceneFramePath)).isFile())throw Error('Missing prepared scene frame');
     const spend=enginePrices?job.clips.filter(c=>c.status!=='created'||c===clip).reduce((n,c)=>n+c.estimatedUSD,0):(submittedSeconds+(clip.durationSeconds??5))/5*unitPriceUSD;
     if(spend+extra+(job.retryReservedUSD??0)>job.maximumEstimatedUSD+1e-8)throw Error('Paid generation blocked: approved budget exceeded');
     // Save before calling provider. On network uncertainty, require manual reconciliation.
@@ -98,7 +98,7 @@ export function createPilotOrchestrator({baseDir,adapter,clock=()=>new Date().to
     try{const submitted=await adapter.submit({engine:clip.engine,sceneFramePath:clip.sceneFramePath,lookFramePath:clip.lookFramePath,songPath:job.songPath,photoPath:clip.photoPath||job.photoPath,photoPaths:clip.photoPaths,durationSeconds:clip.durationSeconds??5,startSeconds:clip.startSeconds,format:job.format||'landscape',creativePrompt,ambienceImageUrls:clip.engine==='minimax'?(clip.intelligence?.ambience||[]).map(a=>a.imageUrl):[],previousId:clip.continuation?previous.pilotId:undefined,approvedContinuation:clip.continuation&&approvePrevious,allowPaidTest:'yes'});
      if(!submitted?.id || !['queued','processing'].includes(submitted.status))throw Error('Pilot did not return a confirmed paid request');
      clip.pilotId=submitted.id;clip.status='submitted';job.status='processing';return write(job);
-    }catch(e){clip.status='needs-review';clip.error=String(e.message||e);job.status='needs-review';return write(job)}
+    }catch(e){clip.status='needs-review';clip.error=String(e.message||e);if(typeof e.providerReceipt==='string'&&/^[\w-]{1,160}$/.test(e.providerReceipt))clip.reconciliationReceipt=e.providerReceipt;job.status='needs-review';return write(job)}
    }
    if(clip.status==='submitted'||clip.status==='processing'){
     try{const status=await adapter.status(clip.pilotId);

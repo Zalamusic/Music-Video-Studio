@@ -237,7 +237,7 @@ def recover_interrupted_jobs():
     with research_database() as conn:
         queue = conn.execute("""
             UPDATE research_queue
-            SET status='APPROVED'
+            SET status='INTERRUPTED_REVIEW_REQUIRED'
             WHERE status='PROCESSING'
         """).rowcount
 

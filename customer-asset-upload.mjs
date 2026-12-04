@@ -16,7 +16,7 @@ export async function registerCustomerAsset({root,userId,kind,file}){
  const target=path.join(assets,id);const manifest=path.join(dir,id+'.json');
  try{
  if(kind==='image')await validateReferenceImage(file);
- else{const s=await stat(file);if(s.size<16||s.size>100*1024*1024)throw Error('Invalid audio size');const {stdout}=await exec('ffprobe',['-v','error','-show_entries','format=duration:stream=codec_type,codec_name:stream_disposition=attached_pic','-of','json',file],{timeout:15000});const p=JSON.parse(stdout);if(!p.streams?.some(x=>x.codec_type==='audio'&&['mp3','pcm_s16le','pcm_s24le','pcm_s32le','pcm_f32le'].includes(x.codec_name))||p.streams.some(x=>x.codec_type==='video'&&x.disposition?.attached_pic!==1)||!(Number(p.format?.duration)>=15))throw Error('Invalid audio');}
+ else{const s=await stat(file);if(s.size<16||s.size>100*1024*1024)throw Error('Invalid audio size');const {stdout}=await exec('ffprobe',['-v','error','-show_entries','format=duration:stream=codec_type,codec_name:stream_disposition=attached_pic','-of','json',file],{timeout:15000});const p=JSON.parse(stdout);if(!p.streams?.some(x=>x.codec_type==='audio'&&['mp3','pcm_s16le','pcm_s24le','pcm_s32le','pcm_f32le'].includes(x.codec_name))||p.streams.some(x=>x.codec_type==='video'&&x.disposition?.attached_pic!==1)||!(Number(p.format?.duration)>=10))throw Error('Invalid audio');}
  await rename(file,target);await writeFile(manifest,JSON.stringify({userId,kind,path:target}),{flag:'wx',mode:0o600});return {id,kind};
  }catch(e){await rm(target,{force:true});throw e;}
 }

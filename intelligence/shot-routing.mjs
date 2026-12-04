@@ -6,6 +6,26 @@ export function routeShot(beat,index){
  const [size,angle,movement,lens]=(beat.singing?performance[Math.floor(index/2)%performance.length]:narrative[index%narrative.length]);
  const cinematography={size,angle,movement,lens,...beat.cinematography,singing:beat.singing,continuity:beat.continuity};
  const engine=beat.engine??(beat.singing?'ltx':'minimax');
- if(!['ltx','minimax'].includes(engine)||(beat.singing&&engine!=='ltx'))throw Error('Invalid scene engine');
+ if(!['ltx','minimax','kling'].includes(engine)||(beat.singing&&engine!=='ltx'))throw Error('Invalid scene engine');
  return {engine,cinematography};
+}
+
+// Rank only verified and affordable candidates. These are compatibility rules,
+// not a claim of measured quality or availability on the remote account.
+export function routeManagedBeat(beat,prices){
+ const has=key=>Object.hasOwn(prices,key);
+ if(beat.singing){
+  if(!has('ltx'))throw Error('An audio-driven provider is required for visible singing');
+  return {...beat,engine:'ltx',routing:{basis:'audio-driven-original-vocal',alternatives:[]}};
+ }
+ const candidates=[];
+ const complex=Boolean(beat.blocking?.extras?.length||beat.blocking?.changeLook||/crowd|multi-person|choreograph|two people|wide reveal/i.test(beat.action));
+ const continuity=beat.blocking?.carryAction===true&&!beat.blocking?.changeLook;
+ if(has('minimax'))candidates.push({engine:'minimax',score:4+(complex?4:0)+(beat.engine==='minimax'?.25:0),basis:complex?'reference-conditioned-cast-or-wardrobe':'reference-conditioned-narrative'});
+ if(has('kling'))candidates.push({engine:'kling',score:2+(continuity&&!complex?4:0)+(beat.engine==='kling'?.25:0),basis:continuity?'trusted-first-frame-continuity':'trusted-first-frame-narrative'});
+ if(!candidates.length&&has('ltx'))candidates.push({engine:'ltx',score:0,basis:'audio-conditioned-coverage-no-visible-singing'});
+ candidates.sort((a,b)=>(b.score-a.score)||(prices[a.engine]-prices[b.engine]));
+ if(!candidates.length)throw Error('No compatible narrative provider');
+ const best=candidates[0];
+ return {...beat,action:best.engine==='ltx'?'Instrumental or acting coverage: no lip movement that implies singing. '+beat.action.slice(0,1900):beat.action,engine:best.engine,routing:{basis:best.basis,alternatives:candidates.slice(1).map(c=>c.engine)}};
 }

@@ -1,5 +1,7 @@
 # CutLoopz Premiere | engineering handoff
 
+> This is the previous release record. For this ZIP’s current changes, pricing, and production verification, use [PREMIERE-RELEASE-CORRECTIONS.md](PREMIERE-RELEASE-CORRECTIONS.md).
+
 Base: `CutLoopz-Premiere-Dot-Lite(1).zip`. Preserved the Premiere design and
 existing public pages, evaluator, creative planning and owner-only tools. A
 file-by-file comparison is in `PREMIERE-FILE-CHANGES.txt`. No changes to the live

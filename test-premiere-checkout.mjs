@@ -41,7 +41,7 @@ mountCustomerWebsite(app,{orders,checkout,experience,environment,authenticatedUs
  worker:{runOnce:async()=>{workRequests++;}},root:dir,enabled:()=>enabled,
  prepareOrder:async(user,body)=>{
   assert.equal(user.id,'alice');assert.equal(body.planId,undefined);assert.equal(body.audioRightsConfirmed,true);
-  return {plan:{artistName:'Test Artist',title:'No external calls'},renderBudgetUSD:14};
+  return {plan:{artistName:'Test Artist',title:'No external calls',durationSeconds:body.durationSeconds},renderBudgetUSD:14};
  }});
 const server=app.listen(0,'127.0.0.1');
 await once(server,'listening');
@@ -52,13 +52,15 @@ const call=async(route,{user='alice',body,requestOrigin}={})=>{
  return {code:res.status,value:await res.json()};
 };
 try{
- const requestId=randomUUID(),body={...{audioRightsConfirmed:true},requestId};
+ const requestId=randomUUID(),body={audioRightsConfirmed:true,durationSeconds:120,requestId};
  assert.equal((await call(path,{user:null,body})).code,401);
  assert.equal((await call(path,{body,requestOrigin:'https://wrong.example'})).code,403);
  enabled=false;assert.equal((await call(path,{body})).code,503);enabled=true;
  assert.equal((await call(path,{body:{}})).code,400);
+ assert.equal((await call(path,{body:{...body,durationSeconds:35}})).code,400);
  assert.equal((await call('/api/customer/pilot/orders',{body})).code,410);
  const order=(await call(path,{body,requestOrigin:origin})).value;
+ assert.equal(order.title,'No external calls');assert.equal(order.durationSeconds,120);
  assert.equal(order.price,'79.99');assert.equal(order.currency,'USD');assert.equal(order.environment,'live');
  assert.equal((await call(path,{body})).value.id,order.id);assert.equal(orders.list('alice').length,1);
  assert.equal((await call(path+'/'+order.id,{user:'bob'})).code,400);
@@ -92,5 +94,11 @@ try{
  const discountedPayPal=(await call(path+'/'+discounted.id+'/checkout',{body:{}})).value;
  assert.equal((await call(path+'/'+discounted.id+'/capture',{body:{paypalId:discountedPayPal.paypalId}})).value.paid,true);
  assert.equal(orders.rewards('alice',{liveEnabled:true}).rewardStatus,'redeemed');
+ for(const [durationSeconds,price] of [[10,'5.99'],[15,'7.99'],[20,'9.99'],[30,'14.99'],[60,'24.99'],[360,'79.99']]){
+  const quote=(await call(path,{body:{audioRightsConfirmed:true,durationSeconds,requestId:randomUUID(),priceCents:1}})).value;
+  assert.equal(quote.price,price);
+  assert.equal(quote.durationSeconds,durationSeconds);
+  assert.equal(orders.get(quote.id).priceCents,Math.round(Number(price)*100));
+ }
  console.log('Direct HTTP checkout, authorization, idempotency, pre-capture validation, post-capture reconciliation, and live reward quote/redemption passed (PayPal simulated).');
 }finally{await new Promise(resolve=>server.close(resolve));orders.close();await rm(dir,{recursive:true,force:true});}

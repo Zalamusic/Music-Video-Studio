@@ -5,7 +5,7 @@ import {cinematographyGuidance} from './intelligence/cinematography.mjs';
 // Trusted explicit narrative beats, not inferred vocal activity or generated imagery.
 export function planCustomerScenes(intake,beats){
  const n=intake.durationSeconds/5;
- if(!Number.isInteger(n)||n<3||n>72||!Array.isArray(beats)||beats.length!==n)throw Error('Complete five-second beat list required');
+ if(!Number.isInteger(n)||n<2||n>72||!Array.isArray(beats)||beats.length!==n)throw Error('Complete five-second beat list required');
  const sceneEngines=[],scenePrompts=[],sceneIntelligence=[];
  let previous=null;const hasBlocking=beats.some(b=>b?.blocking!=null);
  for(let i=0;i<n;i++){
@@ -18,7 +18,7 @@ export function planCustomerScenes(intake,beats){
   const edit=validateEdit(b.edit);
   if(edit.beatCutFrames&&(!blocking||i===0||b.singing||beats[i-1].singing))throw Error('Beat cut cannot retime a singing scene');
   sceneEngines.push(engine);scenePrompts.push({startSeconds:i*5,prompt:b.action});
-  sceneIntelligence.push({cinematography,environment:blocking?.setting??b.continuity.environment,edit,...(blocking?{blocking,blockingText:blockingPrompt(blocking,previous)}:{})});
+  sceneIntelligence.push({cinematography,routing:b.routing??null,environment:blocking?.setting??b.continuity.environment,edit,...(blocking?{blocking,blockingText:blockingPrompt(blocking,previous)}:{})});
   previous=blocking;
  }
  return {...intake,sceneEngines,scenePrompts,sceneIntelligence};

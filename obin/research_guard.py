@@ -557,6 +557,7 @@ def reserve_api_cost(
     operation,
     estimated_max_usd,
     request_id,
+    max_operations=None,
 ):
     limit = daily_budget()
     estimate = to_microusd(estimated_max_usd)
@@ -589,6 +590,12 @@ def reserve_api_cost(
                 "accepted": False,
                 "reason": "DUPLICATE_RESERVATION",
             }
+
+        if max_operations is not None:
+            used = conn.execute("SELECT COUNT(*) FROM api_reservations WHERE day=? AND operation=?", (today(),operation)).fetchone()[0]
+            if used >= max_operations:
+                conn.rollback()
+                return {"accepted": False, "reason": "DAILY_OPERATION_LIMIT"}
 
         spent = conn.execute("""
             SELECT COALESCE(SUM(

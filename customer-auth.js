@@ -654,7 +654,7 @@ export function createCustomerAuthRouter({
     // Strip unrecognized keys; never store client-supplied account identifiers.
     const allowed=['source','title','lyrics','songSeconds','sceneSeconds','style','format','direction',
       'artistName','songLink','songName','photoName','characterNotes','scenePage','page','scenes','musicResult',
-      'analysisSourceKey','storyboardSourceKey','obinGenre','obinVibe','performanceMode'];
+      'analysisSourceKey','storyboardSourceKey','obinGenre','obinVibe','performanceMode','creativeDirectionMode','productionStyle'];
     const draft = Object.fromEntries(allowed.filter(key => Object.hasOwn(source,key)).map(key=>[key,source[key]]));
     try {
       drafts = drafts.filter(item=>item.userId!==session.user.id);

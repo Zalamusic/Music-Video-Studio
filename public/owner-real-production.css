@@ -1,0 +1,13 @@
+.owner-project{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.owner-project label{display:grid;gap:4px;font-weight:700;color:#e8c991}
+.owner-project input:not([type=checkbox]),.owner-project select,.owner-project textarea{background:#130e13;color:#fff;border:1px solid #78603e;border-radius:8px;font:inherit;max-width:100%;min-width:0;padding:11px;width:100%}
+.owner-project .owner-wide{grid-column:1/-1}
+.owner-confirm{margin-top:22px;border-top:1px solid #775b44;padding-top:15px}
+.owner-confirm h2{font-size:20px;color:#f1d28f;margin:0}
+.owner-confirm p{color:#ded0c5;}
+.owner-project .owner-check,.owner-check{display:flex;align-items:flex-start;gap:10px;line-height:1.5;}
+.owner-check input{margin-top:5px;width:18px;height:18px;flex-shrink:0}
+.owner-confirm button{margin-top:12px}
+@media(max-width:640px){.owner-project{grid-template-columns:minmax(0,1fr)}}
+
+#ownerReceiptList code{overflow-wrap:anywhere}

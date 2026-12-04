@@ -74,7 +74,7 @@ export function createGlamourWardrobe({root,outputDirectory,store=glamourStoreFo
    if(!membershipActive(membership))throw Error('An active Glamour membership is required to assign wardrobe looks.');
    if(photoIds.length>limit)throw Error(`Glamour allows up to ${limit} total photos when assigning wardrobe looks.`);
    const n=durationSeconds/5;
-   if(!Number.isInteger(n)||n<3||n>72)throw Error('Invalid wardrobe timeline.');
+   if(!Number.isInteger(n)||n<2||n>72)throw Error('Invalid wardrobe timeline.');
    if(!Array.isArray(wardrobeAssignments)||wardrobeAssignments.length!==n)throw Error('Each segment must have one wardrobe look.');
    const saved=await load(userId), labels=new Map(saved.map(l=>[l.assetId,l.label]));
    const referencePhotos=photoIds.map((id,i)=>({assetId:id,label:labels.get(id)||`Look ${i+1}`}));
