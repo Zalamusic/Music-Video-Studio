@@ -38,7 +38,8 @@ const prepareOrder=async(user,body)=>{assert.equal(user.id,owner);return {plan:{
 const production=createCustomerProduction({orders,coordinator,prepare,enabled:policy.enabled,ownerAuthorized:authorized});
 const experience=createCustomerExperience({orders,checkout,production,coordinator,enabled:()=>false,ownerAuthorized:authorized});
 const worker=createCustomerWorker({orders,experience,coordinator,enabled:policy.enabled,eligible:o=>authorized(o.userId,o),workOptions:options,
- assemble:async(j,o)=>{events.push(['assemble',o.ownerAuthorization.userId]);const folder=path.join(tmp,j.id);await mkdir(folder);const artifact=path.join(folder,'final.mp4');await writeFile(artifact,'fixture video');return {verified:true,path:artifact};}});
+ assemble:async(j,o)=>{events.push(['assemble',o.ownerAuthorization.userId]);const folder=path.join(tmp,j.id);await mkdir(folder);const artifact=path.join(folder,'final.mp4');await writeFile(artifact,'fixture video');
+  await writeFile(path.join(folder,'production-quality.json'),JSON.stringify({version:1,technical:{status:'verified',fullDecode:true,width:756,height:1344,fps:24},creative:{visualSamples:'reviewed'},secretProbe:'should not leave the report'}));return {verified:true,path:artifact};}});
 mountOwnerProduction(app,{authenticatedUser:auth,orders,experience,prepareOrder,policy,deliveryRoot:tmp,coordinator});
 const server=app.listen(0,'127.0.0.1');await once(server,'listening');
 const base='http://127.0.0.1:'+server.address().port,root='/api/customer/owner/production';
@@ -89,6 +90,7 @@ try{
  const result=(await request(root+'/orders/'+oid)).data;
  assert.equal(result.state,'complete');assert.equal(result.resultUrl,'/cinema.html?order='+oid);
  assert.equal(result.actualProviderCostUSD,null);assert.equal(result.actualCostStatus,'not-verified');
+ assert.deepEqual(result.quality,{technical:'verified',width:756,height:1344,fps:24,visualSamples:true,lipSyncAccuracy:'not-measured',naturalMotion:'not-measured',editorialQuality:'not-assessed'});
  assert.equal(result.authorizationType,'owner-test');assert.equal(result.paid,false);
  assert.deepEqual(result.providerRequests,[{scene:1,engine:'minimax',attempt:1,requestId:'fixture-initial'},{scene:1,engine:'minimax',attempt:2,requestId:'fixture-retry'}]);
  assert.deepEqual(events,[['created',4.125],['fixture-render'],['assemble',owner]]);

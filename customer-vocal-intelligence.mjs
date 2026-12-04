@@ -12,3 +12,15 @@ export async function analyzeVocalStem(file,{durationSeconds,thresholdDb=-38}={}
  const intervals=[];for(const w of windows){if(!w.active)continue;const last=intervals.at(-1);if(last&&Math.abs(last.endSeconds-w.startSeconds)<1e-6)last.endSeconds=w.endSeconds;else intervals.push({startSeconds:w.startSeconds,endSeconds:w.endSeconds});}
  return {source:'isolated-vocal-stem',method:'rms-energy',intervals:intervals.filter(x=>x.endSeconds-x.startSeconds>=.29),performanceReviewed:false};
 }
+
+// Advisory vocal-activity only: energy cannot distinguish lead, backing, or lyrics.
+export function vocalWindow(intervals,start,end){
+ if(!Array.isArray(intervals))return {vocalActivity:null,vocalCoverage:null,vocalRanges:[]};
+ const clip=intervals.filter(x=>Number.isFinite(x?.startSeconds)&&Number.isFinite(x?.endSeconds)&&x.startSeconds<end&&x.endSeconds>start)
+  .map(x=>[Math.max(0,x.startSeconds-start),Math.min(end-start,x.endSeconds-start)]).filter(([a,b])=>b-a>=.18)
+  .sort(([a],[b])=>a-b);
+ const merged=[];
+ for(const [a,b] of clip){const last=merged.at(-1);if(last&&a<=last[1])last[1]=Math.max(last[1],b);else merged.push([a,b]);}
+ return {vocalActivity:merged.length>0,vocalCoverage:Number((merged.reduce((t,[a,b])=>t+b-a,0)/(end-start)).toFixed(3)),
+  vocalRanges:merged.map(r=>r.map(x=>Number(x.toFixed(2))))};
+}

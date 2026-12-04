@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node server.js",
     "verify:obin": "node test-obin-directors-cut.mjs && node test-obin-director.mjs && node test-obin-budget.mjs && node test-obin-editing.mjs && node test-obin-quality.mjs && node test-obin-retry.mjs && node test-assembly-v18.mjs && node test-plan-v52.mjs && node test-frame-v55.mjs",
-    "test:premiere": "node --test --test-concurrency=1 test-premiere-server.mjs test-premiere-live-http.mjs test-customer-duration-pricing.mjs test-premiere-checkout.mjs test-direct-production-integration.mjs test-production-provider-image.mjs test-production-concurrency.mjs test-glamour-integration.mjs test-account-runtime.mjs test-customer-lock-recovery.mjs test-owner-real-production.mjs test-production-v2-routing.mjs test-customer-experience.mjs test-customer-worker.mjs test-delivery-v19.mjs test-premiere-delivery-notifications.mjs test-obin-budget.mjs test-obin-director.mjs test-obin-quality.mjs test-website.mjs"
+    "test:premiere": "node --test --test-concurrency=1 test-premiere-server.mjs test-premiere-live-http.mjs test-customer-duration-pricing.mjs test-premiere-checkout.mjs test-direct-production-integration.mjs test-production-provider-image.mjs test-production-concurrency.mjs test-glamour-integration.mjs test-account-runtime.mjs test-customer-lock-recovery.mjs test-owner-real-production.mjs test-production-v2-routing.mjs test-customer-experience.mjs test-customer-worker.mjs test-delivery-v19.mjs test-premiere-delivery-notifications.mjs test-obin-budget.mjs test-obin-director.mjs test-obin-quality.mjs test-website.mjs",
+    "test:cinematic": "node --test --test-concurrency=1 test-obin-cinematic-coverage.mjs test-obin-direction-memory.mjs test-obin-provider-evidence.mjs test-lipsync-benchmark.mjs test-cinematic-assembly.mjs test-stage6-retention.mjs test-obin-candidate-gate.mjs test-obin-training-prep.mjs",
+    "test:cinematic:long": "node --test test-cinematic-assembly-long.mjs"
   },
   "dependencies": {
     "@fal-ai/client": "^1.6.2",

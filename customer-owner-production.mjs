@@ -1,4 +1,7 @@
 import {customerDelivery} from './customer-assembly.mjs';
+import {constants} from 'node:fs';
+import {open,stat} from 'node:fs/promises';
+import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {isSameCustomerOrigin} from './customer-request-origin.mjs';
 import {micros,ownerRequestId} from './customer-owner-ledger.mjs';
@@ -32,6 +35,36 @@ function providerReceipts(job){
   add(clip,clip.pilotId,(clip.retryHistory?.length??0)+1);
  }
  return result;
+}
+const endpointByEngine={minimax:'minimax/h3-max/reference-to-video',ltx:'fal-ai/ltx-2.3/audio-to-video',kling:'fal-ai/kling-video/v3/standard/image-to-video'};
+function auditPlan(job,quality){
+ if(!Array.isArray(job?.clips))return null;
+ const start=Date.parse(job.createdAt),finish=Date.parse(quality?.completedAt);
+ const text=(x,n)=>typeof x==='string'?x.replace(/[\x00-\x1f]/g,' ').slice(0,n):null;
+ return {method:text(job.directionMethod,40),elapsedSeconds:Number.isFinite(start)&&Number.isFinite(finish)&&finish>=start?Math.round((finish-start)/1000):null,
+  shots:job.clips.slice(0,72).filter(c=>Object.hasOwn(endpointByEngine,c?.engine)&&Number.isFinite(c.startSeconds)&&Number.isFinite(c.durationSeconds)).map(c=>({
+   number:c.number,startSeconds:c.startSeconds,endSeconds:c.startSeconds+c.durationSeconds,endpoint:endpointByEngine[c.engine],
+   purpose:text(c.intelligence?.directing?.purpose,160),singing:c.intelligence?.singing===true,
+   vocals:c.intelligence?.singing===true&&c.engine==='ltx'?(job.performanceAudioPath?'isolated-vocal-stem':'original-mix'):null,
+   look:text(c.intelligence?.directing?.lookId,60),location:text(c.intelligence?.directing?.locationId,60)
+  }))};
+}
+// Owner-only audit summary; do not send local paths, prompts or raw review text.
+async function readQuality(delivered) {
+ let file;
+ try {
+  file=await open(path.join(path.dirname(delivered.path),'production-quality.json'),constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
+  const st=await file.stat();
+  if(!st.isFile()||st.size>512*1024)return null;
+  const bytes=Buffer.alloc(st.size+1);
+  const r=await file.read(bytes,0,bytes.length,0);
+  if(r.bytesRead!==st.size)return null;
+  const q=JSON.parse(bytes.subarray(0,r.bytesRead).toString('utf8')),t=q.technical;
+  if(q.version!==1||t?.status!=='verified'||t.fullDecode!==true||!Number.isInteger(t.width)||!Number.isInteger(t.height)||t.fps!==24)return null;
+  const visualSamples=q.creative?.visualSamples==='reviewed';
+  return {technical:'verified',width:t.width,height:t.height,fps:t.fps,
+   visualSamples,lipSyncAccuracy:'not-measured',naturalMotion:'not-measured',editorialQuality:'not-assessed'};
+ } catch {return null;} finally {await file?.close().catch(()=>{});}
 }
 export function mountOwnerProduction(app,{authenticatedUser,orders,experience,prepareOrder,policy,deliveryRoot,coordinator,onError=()=>{}}){
  if(!policy||typeof authenticatedUser!=='function'||!orders?.ownerLifecycle||!experience?.status||typeof prepareOrder!=='function')
@@ -75,15 +108,16 @@ export function mountOwnerProduction(app,{authenticatedUser,orders,experience,pr
  }));
  const responseFor=async(user,o,{includeReceipts=false}={})=>{
   const status=await experience.status(user,o.id);
+  let quality=null,job=null,completedAt=null;
   if(status.state==='complete'&&deliveryRoot){
-   try{await customerDelivery({orders,user,id:o.id,root:deliveryRoot});}catch{status.state='unavailable';status.message='The video has expired or is no longer available.';}
+   try{const delivered=await customerDelivery({orders,user,id:o.id,root:deliveryRoot});if(includeReceipts){quality=await readQuality(delivered);completedAt=(await stat(delivered.path)).mtime.toISOString();}}catch{status.state='unavailable';status.message='The video has expired or is no longer available.';}
   }
   let receipts=[];
   if(includeReceipts&&o.jobId&&typeof coordinator?.read==='function'){
-   try{const job=await coordinator.read(o.jobId);if(job?.id===o.jobId)receipts=providerReceipts(job);}
+   try{const record=await coordinator.read(o.jobId);if(record?.id===o.jobId){job=record;receipts=providerReceipts(job);}}
    catch(e){onError(e);}
   }
-  return {...status,...(includeReceipts?{providerRequests:receipts}:{}),title:String(o.plan.title||'Owner Production Test').slice(0,120),durationSeconds:o.plan.durationSeconds,
+  return {...status,...(includeReceipts?{providerRequests:receipts,quality,productionPlan:auditPlan(job,{completedAt})}:{}),title:String(o.plan.title||'Owner Production Test').slice(0,120),durationSeconds:o.plan.durationSeconds,
    authorizationType:'owner-test',paid:false,maxEstimatedRenderUSD:o.ownerAuthorization.renderBudgetMicros/1e6,
    actualProviderCostUSD:null,actualCostStatus:'not-verified',approvedAt:o.ownerAuthorization.approvedAt,
    resultUrl:status.state==='complete'?'/cinema.html?order='+encodeURIComponent(o.id):null};

@@ -9,13 +9,14 @@ export function validateBlocking(value,previous,index){
  const wardrobe=line(value.wardrobe),setting=line(value.setting);
  if(previous?.lookId===value.lookId&&previous.wardrobe!==wardrobe)throw Error('A wardrobe description changed without a planned change');
  if(previous?.locationId===value.locationId&&previous.setting!==setting)throw Error('A location description changed without a planned cut');
+ if(value.castPolicy!==undefined&&(value.castPolicy!=='solo'||value.extras.length))throw Error('Invalid solo casting policy');
  const ids=new Set();
  const extras=value.extras.map(e=>{
   if(!e||!token(e.id)||ids.has(e.id))throw Error('Invalid or duplicate extra');
   ids.add(e.id);
   return {id:e.id,activity:line(e.activity,100),trigger:line(e.trigger,80),reaction:line(e.reaction,100)};
  });
- return {lookId:value.lookId,locationId:value.locationId,changeLook:value.changeLook,carryAction:value.carryAction,wardrobe,setting,atmosphere:line(value.atmosphere),start:line(value.start),end:line(value.end),body:line(value.body),extras};
+ return {lookId:value.lookId,locationId:value.locationId,changeLook:value.changeLook,carryAction:value.carryAction,wardrobe,setting,atmosphere:line(value.atmosphere),start:line(value.start),end:line(value.end),body:line(value.body),extras,...(value.castPolicy?{castPolicy:value.castPolicy}:{})};
 }
 export function sceneryBrief(draft,analysis){
  const audio=analysis.guidance?.audio, music=analysis.music??{};
@@ -34,7 +35,7 @@ export function blockingPrompt(b,previous){
   `SETTING: ${b.setting}. ${b.atmosphere}.`,
   `WARDROBE: ${b.wardrobe}. Preserve the lead's face, hair, and body proportions. ${b.changeLook?'The new look is already on at the opening frame; no wardrobe morph.':'Do not change the established look.'}`,
   `BLOCKING: ${b.carryAction?`Carry forward the previous ending: ${previous.end}. `:'Begin from the planned camera cut. '}Start: ${b.start}. Movement: ${b.body}. Finish: ${b.end}.`,
-  b.extras.length?'FEATURED EXTRAS: '+b.extras.map(e=>`${e.id}: already ${e.activity}; notices when ${e.trigger}; responds ${e.reaction}`).join(' | ')+'. Unfeatured patrons continue their own activity.':'Unfeatured people continue unrelated activities; no synchronized reactions.',
+  b.castPolicy==='solo'?'CAST: Only the lead is visible. No other readable face, reflection, or background performer.':b.extras.length?'FEATURED EXTRAS: '+b.extras.map(e=>`${e.id}: already ${e.activity}; notices when ${e.trigger}; responds ${e.reaction}`).join(' | ')+'. Unfeatured patrons continue their own activity.':'Unfeatured people continue unrelated activities; no synchronized reactions.',
   'Keep feet planted between steps, transfer weight naturally, and allow small settling motions in fabric and posture. Show reciprocal contact and independent timing; no action resets.'
  ].join('\n');
 }

@@ -508,6 +508,13 @@ export async function analyzeMusic(
     bpmEstimate: tempo.bpm,
     bpmConfidence: tempo.confidence,
     detectedAccents: accents.length,
+    // Strong onset candidates are not a beat grid or evidence of a vocal.
+    accentSeconds: accents.map(round).filter(t=>t>0&&t<durationSeconds),
+    rhythmEvents: scenes.map((s,i)=>({
+      startSeconds:s.startSeconds,endSeconds:s.endSeconds,
+      energy:s.intensity,energyChange:s.energyChange,
+      energyBoundary:i>0&&scenes[i-1].intensity!==s.intensity
+    })),
     analysis: {
       sampleRate: SAMPLE_RATE,
       windowSeconds: WINDOW_SECONDS,

@@ -63,6 +63,19 @@
    const job=await get(root+'/orders/'+encodeURIComponent(id));if(token!==pollToken)return;
    $('ownerJobStatus').textContent=job.title+': '+job.message+(job.totalScenes>0?' '+job.completedScenes+' of '+job.totalScenes+' scenes ready.':'');
    $('ownerCost').textContent='Maximum estimated render cost: '+usd(job.maxEstimatedRenderUSD)+'. Actual provider cost: '+(job.actualProviderCostUSD==null?'not verified.':usd(job.actualProviderCostUSD)+'.');
+   const q=job.quality;
+   $('ownerQuality').hidden=job.state!=='complete';
+   $('ownerQuality').textContent=q?.technical==='verified'
+    ? 'File checks passed: '+q.width+' × '+q.height+' at '+q.fps+' fps. '+(q.visualSamples?'Sampled stills were reviewed. ':'')+'Singing sync, natural motion and creative editing quality were not verified.'
+    : 'No quality report is available for this production.';
+   $('ownerShotList').replaceChildren();
+   for(const shot of job.productionPlan?.shots??[]){
+    const row=document.createElement('li');
+    row.textContent=shot.startSeconds+'–'+shot.endSeconds+' s: '+(shot.purpose||'Coverage')+' · '+shot.endpoint+(shot.singing?' · singing planned ('+shot.vocals+')':' · no visible lead singing planned');
+    $('ownerShotList').append(row);
+   }
+   $('ownerPlan').hidden=!$('ownerShotList').childElementCount;
+   $('ownerPlanTime').textContent=Number.isFinite(job.productionPlan?.elapsedSeconds)?'Time from job creation to assembled file: '+job.productionPlan.elapsedSeconds+' s. This is not billed processing time.':'';
    $('ownerReceiptList').replaceChildren();
    for(const receipt of Array.isArray(job.providerRequests)?job.providerRequests:[]){
     const row=document.createElement('li'),code=document.createElement('code');

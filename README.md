@@ -1,5 +1,11 @@
 # CutLoopz Premiere
 
+**Fine-tuning preparation:** [OBIN-DIRECTOR-TRAINING.md](OBIN-DIRECTOR-TRAINING.md).
+
+**Cinematic build:** See [release and test status](OBIN-CINEMATIC-RELEASE.md),
+[singing sync and the owner comparison](OBIN-SINGING-SYNC.md), and
+[the real-audio directing preview](OBIN-CINEMATIC-AUDIO-DRY-PLAN.md).
+
 Existing Premiere design, one customer checkout and production path. This archive
 contains the application source, locked Node dependencies, CPU-only Docker
 configuration, and local validation tests. It does not contain secrets, customer
@@ -13,6 +19,7 @@ From this directory:
 ```sh
 npm ci --ignore-scripts
 npm run test:premiere
+npm run test:cinematic
 OUTPUT_DIR="$PWD/outputs" ENABLE_PAID_GENERATION=false npm start
 ```
 

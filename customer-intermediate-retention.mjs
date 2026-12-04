@@ -8,6 +8,11 @@ export async function cleanupCompletedIntermediates({orders,root,now=Date.now()}
  for(const o of orders.delivered()){
   if(o.reviewRequired||!/^[-a-f0-9]{36}$/.test(o.jobId))continue;
   if(o.deliveryPath!==path.join(root,'delivery',o.jobId,'final.mp4'))continue;
+  if(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(o.id)){
+   const stem=path.join(root,'customer-vocals',o.id);
+   try{if(await realpath(stem)===stem&&now-(await lstat(stem)).mtimeMs>=week){await rm(stem,{recursive:true,force:true});removed++;}}
+   catch(e){if(e.code!=='ENOENT')throw e;}
+  }
   for(const [parent,prefix] of [['delivery','work-'],['jobs','review-']]){
    const dir=path.join(root,parent,o.jobId);
    try{if(await realpath(dir)!==dir)continue;

@@ -231,65 +231,68 @@ def approve_study(study_id):
 
 def retrieve_knowledge(genre, query, limit=12, production=False):
     import re
+    from research_guard import screen_study
 
     def tokens(value):
-        value = value.lower().replace("r&b", "rnb")
+        value = re.sub(r"r\s*&\s*b|rhythm and blues", "rnb", value.lower())
+        value = re.sub(r"hip[- ]+hop", "hiphop", value)
         return set(re.findall(r"[a-z0-9]+", value))
 
     requested = tokens(query)
     genre_words = tokens(genre)
     matches = []
-
     with database() as conn:
         if production:
             reviews_exist = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='knowledge_reviews'").fetchone()
             if not reviews_exist:
                 return []
             rows = conn.execute("""
-                SELECT s.content FROM studies s JOIN knowledge_reviews r ON s.id=r.study_id
+                SELECT s.id,s.source,s.genre,s.content FROM studies s JOIN knowledge_reviews r ON s.id=r.study_id
                 WHERE s.approved=1 AND r.commercial_use=1 AND r.evidence_verified=1
+                ORDER BY s.created_at DESC LIMIT 5000
             """).fetchall()
         else:
-            rows = conn.execute("SELECT content FROM studies WHERE approved=1").fetchall()
+            rows = conn.execute("SELECT id,source,genre,content FROM studies WHERE approved=1 ORDER BY created_at DESC LIMIT 5000").fetchall()
 
-    for row in rows:
-        study = json.loads(row[0])
+    for identity, source, stored_genre, content in rows:
+        try:
+            study = json.loads(content)
+            techniques = screen_study(study)["accepted"] if production else study["techniques"]
+            for technique in techniques:
+                discipline=technique["discipline"]
+                recommendation=technique["recommendation"]
+                words = tokens(discipline+" "+recommendation+" "+" ".join(technique["tags"]))
+                relevance = len(requested & words)
+                fit = len(genre_words & tokens(stored_genre or ""))
+                if (relevance == 0 and fit == 0) or (production and (len(recommendation)>240 or technique["confidence"]<.75)):
+                    continue
+                matches.append({
+                    **technique, "source":source, "study_id":identity,
+                    "score":(relevance*3+fit*4)*technique["confidence"],
+                    "evidence_status":"owner_verified" if production else "approval_only",
+                    "rendererControl":False,
+                })
+        except (ValueError, TypeError, KeyError, AttributeError):
+            continue
 
-        for technique in study["techniques"]:
-            words = tokens(
-                technique["discipline"] + " "
-                + technique["recommendation"] + " "
-                + " ".join(technique["tags"])
-            )
-
-            relevance = len(requested & words)
-
-            genre_score = len(
-                genre_words & tokens(study["genre"])
-            )
-
-            if relevance == 0 and genre_score == 0:
-                continue
-
-            score = (
-                relevance * 3
-                + genre_score * 4
-            ) * technique["confidence"]
-
-            matches.append({
-                **technique,
-                "source": study["source"],
-                "study_id": study["study_id"],
-                "score": score,
-                "rendererControl": False,
-            })
-
-    matches.sort(
-        key=lambda item: item["score"],
-        reverse=True,
-    )
-
-    return matches[:max(1, min(limit, 50))]
+    matches.sort(key=lambda item:(-item["score"],item["study_id"],item["recommendation"]))
+    if not production:
+        return matches[:max(1,min(limit,50))]
+    # Prevent one article (or repeated paraphrases) from crowding out coverage,
+    # editing and performance techniques from independently reviewed sources.
+    result, seen, per_source, per_discipline = [],set(),{},{}
+    for item in matches:
+        identifier=" ".join(re.findall(r"[a-z0-9]+",item["recommendation"].lower()))
+        source, discipline=item["source"],item["discipline"]
+        if identifier in seen or per_source.get(source,0)>=2 or per_discipline.get(discipline,0)>=4:
+            continue
+        seen.add(identifier)
+        per_source[source]=per_source.get(source,0)+1
+        per_discipline[discipline]=per_discipline.get(discipline,0)+1
+        result.append(item)
+        if len(result)>=max(1,min(limit,50)):
+            break
+    return result
 
 
 def main():

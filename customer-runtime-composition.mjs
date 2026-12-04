@@ -9,6 +9,7 @@ import {createMediaIntake} from './customer-media-intake.mjs';
 import {createGlamourWardrobe} from './customer-glamour-wardrobe.mjs';
 import {createCustomerRenderServices} from './customer-render-services.mjs';
 import {minimaxAspectAllowed} from './cutloopz-minimax-adapter.mjs';
+import {createPerformanceVocals} from './customer-performance-vocals.mjs';
 import {createTrustedCustomerServices} from './customer-trusted-services.mjs';
 // Operator-owned manifests only. No client-supplied paths, prices, or approval flags.
 export async function composeCustomerRuntime({env=process.env,fal,fetchImpl=fetch}={}){
@@ -52,7 +53,8 @@ export async function composeCustomerRuntime({env=process.env,fal,fetchImpl=fetc
   const plan={...media,wardrobeLooks,productionVersion:1,...mode,enginePriceSnapshot:prices,title:String(body.title||'').slice(0,120),genre:String(body.genre||'').slice(0,100),vibe:String(body.vibe||'').slice(0,120),lyrics:String(body.lyrics||'').slice(0,12000)};
   return {plan,renderBudgetUSD};
  };
- const prepareDirect=createDirectProductionPlanner({root,env,fetchImpl,budget,onDirectorFallback:e=>console.warn('[OBIN] Using local creative direction:',e.message)});
+ const preparePerformanceStem=env.CUTLOOPZ_LTX_VOCAL_STEM_ENABLED==='true'?createPerformanceVocals({root}):null;
+ const prepareDirect=createDirectProductionPlanner({root,env,fetchImpl,budget,preparePerformanceStem,onDirectorFallback:e=>console.warn('[OBIN] Using local creative direction:',e.message)});
  const production=createCustomerRenderServices({root,fal,fetchImpl,credentials:env.FAL_KEY,sceneWindow:productionConcurrency(env).sceneWindow,prepareOrder,prepare:async order=>order.plan.productionVersion===1?prepareDirect(order):order.plan,enginePrices,pricingVerified:true,retryEnabled:env.CUTLOOPZ_OBIN_RETRY_ENABLED==='true'});
  return createTrustedCustomerServices({env,production,fetchImpl,allowMissingCheckout:true});
 }

@@ -17,6 +17,10 @@ ENV CUTLOOPZ_PYTHON=/opt/cutloopz-python/bin/python
 
 RUN /opt/cutloopz-python/bin/pip install --no-cache-dir "google-genai>=1,<2" "pydantic>=2,<3"
 COPY . .
+# Off by default: smaller CPU footprint and no changes to working live paths.
+ARG CUTLOOPZ_WITH_CPU_VOCALS=false
+RUN if [ "$CUTLOOPZ_WITH_CPU_VOCALS" = "true" ]; then sh scripts/install-cpu-vocals.sh; fi
+ENV PATH="/opt/cutloopz-python/bin:$PATH"
 
 EXPOSE 3000
 

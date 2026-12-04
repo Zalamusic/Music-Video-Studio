@@ -8,6 +8,20 @@ import path from 'node:path';
 import {Readable,Transform} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 const exec=promisify(execFile);
+// Decode onto a single sample grid before cutting: no keyframe/packet seek,
+// provider timing interpolation or silent short-window padding.
+export async function prepareLtxAudioWindow({songPath,destination,startSeconds,durationSeconds,run=exec}){
+ const rate=24000;
+ const startSample=Math.round(startSeconds*rate), samples=Math.round(durationSeconds*rate);
+ if(!path.isAbsolute(songPath)||!path.isAbsolute(destination)||!Number.isSafeInteger(startSample)||startSample<0||startSample>360*rate||!Number.isSafeInteger(samples)||samples<2*rate||samples>10*rate)
+  throw Error('Invalid exact LTX audio interval');
+ const filter='aresample='+rate+',atrim=start_sample='+startSample+':end_sample='+(startSample+samples)+',asetpts=PTS-STARTPTS';
+ await run('ffmpeg',['-nostdin','-v','error','-i',songPath,'-map','0:a:0','-vn','-af',filter,'-ac','1','-ar',String(rate),'-c:a','pcm_s16le',destination],{timeout:30000});
+ const {stdout}=await run('ffprobe',['-v','error','-select_streams','a:0','-show_entries','stream=sample_rate,duration_ts','-of','json',destination],{timeout:10000});
+ const a=JSON.parse(stdout).streams?.[0];
+ if(Number(a?.sample_rate)!==rate||Number(a?.duration_ts)!==samples)throw Error('LTX audio interval did not decode to the expected sample count');
+ return destination;
+}
 export const LTX_MODEL='fal-ai/ltx-2.3/audio-to-video';
 export const LTX_FIVE_SECOND_FLOOR_USD=0.51;
 export function createLtxAdapter({fal,fetchImpl=fetch,run=exec,submitOnce=createSingleFalSubmit({fetchImpl}),trustedMedia=(u)=>u.protocol==='https:'&&/(^|\.)fal\.media$/.test(u.hostname)&&!u.port&&!u.username&&!u.password}={}){
@@ -21,7 +35,7 @@ export function createLtxAdapter({fal,fetchImpl=fetch,run=exec,submitOnce=create
   const dir=await fs.mkdtemp(path.join(tmpdir(),'cl-ltx-'));
   try{
    const audio=path.join(dir,'clip.wav');
-   await run('ffmpeg',['-nostdin','-v','error','-ss',String(startSeconds),'-i',songPath,'-t',String(durationSeconds),'-vn','-ac','1','-ar','24000',audio],{timeout:30000});
+   await prepareLtxAudioWindow({songPath,destination:audio,startSeconds,durationSeconds,run});
    const image=await loadProviderImage(photoPath,{run});
    const audio_url=await fal.storage.upload(new Blob([await fs.readFile(audio)],{type:'audio/wav'}));
    const image_url=await fal.storage.upload(image);

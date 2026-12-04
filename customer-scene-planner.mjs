@@ -18,7 +18,7 @@ export function planCustomerScenes(intake,beats){
   const edit=validateEdit(b.edit);
   if(edit.beatCutFrames&&(!blocking||i===0||b.singing||beats[i-1].singing))throw Error('Beat cut cannot retime a singing scene');
   sceneEngines.push(engine);scenePrompts.push({startSeconds:i*5,prompt:b.action});
-  sceneIntelligence.push({cinematography,routing:b.routing??null,environment:blocking?.setting??b.continuity.environment,edit,...(blocking?{blocking,blockingText:blockingPrompt(blocking,previous)}:{})});
+  sceneIntelligence.push({cinematography,routing:b.routing??null,environment:blocking?.setting??b.continuity.environment,edit,...(typeof b.matchFrame==='boolean'?{matchFrame:b.matchFrame}:{}),...(b.directing?{directing:b.directing}:{}),...(blocking?{blocking,blockingText:blockingPrompt(blocking,previous)}:{})});
   previous=blocking;
  }
  return {...intake,sceneEngines,scenePrompts,sceneIntelligence};

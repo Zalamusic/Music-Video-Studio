@@ -13,6 +13,34 @@ export function mountCustomerDelivery(app,{orders,root,authenticate}){
  });
 }
 export async function cleanupExpiredVideos({orders,root,now=Date.now()}){
- if(!path.isAbsolute(root))throw Error('Absolute root required');let removed=0;for(const o of orders.delivered()){if(!/^[-a-f0-9]{36}$/.test(o.jobId))continue;const p=path.join(root,o.jobId,'final.mp4');if(o.deliveryPath!==p)continue;try{if(await fs.realpath(p)!==p)continue;const s=await fs.stat(p);if(s.isFile()&&now-s.mtimeMs>=7*86400000){await fs.unlink(p);removed++;}}catch(e){if(e.code!=='ENOENT')throw e;}}
+ if(!path.isAbsolute(root))throw Error('Absolute root required');
+ const expires=7*86400000,reports=[];
+ let removed=0;
+ for(const o of orders.delivered()){
+  if(!/^[-a-f0-9]{36}$/.test(o.jobId))continue;
+  const dir=path.join(root,o.jobId),p=path.join(dir,'final.mp4'),report=path.join(dir,'production-quality.json');
+  if(o.deliveryPath!==p)continue;
+  try{
+   if(await fs.realpath(p)!==p)continue;
+   const s=await fs.stat(p);
+   if(!s.isFile()||now-s.mtimeMs<expires)continue;
+   await fs.unlink(p);removed++;
+   reports.push({dir,p,report,expiredVideo:true});
+  }catch(e){
+   if(e.code!=='ENOENT')throw e;
+   reports.push({dir,p,report,expiredVideo:false});
+  }
+ }
+ // Video expiration is complete first. Sidecar problems cannot prevent
+ // another video's timely deletion. Don't recurse or follow symlinks.
+ for(const {dir,p,report,expiredVideo} of reports){
+  try{
+   if(await fs.realpath(dir)!==dir)continue;
+   const final=await fs.lstat(p).catch(err=>{if(err.code!=='ENOENT')throw err;return null;});
+   if(final)continue; // Never purge a report belonging to a current video.
+   const side=await fs.lstat(report);
+   if((side.isFile()||side.isSymbolicLink())&&(expiredVideo||now-side.mtimeMs>=expires))await fs.unlink(report);
+  }catch(err){if(err.code!=='ENOENT')throw err;}
+ }
  return removed;
 }
