@@ -11,7 +11,7 @@ export function createPushDelivery({orders,env=process.env,onError=()=>{},load=(
  return {configured,publicKey:configured?env.CUTLOOPZ_VAPID_PUBLIC_KEY:null,async tick(){if(!configured)return;
  transport??=(await load()).default;
  for(const r of orders.pendingPush(env.CUTLOOPZ_NOTIFICATION_OWNER_ID||'')){
- try{await transport.sendNotification(JSON.parse(r.subscription),JSON.stringify({kind:r.kind,orderId:r.orderId}),{TTL:86400,timeout:10000,vapidDetails:{subject:env.CUTLOOPZ_VAPID_SUBJECT,publicKey:env.CUTLOOPZ_VAPID_PUBLIC_KEY,privateKey:env.CUTLOOPZ_VAPID_PRIVATE_KEY}});orders.pushSent(r.endpoint,r.id);}
+ try{await transport.sendNotification(JSON.parse(r.subscription),JSON.stringify({kind:r.kind,orderId:r.orderId,eventId:r.id}),{TTL:86400,timeout:10000,vapidDetails:{subject:env.CUTLOOPZ_VAPID_SUBJECT,publicKey:env.CUTLOOPZ_VAPID_PUBLIC_KEY,privateKey:env.CUTLOOPZ_VAPID_PRIVATE_KEY}});orders.pushSent(r.endpoint,r.id);}
  catch(e){if([404,410].includes(e.statusCode))orders.removePush(r.userId,r.endpoint);else{orders.pushRetry(r.endpoint,r.id);onError(Error('Push delivery failed'));}}
  }
  }};

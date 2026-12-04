@@ -1,0 +1,12 @@
+node_modules/
+outputs/
+.env
+.env.*
+!.env.example
+*.log
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+__pycache__/
+.DS_Store

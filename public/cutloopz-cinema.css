@@ -11,3 +11,11 @@ body{background:radial-gradient(ellipse 70% 320px at 50% 230px,#431423 0%,#180d1
 .cinema-expired{margin:17px auto 0;max-width:610px;text-align:center;padding:22px;border:1px solid #775b44;border-radius:12px;background:#1b1217}
 .cinema-expired h2{font-size:19px;color:#f1d28f}.cinema-expired p{color:#d9cac5}
 @media(max-width:600px){.cinema-heading{padding:24px 0 18px}.cinema-heading h1{font-size:30px}.theater{box-shadow:0 10px 30px #000b}.cinema-heading .cinema-tagline{font-size:16px}}
+
+/* Completed private orders: export to a platform without creating a public link. */
+.cinema-social{margin-top:18px;border-top:1px solid #775b44;padding:17px 0 0}
+.cinema-social h2{font-size:18px;color:#f1d28f;margin:0}
+.cinema-social p{margin:6px 0;color:#d9cac5;font-size:14px}
+.cinema-social-platforms{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.cinema-social-platforms a{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 12px;border:1px solid #78603e;border-radius:8px;color:var(--gold);text-decoration:none}
+.cinema-social-platforms span{display:inline-grid;place-items:center;width:1.2rem;font-weight:800}

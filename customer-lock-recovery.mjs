@@ -9,8 +9,20 @@ export async function recoverCustomerLock(root,{offline=false,reconciled=false,a
  const lock=path.join(root,'customer-worker.lock');
  const stat=await lstat(lock);if(!stat.isFile()||stat.isSymbolicLink())throw Error('Invalid lock file');
  const contents=await readFile(lock,'utf8');let metadata;try{metadata=JSON.parse(contents);}catch{metadata={unreadable:true};}
- const db=new DatabaseSync(path.join(root,'orders.sqlite'),{readOnly:true});let pending;
- try{pending=db.prepare('SELECT id,claimed,jobId,reviewRequired FROM orders WHERE payment IS NOT NULL AND deliveryPath IS NULL').all();}finally{db.close();}
+ // A crash can occur in either payment environment. Inspect every DB that
+ // exists; never create a replacement DB or assume sandbox owns the lock.
+ const pending=[];
+ for(const [environment,name] of [['sandbox','orders.sqlite'],['live','orders-live.sqlite']]){
+  const database=path.join(root,name);let info;
+  try{info=await lstat(database);}catch(e){if(e.code==='ENOENT')continue;throw e;}
+  if(!info.isFile()||info.isSymbolicLink())throw Error('Invalid orders database');
+  const db=new DatabaseSync(database,{readOnly:true});
+  try{
+   if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='orders'").get()){
+    pending.push(...db.prepare('SELECT id,claimed,jobId,reviewRequired FROM orders WHERE payment IS NOT NULL AND deliveryPath IS NULL').all().map(o=>({...o,environment})));
+   }
+  }finally{db.close();}
+ }
  if(!apply)return {metadata,pending,changed:false};
  if(!offline||!reconciled)throw Error('Confirm all workers stopped and outstanding provider jobs reconciled');
  if(pending.some(o=>o.claimed&&!o.jobId&&!o.reviewRequired))throw Error('Unbound claimed order requires manual review before recovery');

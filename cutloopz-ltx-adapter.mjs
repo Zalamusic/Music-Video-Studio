@@ -1,4 +1,6 @@
 import {promises as fs} from 'node:fs';
+import {createSingleFalSubmit} from './customer-fal-submit.mjs';
+import {loadProviderImage} from './customer-provider-image.mjs';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {tmpdir} from 'node:os';
@@ -7,7 +9,8 @@ import {Readable,Transform} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 const exec=promisify(execFile);
 export const LTX_MODEL='fal-ai/ltx-2.3/audio-to-video';
-export function createLtxAdapter({fal,fetchImpl=fetch,run=exec}={}){
+export const LTX_FIVE_SECOND_FLOOR_USD=0.51;
+export function createLtxAdapter({fal,fetchImpl=fetch,run=exec,submitOnce=createSingleFalSubmit({fetchImpl})}={}){
  if(!fal?.queue||!fal?.storage)throw Error('fal client required');
  return {
  async health(){return {modelLoaded:!!process.env.FAL_KEY,modelId:LTX_MODEL}},
@@ -19,10 +22,10 @@ export function createLtxAdapter({fal,fetchImpl=fetch,run=exec}={}){
   try{
    const audio=path.join(dir,'clip.wav');
    await run('ffmpeg',['-nostdin','-v','error','-ss',String(startSeconds),'-i',songPath,'-t',String(durationSeconds),'-vn','-ac','1','-ar','24000',audio],{timeout:30000});
-   const image=await fs.readFile(photoPath);const mime=photoPath.endsWith('.png')?'image/png':photoPath.endsWith('.webp')?'image/webp':'image/jpeg';
+   const image=await loadProviderImage(photoPath,{run});
    const audio_url=await fal.storage.upload(new Blob([await fs.readFile(audio)],{type:'audio/wav'}));
-   const image_url=await fal.storage.upload(new Blob([image],{type:mime}));
-   const receipt=await fal.queue.submit(LTX_MODEL,{input:{audio_url,image_url,prompt:creativePrompt||'Natural musical performance with consistent identity.',aspect_ratio:format==='vertical'?'9:16':'16:9',enable_safety_checker:true}});
+   const image_url=await fal.storage.upload(image);
+   const receipt=await submitOnce(LTX_MODEL,{input:{audio_url,image_url,prompt:creativePrompt||'Natural musical performance with consistent identity.',aspect_ratio:format==='vertical'?'9:16':'16:9',enable_safety_checker:true}});
    if(!receipt.request_id)throw Error('Missing provider receipt');return {id:receipt.request_id,status:'queued'};
   }finally{await fs.rm(dir,{recursive:true,force:true});}
  },

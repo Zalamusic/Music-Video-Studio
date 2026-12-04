@@ -17,10 +17,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { File as NodeFile } from 'node:buffer';
 import { createIndependentVideo } from './independent-video-engine.js';
-import {
- createRunPodVideo,
- getRunPodEngineStatus
-} from './runpod-video-engine.js';
+
 import { createHybridVideo } from './hybrid-video-engine.js';
 import { prepareSceneImage } from './scene-preparation-engine.js';
 import { createDirectorPlan } from './director-mode-engine.js';
@@ -78,12 +75,6 @@ const VIDEO_ADMIN_KEY = (
 // Only explicitly enable it when we choose to use FAL.
 const ENABLE_PAID_GENERATION =
  process.env.ENABLE_PAID_GENERATION === 'true';
-const PAYPAL_ENV = process.env.PAYPAL_ENV || 'sandbox';
-const PAYPAL_CLIENT_ID = process.env.PAYPAL_CLIENT_ID;
-const PAYPAL_CLIENT_SECRET = process.env.PAYPAL_CLIENT_SECRET;
-const PAYPAL_BASE_URL = PAYPAL_ENV === 'live'
- ? 'https://api-m.paypal.com'
- : 'https://api-m.sandbox.paypal.com';
 const active = new Set();
 await Promise.all([
  fs.mkdir(OUT, { recursive: true }),
@@ -153,11 +144,13 @@ app.use('/api/cutloopz-reviews',createCutLoopzReviewsRouter({
 // Read-only order history and loyalty progress.
 app.use(
  '/api/customer-order-history',
- createCustomerOrderHistoryRouter({ storageDirectory: OUT })
+ createCustomerOrderHistoryRouter({ storageDirectory: OUT, currentOrders: () => registrationOrders,
+  liveRewardsEnabled: () => customerEnv.PAYPAL_ENV === 'live' && productionAvailable() })
 );
 app.get('/', (req, res) => {
  res.redirect('/customer.html');
 });
+app.get(['/customer-pilot.html','/customer-order.html','/order.html'],(req,res)=>res.redirect(302,'/my-studio.html'));
 app.use(express.static('public'));
 /*
  * Administrator-only audio-driven performance test, NOT customer lip-sync mode.
@@ -204,20 +197,10 @@ app.post('/api/cutloopz-production/local/jobs/:id/share', async(req,res)=>{
   }catch{return res.status(404).json({ok:false,error:'Finished video unavailable for sharing.'});}
 });
 
-app.get('/api/gpu/status', (req, res) => {
- if (!isVideoAdmin(req)) {
- return res.status(403).json({
- ok: false,
- error: 'Administrator password required.'
- });
- }
- res.set('Cache-Control', 'no-store');
- res.json({
- ok: true,
- ...getRunPodEngineStatus(),
- generationEnabled:
- process.env.ZALA_GPU_GENERATION_ENABLED === 'true'
- });
+app.get('/api/gpu/status', (req,res)=>{
+ if(!isVideoAdmin(req))return res.status(403).json({ok:false,error:'Administrator password required.'});
+ res.set('Cache-Control','no-store');
+ res.json({ok:true,provider:'fal',configured:Boolean(process.env.FAL_KEY),generationEnabled:false,managedApiOnly:true});
 });
  function isVideoAdmin(req) {
  return Boolean(
@@ -232,86 +215,10 @@ function validId(id) {
 function validPrice(value) {
  return Number.isFinite(value) && value > 0;
 }
-/*
- * CUTLOOPZ GPU VIDEO TEST
- * Administrator only.
- * Disabled until explicitly enabled.
- * Does not use FAL.
- */
-app.post('/api/gpu/test-video', async (req, res) => {
- if (!isVideoAdmin(req)) {
- return res.status(403).json({
- ok: false,
- error: 'Administrator password required.'
- });
- }
- if (
- process.env.ZALA_GPU_GENERATION_ENABLED !== 'true'
- ) {
- return res.status(503).json({
- ok: false,
- error: 'GPU video generation is disabled.' });
- }
- const { prompt, imageUrl, format } = req.body || {};
- if (
- typeof prompt !== 'string' ||
- !prompt.trim() ||
- prompt.length > 2000
- ) {
- return res.status(400).json({
- ok: false,
- error: 'A valid video prompt is required.'
- });
- }
- if (
- typeof imageUrl !== 'string' ||
- !imageUrl.startsWith('https://')
- ) {
- return res.status(400).json({
- ok: false,
- error: 'An HTTPS artist photo URL is required.'
- });
- }
- if (
- format !== undefined &&
- !['vertical', 'landscape'].includes(format)
- ) {
- return res.status(400).json({
- ok: false,
- error: 'Invalid video format.'
- });
- }
- const id = randomUUID();
- const outputPath = path.join(
- JOBS,
- 'gpu-test-' + id,
- 'video.mp4'
- );
- try {
- const result = await createRunPodVideo({
- prompt: prompt.trim(),
- imageUrl,
- seconds: 5,
- format: format || 'vertical',
- outputPath
- });
- return res.json({
- ok: true,
- id,
- engine: result.engine,
- durationSeconds: result.seconds,
- message: 'GPU test video generated.'
- });
- } catch (error) {
- console.error('GPU test failed:', error);
- await fs.rm(
- path.dirname(outputPath),
- { recursive: true, force: true }
- ).catch(() => {}); return res.status(500).json({
- ok: false,
- error: 'GPU test failed. Check server logs.'
- });
- }
+// Retired legacy endpoint: never dispatch to self-hosted GPU infrastructure.
+app.post('/api/gpu/test-video',(req,res)=>{
+ if(!isVideoAdmin(req))return res.status(403).json({ok:false,error:'Administrator password required.'});
+ return res.status(410).json({ok:false,error:'Legacy GPU generation retired. Use managed production.'});
 });
 function estimate(seconds, premium, creationType = 'photo') {
  const scenesRequired = premium
@@ -2099,178 +2006,10 @@ app.get('/download/:token', async (req, res) => {
  );
  }
 });
-async function getPayPalAccessToken() {
- if (
- !PAYPAL_CLIENT_ID ||
- !PAYPAL_CLIENT_SECRET
- ) {
- throw new Error(
- 'PayPal credentials are missing.'
- );
- }
- const credentials = Buffer.from(
- PAYPAL_CLIENT_ID +
- ':' +
- PAYPAL_CLIENT_SECRET
- ).toString('base64');
- const response = await fetch( PAYPAL_BASE_URL + '/v1/oauth2/token',
- {
- method: 'POST',
- headers: {
- Authorization:
- 'Basic ' + credentials,
- 'Content-Type':
- 'application/x-www-form-urlencoded'
- },
- body:
- 'grant_type=client_credentials'
- }
- );
- if (!response.ok) {
- throw new Error(
- 'PayPal authentication failed.'
- );
- }
- return (
- await response.json()
- ).access_token;
-}
-app.post('/api/paypal/create-order', async (req, res) => {
- try {
- if (PAYPAL_ENV !== 'sandbox') {
- return res.status(503).json({
- error:
- 'Live payments are not enabled yet.'
- });
- }
- const packageType =
- req.body?.packageType;
- if (
- !['standard', 'premium'].includes(
- packageType
- )
- ) {
- return res.status(400).json({
- error:
- 'Please select a valid video package.'
- });
- }
- const amount =
- packageType === 'premium'
- ? '99.00'
- : '59.00';
- const accessToken =
- await getPayPalAccessToken();
- const response = await fetch(
- PAYPAL_BASE_URL + '/v2/checkout/orders',
- {
- method: 'POST',
- headers: {
- Authorization:
- 'Bearer ' + accessToken,
- 'Content-Type':
- 'application/json'
- }, body: JSON.stringify({
- intent: 'CAPTURE',
- purchase_units: [{
- description:
- packageType === 'premium'
- ? 'Premium Singing Music Video'
- : 'Standard Cinematic Music Video',
- amount: {
- currency_code: 'USD',
- value: amount
- }
- }]
- })
- }
- );
- const data = await response.json();
- if (!response.ok || !data.id) {
- throw new Error(
- 'PayPal could not create the order.'
- );
- }
- res.json({
- ok: true,
- orderID: data.id,
- amount,
- currency: 'USD'
- });
- } catch (error) {
- console.error(
- 'PayPal order error:',
- error.message
- );
- res.status(500).json({
- error:
- 'Unable to create PayPal test order.'
- });
- }
-});
-app.post('/api/paypal/capture-order', async (req, res) => {
- try {
- if (PAYPAL_ENV !== 'sandbox') {
- return res.status(503).json({
- error:
- 'Live payments are not enabled yet.'
- });
- }
- const orderID =
- req.body?.orderID;
- if (
- typeof orderID !== 'string' ||
- !/^[A-Z0-9]{10,30}$/i.test(orderID)
- ) {
- return res.status(400).json({
- error: 'Invalid PayPal order ID.'
- });
- }
- const accessToken =
- await getPayPalAccessToken(); const response = await fetch(
- PAYPAL_BASE_URL +
- '/v2/checkout/orders/' +
- encodeURIComponent(orderID) +
- '/capture',
- {
- method: 'POST',
- headers: {
- Authorization:
- 'Bearer ' + accessToken,
- 'Content-Type':
- 'application/json',
- 'PayPal-Request-Id':
- 'capture-' + orderID
- },
- body: '{}'
- }
- );
- const data = await response.json();
- if (
- !response.ok ||
- data.status !== 'COMPLETED'
- ) {
- return res.status(400).json({
- error:
- 'Payment could not be confirmed.'
- });
- }
- res.json({
- ok: true,
- orderID: data.id,
- status: data.status
- });
- } catch (error) {
- console.error(
- 'PayPal capture error:',
- error.message
- );
- res.status(500).json({
- error:
- 'Unable to confirm PayPal test payment.'
- });
- }
-});
+// Retire unbound sandbox checkout. Customer orders use authenticated,
+ // server-priced checkout with verified capture instead.
+app.post(['/api/paypal/create-order','/api/paypal/capture-order'], (req,res) =>
+ res.status(410).json({error:'Use Create My Video in My Studio to check out.'}));
 app.get('/api/customer-orders', async (req, res) => {
  if (!isVideoAdmin(req)) {
  return res.status(403).json({
@@ -2699,44 +2438,60 @@ document.getElementById('labForm').addEventListener('submit',async function(even
 })();
 </script></body></html>`);
 });
-if (process.env.CUTLOOPZ_CUSTOMER_PILOT_ENABLED === 'true') {
- const {mountCustomerPilotOnServer} = await import('./customer-server-mount.mjs');
- const {composeCustomerRuntime} = await import('./customer-runtime-composition.mjs');
- let customerPilotMounted = false;
- try {
-  const mounted = await mountCustomerPilotOnServer({app,authRouter:customerAuthRouter,services:await composeCustomerRuntime({fal})});
-  registrationOrders = mounted.runtime?.orders;
-  customerPilotMounted = true;
- } catch (error) {
-  if (error.code !== 'EEXIST' || !String(error.path || '').endsWith('/customer-worker.lock')) throw error;
-  console.error('[CutLoopz] Customer worker recovery required. Production blocked; website remains available.');
- }
- if (customerPilotMounted) {
- const {mountCustomerAssetUpload}=await import('./customer-asset-upload.mjs');
- await mountCustomerAssetUpload({app,multer,authRouter:customerAuthRouter,root:process.env.CUTLOOPZ_CUSTOMER_PRIVATE_ROOT});
- const {mountCustomerDrafts}=await import("./customer-drafts.mjs");
- mountCustomerDrafts({app,authRouter:customerAuthRouter,root:process.env.CUTLOOPZ_CUSTOMER_PRIVATE_ROOT});
- const {mountDraftAnalysis}=await import("./customer-draft-analysis.mjs");
- mountDraftAnalysis({app,authRouter:customerAuthRouter,root:process.env.CUTLOOPZ_CUSTOMER_PRIVATE_ROOT});
- const {mountNarrativeReview}=await import("./customer-narrative-review.mjs");
- mountNarrativeReview({app,authRouter:customerAuthRouter,root:process.env.CUTLOOPZ_CUSTOMER_PRIVATE_ROOT});
- const {mountPlanApproval}=await import('./customer-plan-approval.mjs');
- mountPlanApproval({app,authRouter:customerAuthRouter,root:process.env.CUTLOOPZ_CUSTOMER_PRIVATE_ROOT});
- const {mountFrameProvider}=await import('./customer-frame-provider.mjs');
- mountFrameProvider({app,authRouter:customerAuthRouter,root:process.env.CUTLOOPZ_CUSTOMER_PRIVATE_ROOT,fal});
- const {mountStoryboardProposal}=await import("./customer-storyboard-proposal.mjs");
- mountStoryboardProposal({app,authRouter:customerAuthRouter,root:process.env.CUTLOOPZ_CUSTOMER_PRIVATE_ROOT});
- app.get('/api/customer/pilot/availability',async(req,res)=>{try{const u=await customerAuthRouter.authenticatedUser(req);if(!u?.id)return res.sendStatus(401);res.set('Cache-Control','no-store').json({available:true});}catch{res.sendStatus(503);}});
- } else {
-  app.get('/api/customer/pilot/availability', (req,res) => {
-   res.set('Cache-Control','no-store').status(503).json({
-    available:false,
-    recoveryRequired:true
-   });
-  });
- }
+let customerRuntime;
+let productionAvailable = () => false;
+const customerEnv = { ...process.env,
+ PAYPAL_ENV: process.env.PAYPAL_ENV || 'sandbox',
+ CUTLOOPZ_CUSTOMER_PRIVATE_ROOT: process.env.CUTLOOPZ_CUSTOMER_PRIVATE_ROOT || path.join(OUT,'customer-private')
+};
+if (customerEnv.PAYPAL_ENV === 'live') {
+ customerEnv.PAYPAL_CLIENT_ID ||= customerEnv.PAYPAL_LIVE_CLIENT_ID;
+ customerEnv.PAYPAL_CLIENT_SECRET ||= customerEnv.PAYPAL_LIVE_CLIENT_SECRET;
+ customerEnv.PAYPAL_MERCHANT_ID ||= customerEnv.PAYPAL_LIVE_MERCHANT_ID;
 }
-app.listen(PORT, () => {
+const customerRoot = customerEnv.CUTLOOPZ_CUSTOMER_PRIVATE_ROOT;
+const reportCustomerError = error => console.error('[CutLoopz] Customer runtime:', error?.code || error?.message || 'Unexpected error');
+try {
+ if (!path.isAbsolute(customerRoot)) throw Error('Customer private root must be absolute');
+ await fs.mkdir(customerRoot,{recursive:true,mode:0o700});
+ if (await fs.realpath(customerRoot) !== customerRoot) throw Error('Customer private root must be canonical');
+ if (ENABLE_PAID_GENERATION) {
+  try {
+   const {mountCustomerProductionOnServer} = await import('./customer-server-mount.mjs');
+   const {composeCustomerRuntime} = await import('./customer-runtime-composition.mjs');
+   const mounted = await mountCustomerProductionOnServer({app,env:customerEnv,authRouter:customerAuthRouter,
+    services:{...await composeCustomerRuntime({env:customerEnv,fal}),onError:reportCustomerError}});
+   customerRuntime = mounted.runtime;
+   productionAvailable = mounted.enabled;
+  } catch(error) {
+   reportCustomerError(error);
+   console.error('[CutLoopz] Production checkout unavailable. Check paid configuration and persistent worker lock.');
+  }
+ }
+ if (!customerRuntime) {
+  const {startCustomerAccountRuntime}=await import('./customer-account-runtime.mjs');
+  customerRuntime=await startCustomerAccountRuntime(app,{authRouter:customerAuthRouter,env:customerEnv,onError:reportCustomerError});
+  console.log('[CutLoopz] Account services available; paid production disabled.');
+ }
+ registrationOrders=customerRuntime.orders;
+ const {mountCustomerAssetUpload}=await import('./customer-asset-upload.mjs');
+ await mountCustomerAssetUpload({app,multer,authRouter:customerAuthRouter,root:customerRoot});
+ const {mountCustomerDrafts}=await import('./customer-drafts.mjs');
+ mountCustomerDrafts({app,authRouter:customerAuthRouter,root:customerRoot});
+ const {mountDraftAnalysis}=await import('./customer-draft-analysis.mjs');
+ mountDraftAnalysis({app,authRouter:customerAuthRouter,root:customerRoot});
+} catch(error) { reportCustomerError(error); }
+
+app.get(['/api/customer/production/availability','/api/customer/pilot/availability'],async(req,res)=>{
+ res.set('Cache-Control','private, no-store');
+ try {
+  if (!(await customerAuthRouter.authenticatedUser(req))?.id) return res.sendStatus(401);
+  if (!productionAvailable()) return res.status(503).json({available:false,message:'Video checkout is unavailable. Your draft is safe; please try again later.'});
+  return res.json({available:true,environment:customerEnv.PAYPAL_ENV,clientId:customerEnv.PAYPAL_CLIENT_ID});
+ } catch(error) { reportCustomerError(error); return res.sendStatus(503); }
+});
+app.get('/healthz', (req,res) => res.json({status:'ok'}));
+const httpServer = app.listen(PORT, () => {
  console.log(
  `CutLoopz Media running on port ${PORT}`
  );
@@ -2763,9 +2518,15 @@ registerCutLoopzUnifiedProduction({
 
 import { registerCutLoopzGlamourRoutes } from './cutloopz-glamour-routes.js';
 
-registerCutLoopzGlamourRoutes({
+const glamourRuntime = registerCutLoopzGlamourRoutes({
+  env: customerEnv,
   app,
   isVideoAdmin,
   outputDirectory: OUT,
-  authenticatedUser: req => customerAuthRouter.authenticatedUser(req)
+  authenticatedUser: req => customerAuthRouter.authenticatedUser(req),
+  recordMembershipReminder: note => registrationOrders?.recordMembershipReminder?.(note) ?? false
 });
+glamourRuntime?.start();
+
+let shuttingDown=false;
+for(const signal of ['SIGTERM','SIGINT'])process.once(signal,async()=>{if(shuttingDown)return;shuttingDown=true;try{customerRuntime?.stopScheduling();glamourRuntime?.stop();await new Promise(resolve=>httpServer.close(resolve));await glamourRuntime?.drain();await customerRuntime?.shutdown();process.exit(0);}catch(e){console.error('[CutLoopz] Shutdown:',e.message);process.exit(1);}});

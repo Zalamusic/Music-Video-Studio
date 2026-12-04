@@ -6,7 +6,7 @@
   1:{title:'Song Analyzer',description:'Analyze a song file to discover rhythmic ideas. If you only brought a streaming link, you can skip beat analysis and continue using your lyrics.',action:'If you have an MP3/WAV, use Analyze; otherwise select Next to continue.'},
   2:{title:'Listening Director',description:'Describe your artist’s appearance separately from your creative direction. The Director can then turn your lyrics and instructions into editable scenes.',action:'Describe the mood, outfit and settings, then select Get Director Input · Create Storyboard.'},
   3:{title:'Your Storyboard',description:'Edit each scene’s direction. Scene navigation moves through the storyboard in pairs.',action:'Review scenes, then select Next to save or download your work on Page 5.'},
-  4:{title:'Review & Make Video',description:'Check your scene plan before producing. Private owner generation needs authorized account access, an audio file, an artist photo and a connected GPU.',action:'Use Check GPU Connection first. Don’t generate until the engine is ready and you have rights to use the files.'}
+  4:{title:'Review & Make Video',description:'Check your scene plan before producing. Private owner generation needs authorized account access, an audio file, an artist photo and configured managed video services.',action:'Confirm managed video services are configured first. Don’t generate until the engine is ready and you have rights to use the files.'}
  };
  let open=false;
  const style=document.createElement('style');style.textContent=`

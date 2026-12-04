@@ -1,3 +1,4 @@
+import {isSameCustomerOrigin} from './customer-request-origin.mjs';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {mkdir,realpath,rename,writeFile,rm,stat} from 'node:fs/promises';
@@ -22,5 +23,5 @@ export async function registerCustomerAsset({root,userId,kind,file}){
 export async function mountCustomerAssetUpload({app,multer,authRouter,root}){
  const incoming=path.join(root,'incoming');await mkdir(incoming,{recursive:true,mode:0o700});if(await realpath(incoming)!==incoming)throw Error('Invalid staging directory');
  const upload=multer({dest:incoming,limits:{fileSize:100*1024*1024,files:1,fields:0,parts:2}}).single('file');
- app.post('/api/customer/pilot/assets/:kind',async(req,res,next)=>{try{const u=await authRouter.authenticatedUser(req);if(!u?.id)return res.sendStatus(401);req.assetUser=u;next();}catch{return res.sendStatus(401);}},(req,res)=>{upload(req,res,async err=>{try{if(err||!req.file)throw Error('Upload failed');res.json(await registerCustomerAsset({root,userId:req.assetUser.id,kind:req.params.kind,file:req.file.path}));}catch{res.status(400).json({error:'Asset rejected'});}finally{if(req.file)await rm(req.file.path,{force:true}).catch(()=>{});}});});
+ app.post(['/api/customer/production/assets/:kind','/api/customer/pilot/assets/:kind'],async(req,res,next)=>{try{if(!isSameCustomerOrigin(req))return res.sendStatus(403);const u=await authRouter.authenticatedUser(req);if(!u?.id)return res.sendStatus(401);req.assetUser=u;next();}catch{return res.sendStatus(401);}},(req,res)=>{upload(req,res,async err=>{try{if(err||!req.file)throw Error('Upload failed');res.json(await registerCustomerAsset({root,userId:req.assetUser.id,kind:req.params.kind,file:req.file.path}));}catch{res.status(400).json({error:'Asset rejected'});}finally{if(req.file)await rm(req.file.path,{force:true}).catch(()=>{});}});});
 }

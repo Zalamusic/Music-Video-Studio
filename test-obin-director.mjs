@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {directStoryboard,validateDirection} from './intelligence/obin-director.mjs';
+import {planCustomerScenes} from './customer-scene-planner.mjs';
+const continuity=Object.fromEntries(['identity','wardrobe','environment','props','actionProgress','screenDirection','lighting'].map(k=>[k,'consistent']));
+const baseline=Array.from({length:3},(_,i)=>({startSeconds:i*5,vocalActivity:false}));
+const beats=baseline.map(b=>({...b,singing:false,action:'Continue walking',engine:'ltx',continuity,cinematography:{size:'MS',angle:'low',movement:'tracking',lens:35}}));
+const proposal={beats:baseline,approved:false};
+const result=await directStoryboard(proposal,{}, {},{env:{OPENAI_API_KEY:'test',CUTLOOPZ_OBIN_MODEL:'test'},fetchImpl:async()=>({ok:true,json:async()=>({choices:[{message:{content:JSON.stringify({beats})}}]})})});
+assert.equal(result.method,'obin-executive-director');assert.equal(result.approved,false);assert.deepEqual(planCustomerScenes({durationSeconds:15},result.beats).sceneEngines,['ltx','ltx','ltx']);
+assert.throws(()=>validateDirection([{...beats[0],engine:'unknown'},...beats.slice(1)],baseline));assert.throws(()=>validateDirection([{...beats[0],singing:true},...beats.slice(1)],baseline));assert.equal(await directStoryboard(proposal,{},{},{env:{}}),proposal);console.log('OBIN mocked direction and validation passed');

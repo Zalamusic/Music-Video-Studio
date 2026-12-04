@@ -134,15 +134,17 @@ outline-offset:3px}
 }
  </style>
  <script src="/cutloopz-floating-home.js" defer></script>
+
+<link rel="stylesheet" href="/cutloopz-premiere-design.css">
 </head>
- <body>
+ <body data-cutloopz-design="legacy">
  <main>
  <header>
  <a class="brand" href="/customer.html">
  CUTLOOPZ MEDIA
  </a>
  <nav>
- <a href="/account.html">
+ <a href="/account.html?return=glamour">
  My Account
  </a>
  <a href="/glamour.html">
@@ -226,9 +228,9 @@ outline-offset:3px}
  </h2>
  <p>
  <strong>
- 1 lead photo
+ Artist reference photos
  </strong>
- per production, with prompt-assisted wardrobe styling.
+ for the lead and additional angles, with prompt-assisted wardrobe styling.
  </p>
  </section>
  <section class="panel">
@@ -239,21 +241,30 @@ outline-offset:3px}
  <strong>
  Up to 5 approved photos
  </strong>
- when your paid membership is active. Scene-by-scene look assignment will become available in the Director.
+ when your prepaid membership is active. Choose the look for each section of your video in Studio.
  </p>
  </section>
  </div>
+ <section class="panel" aria-labelledby="wardrobeTitle">
+ <h2 id="wardrobeTitle">Saved wardrobe looks</h2>
+ <p>Give each photo a short look name so you can recognize it in Studio. Removing a look from this list won’t change a project that already uses it.</p>
+ <div id="wardrobeLooks"></div>
+ <form id="wardrobeUpload" hidden>
+ <div class="row"><label for="wardrobeName">Look name</label><input id="wardrobeName" maxlength="80" required></div>
+ <div class="row"><label for="wardrobePhoto">Photo</label><input type="file" id="wardrobePhoto" accept="image/jpeg,image/png,image/webp" required></div>
+ <div class="actions"><button class="link primary" type="submit">Save look</button><a class="link" href="/my-studio.html?source=upload">Open Studio</a></div>
+ </form>
+ <p class="status" id="wardrobeStatus" role="status" aria-live="polite">Checking wardrobe…</p>
+ </section>
  <section class="panel">
  <h2>
  Renewal reminders
  </h2>
  <p class="notice">
- Planned email reminders: 20, 10, and 3 days before expiration, plus an expiration-day notice.
- <strong> Automated emails are not active yet.
- </strong>
+ Renewal reminders appear 20, 10, and 3 days before expiration, and on the expiration date. <span id="emailReminderStatus"></span>
  </p>
  <p class="tiny">
- There are no automatic renewal charges. Renewal uses the same prepaid checkout when available.
+ There are no automatic renewal charges. Renewal uses the same prepaid checkout.
  </p>
  </section>
  </div>
@@ -275,7 +286,7 @@ outline-offset:3px}
  </a>
  </div>
  <p class="tiny">
- Video creation is purchased separately at $79.99 per video. Membership activation requires verified payment.
+ Video creation is purchased separately: $24.99 for 15–60 seconds or $79.99 for longer videos. Membership activation requires verified payment.
  </p>
  </section>
  <p aria-live="polite" class="tiny" id="accountStatus" role="status">
@@ -286,9 +297,13 @@ outline-offset:3px}
  'use strict';
 const byId=id=>document.getElementById(id);
 const usd=cents=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
-const pendingKey='cutloopz-glamour-pending';
-let signedIn=false, checkoutEnabled=false, busy=false;
+const params=new URLSearchParams(location.search);
+const savedReturn='cutloopz-glamour-provider-return';
+let pendingKey='', signedIn=false, checkoutEnabled=false, busy=false, wardrobe=[], wardrobeBusy=false;
+const orderId=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,36}$/.test(value);
+const providerId=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(value);
 const terms={month1:'1 month',month3:'3 months',month6:'6 months',year1:'1 year'};
+if(Object.hasOwn(terms,params.get('term')))byId('loginPrompt').querySelector('a').href='/account.html?return=glamour&term='+encodeURIComponent(params.get('term'));
 async function loadAccount(){
  try{
  const response=await fetch('/api/customer-auth/me',{credentials:'same-origin',cache:'no-store'});
@@ -296,7 +311,7 @@ async function loadAccount(){
  const data=await response.json();
  if(!response.ok||data.ok!==true||!data.user){byId('loginPrompt').classList.remove('hidden');byId('accountStatus').textContent='Sign in to access your account.';return;}
  byId('accountPanel').classList.remove('hidden');
- const user=data.user; signedIn=true;
+ const user=data.user; signedIn=true;pendingKey='cutloopz-glamour-pending:'+user.id;
  byId('accountName').textContent=(user.name||'CutLoopz member')+(user.email?' · '+user.email:'');
  const memberResponse=await fetch('/api/glamour/me',{credentials:'same-origin',cache:'no-store'});
  if(!memberResponse.ok){byId('accountStatus').textContent='Membership status temporarily unavailable.';return;}
@@ -304,27 +319,116 @@ async function loadAccount(){
  if(member.ok!==true)throw Error('Invalid membership response');
  byId('memberStatus').textContent=member.active?'Active':(member.expiresAt?'Expired':'Basic Studio');
  byId('memberExpiry').textContent=member.expiresAt?new Date(member.expiresAt).toLocaleDateString():'Not applicable';
- byId('accountStatus').textContent='Signed in · '+member.photoLimit+' reference photo(s) under your membership.';
+ byId('accountStatus').textContent=member.active?'Signed in · Up to '+member.photoLimit+' photos in an assigned wardrobe plan.':'Signed in · Basic Studio identity references remain available.';
+ byId('emailReminderStatus').textContent=member.emailReminders?'Email delivery is configured.':'Email delivery is not configured.';
+ await loadWardrobe();
  }catch{
  byId('loginPrompt').classList.remove('hidden');
  byId('accountStatus').textContent='Could not verify your sign-in. Please try again.'; }
+}
+async function post(action,body){
+ const response=await fetch('/api/glamour/checkout/'+action,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ if(!response.ok){
+  const message=response.status===404?'This payment does not belong to this account.':
+   response.status===409?'PayPal has not approved this payment, or this attempt expired.':
+   'Checkout unavailable. Retry the same pending order.';
+  const error=Error(message);error.status=response.status;throw error;
+ }
+ return response.json();
+}
+function forgetPending(id){
+ try{if(JSON.parse(localStorage.getItem(pendingKey)||'null')?.id===id)localStorage.removeItem(pendingKey);}catch{}
+}
+async function captureMembership(id,paypalId){
+ await post('capture',{id,...(paypalId?{paypalId}:{})});forgetPending(id);
+ sessionStorage.removeItem(savedReturn);
+ history.replaceState(null,'','/glamour-dashboard.html');
+ await loadAccount();await loadPlans();byId('pricesStatus').textContent='Payment verified. Your Glamour membership is updated.';
 }
 async function checkout(termId){
  if(busy||!signedIn||!checkoutEnabled)return;
  busy=true;
  try{
  let pending=JSON.parse(localStorage.getItem(pendingKey)||'null');
- if(pending && termId && pending.termId!==termId)throw Error('Finish your existing checkout first.');
- if(!pending){if(!termId)return;pending={id:crypto.randomUUID(),termId};localStorage.setItem(pendingKey,JSON.stringify(pending));}
- const post=async(action,body)=>{const response=await fetch('/api/glamour/checkout/'+action,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!response.ok)throw Error('Checkout unavailable. Retry the same pending order.');return response.json();};
+ if(pending && termId && pending.termId!==termId)throw Error('Finish or clear your pending checkout first.');
+ if(!pending){if(!Object.hasOwn(terms,termId))return;pending={id:crypto.randomUUID(),termId};localStorage.setItem(pendingKey,JSON.stringify(pending));}
+ byId('pricesStatus').textContent='Checking your PayPal order…';
  const order=await post('create',pending);
- if(order.status==='APPROVED'||order.status==='COMPLETED'){
- await post('capture',{id:pending.id});localStorage.removeItem(pendingKey);await loadAccount();await loadPlans();byId('pricesStatus').textContent='Payment verified. Membership updated.';return;
- }
- const url=new URL(order.approval);if(url.protocol!=='https:'||!['www.paypal.com','paypal.com'].includes(url.hostname))throw Error('Payment approval unavailable.');
+ if(order.status==='APPROVED'||order.status==='COMPLETED'){await captureMembership(pending.id,order.paypalId);return;}
+ if(order.status==='VOIDED'){forgetPending(pending.id);await loadPlans();throw Error('That PayPal order has expired. You can choose a plan again.');}
+ if(!order.approval)throw Error('PayPal approval is temporarily unavailable. Resume the same pending order.');
+ const url=new URL(order.approval);
+ if(url.protocol!=='https:'||url.username||url.password||url.port||!['www.paypal.com','paypal.com'].includes(url.hostname))throw Error('Payment approval unavailable.');
  location.assign(url.href);
  }catch(e){byId('pricesStatus').textContent=e.message||'Checkout unavailable. Retry the same order.';}finally{busy=false;}
 }
+async function recoverPayPalReturn(){
+ const id=params.get('membershipOrder'), paypalId=params.get('token'), cancelled=params.get('membershipCancelled');
+ if(orderId(cancelled)){
+  if(signedIn)forgetPending(cancelled);
+  history.replaceState(null,'','/glamour-dashboard.html');await loadPlans();
+  byId('pricesStatus').textContent='Checkout cancelled. No PayPal capture was requested.';return;
+ }
+ if(orderId(id)&&providerId(paypalId))sessionStorage.setItem(savedReturn,JSON.stringify({id,paypalId}));
+ let item;
+ try{item=JSON.parse(sessionStorage.getItem(savedReturn)||'null');}catch{}
+ if(!orderId(item?.id)||!providerId(item?.paypalId)||!checkoutEnabled)return;
+ if(!signedIn){byId('pricesStatus').textContent='Sign in to finish this PayPal checkout.';return;}
+ busy=true;
+ try{await captureMembership(item.id,item.paypalId);}
+ catch(e){byId('pricesStatus').textContent=e.message;}
+ finally{busy=false;}
+}
+async function loadWardrobe(){
+ const form=byId('wardrobeUpload'), status=byId('wardrobeStatus');
+ try{
+  const response=await fetch('/api/glamour/wardrobe',{credentials:'same-origin',cache:'no-store'});
+  if(!response.ok)throw Error();
+  const data=await response.json();wardrobe=data.looks||[];
+  form.hidden=!data.enabled||!data.active||wardrobe.length>=data.photoLimit;
+  status.textContent=!data.enabled?'Private photo storage is unavailable.':!data.active?
+   'An active Glamour membership is required to add looks. Saved looks are kept for renewal.':
+   wardrobe.length+' of '+data.photoLimit+' looks saved.';
+  const parent=byId('wardrobeLooks');parent.replaceChildren();
+  wardrobe.forEach((look,index)=>{
+   const row=document.createElement('div');row.className='row';
+   const label=document.createElement('input');label.value=look.label;label.maxLength=80;label.disabled=!data.active;
+   label.setAttribute('aria-label','Look '+(index+1)+' name');
+   const actions=document.createElement('div');actions.className='actions';
+   if(data.active){
+    const rename=document.createElement('button');rename.type='button';rename.className='link';rename.textContent='Rename';
+    rename.onclick=()=>changeWardrobe(wardrobe.map((x,i)=>i===index?{...x,label:label.value}:x));actions.append(rename);
+   }
+   const remove=document.createElement('button');remove.type='button';remove.className='link';remove.textContent='Remove';
+   remove.onclick=()=>changeWardrobe(wardrobe.filter((x,i)=>i!==index));actions.append(remove);
+   row.append(label,actions);parent.append(row);
+  });
+ }catch{status.textContent='Wardrobe is temporarily unavailable.';form.hidden=true;}
+}
+async function saveLooks(next){
+ const response=await fetch('/api/glamour/wardrobe',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({looks:next})});
+ if(!response.ok)throw Error('Could not save your looks. Check your membership and photo.');
+}
+async function changeWardrobe(next){
+ if(wardrobeBusy)return;wardrobeBusy=true;
+ try{await saveLooks(next);await loadWardrobe();}
+ catch(e){byId('wardrobeStatus').textContent=e.message;}
+ finally{wardrobeBusy=false;}
+}
+byId('wardrobeUpload').addEventListener('submit',async e=>{
+ e.preventDefault();if(wardrobeBusy)return;
+ const photo=byId('wardrobePhoto').files?.[0],label=byId('wardrobeName').value.trim();
+ if(!photo||!label||photo.size>12*1024*1024){byId('wardrobeStatus').textContent='Choose a named JPG, PNG or WebP under 12 MB.';return;}
+ wardrobeBusy=true;byId('wardrobeStatus').textContent='Uploading private photo…';
+ try{
+  const formData=new FormData();formData.append('file',photo);
+  const response=await fetch('/api/customer/pilot/assets/image',{method:'POST',credentials:'same-origin',body:formData});
+  if(!response.ok)throw Error('Could not upload this photo.');
+  const asset=await response.json();
+  await saveLooks([...wardrobe,{assetId:asset.id,label}]);e.target.reset();await loadWardrobe();
+ }catch(error){byId('wardrobeStatus').textContent=error.message;}
+ finally{wardrobeBusy=false;}
+});
 async function loadPlans(){
  try{
  const response=await fetch('/api/glamour/plans',{cache:'no-store'});
@@ -337,18 +441,33 @@ async function loadPlans(){
  if(!Object.hasOwn(terms,p.termId)||!Number.isInteger(p.amountCents))continue;
  const item=document.createElement('div');item.className='panel';item.style.margin='0';
  const term=document.createElement('h2');term.textContent=terms[p.termId];
+ if(params.get('term')===p.termId)item.setAttribute('aria-label','Selected term: '+terms[p.termId]);
  const price=document.createElement('div');price.className='value';price.style.fontSize='29px';price.textContent=usd(p.amountCents);
  const info=document.createElement('p');info.textContent='One upfront payment · No automatic renewal';
  const buy=document.createElement('button');buy.className='link primary';buy.textContent='Continue to PayPal';buy.disabled=!checkoutEnabled||!signedIn;buy.addEventListener('click',()=>checkout(p.termId));
  item.append(term,price,info,buy);plans.append(item);
  }
  byId('pricesStatus').textContent=checkoutEnabled&&signedIn?'Choose a prepaid plan':'Current membership prices · Checkout unavailable';
- if(checkoutEnabled&&signedIn&&localStorage.getItem(pendingKey)){const resume=document.createElement('button');resume.className='link';resume.textContent='Resume pending checkout';resume.addEventListener('click',()=>checkout());plans.prepend(resume);}
+ if(checkoutEnabled&&signedIn&&localStorage.getItem(pendingKey)){
+  const actions=document.createElement('div');actions.className='actions';
+  const resume=document.createElement('button');resume.className='link';resume.textContent='Resume pending checkout';resume.addEventListener('click',()=>checkout());
+  const clear=document.createElement('button');clear.className='link';clear.textContent='Clear unapproved attempt';
+  clear.onclick=async()=>{
+   if(busy)return;busy=true;
+   try{
+    const pending=JSON.parse(localStorage.getItem(pendingKey)||'null');if(!pending)return;
+    const order=await post('create',pending).catch(error=>{if(error.status===409)return {status:'VOIDED'};throw error;});
+    if(['APPROVED','COMPLETED'].includes(order.status))throw Error('This order was already approved. Resume it to finish verification.');
+    forgetPending(pending.id);await loadPlans();
+   }catch(e){byId('pricesStatus').textContent=e.message;}finally{busy=false;}
+  };
+  actions.append(resume,clear);plans.prepend(actions);
+ }
  }catch{
  byId('pricesStatus').textContent='Membership prices are temporarily unavailable. Visit the Glamour plans page later.';
  }
 }
-loadAccount().then(loadPlans);
+loadAccount().then(loadPlans).then(recoverPayPalReturn).catch(()=>{byId('pricesStatus').textContent='Could not recover checkout. Try signing in and opening Glamour again.';});
 // Appearance is saved only in this browser; no account or membership data is stored.
 (function configureAppearance(){
  const themeKey='cutloopz-glamour-appearance';

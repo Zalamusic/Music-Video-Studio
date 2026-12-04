@@ -9,15 +9,43 @@ export async function validateScenePreparation(plan,{root}={}){
  const n=plan.durationSeconds/5;
  if(!Number.isInteger(n)||n<3||n>72||!Array.isArray(plan.sceneEngines)||plan.sceneEngines.length!==n||!Array.isArray(plan.scenePrompts)||plan.scenePrompts.length!==n)throw Error('Complete five-second scene plan required');
  const seen=new Set();
+ const owned=plan.framePolicy==='authenticated-owned-reference-v1';
+ const refs=new Set();
+ if(owned){
+  for(const p of plan.photoPaths){
+   if(!path.isAbsolute(p)||await realpath(p)!==p||!p.startsWith(base+path.sep))throw Error('Invalid owned visual reference');
+   refs.add(p);
+  }
+  const continuation=new Set(plan.frameContinuationScenes||[]);
+  for(let i=0;i<n;i++){
+   const e=plan.sceneEngines[i],sc=plan.scenePrompts[i],frame=plan.sceneFrames[i],look=plan.lookFramePaths[i],b=plan.sceneIntelligence[i]?.blocking;
+   if(!['ltx','minimax'].includes(e)||sc?.startSeconds!==i*5||!sc.prompt?.trim()||!b)throw Error('Invalid autonomous scene');
+   if(look!=null&&!refs.has(look)||frame!=null&&!refs.has(frame))throw Error('Unexpected autonomous frame reference');
+   if(continuation.has(i+1)){
+    const previous=plan.sceneIntelligence[i-1]?.blocking;
+    if(!previous||!b.carryAction||previous.lookId!==b.lookId||previous.locationId!==b.locationId||frame)throw Error('Invalid autonomous continuation');
+   }else if(e==='ltx'&&!frame)throw Error('Starting reference required for performance');
+   else if(e==='minimax'&&frame)throw Error('Unexpected narrative starting frame');
+  }
+  for(const p of refs)await validateReferenceImage(p);
+  return plan;
+ }
  const digest=async p=>createHash('sha256').update(await readFile(p)).digest('hex');
  for(const p of plan.photoPaths?.length?plan.photoPaths:[plan.photoPath]){await validateReferenceImage(p);seen.add(await digest(p));}
- const frames=[];
+ const frames=[],lookFramePaths=[],looks=new Map();
  for(let i=0;i<n;i++){
   const e=plan.sceneEngines[i];if(!['ltx','minimax'].includes(e)||plan.scenePrompts[i]?.startSeconds!==i*5||typeof plan.scenePrompts[i]?.prompt!=='string'||!plan.scenePrompts[i].prompt.trim())throw Error('Invalid scene specification');
-  if(e==='minimax'){frames.push(null);continue;}
-  const p=plan.sceneFrames?.[i];if(!path.isAbsolute(p||''))throw Error('Missing scene frame');
+  const b=plan.sceneIntelligence?.[i]?.blocking,p=plan.sceneFrames?.[i],lookBoundary=b&&(i===0||b.changeLook);
+  if(e==='minimax'&&!p){
+   if(b?.changeLook)throw Error('A new wardrobe requires a reviewed reference image');
+   frames.push(null);lookFramePaths.push(b?looks.get(b.lookId)??null:null);continue;
+  }
+  if(e==='minimax'&&!lookBoundary)throw Error('Unexpected wardrobe reference');
+  if(!path.isAbsolute(p||''))throw Error('Missing scene frame');
   const f=await realpath(p);if(!f.startsWith(base+path.sep))throw Error('Frame outside private storage');
-  await validateReferenceImage(f);const hash=await digest(f);if(seen.has(hash))throw Error('Reused reference or scene frame');seen.add(hash);frames.push(f);
+  await validateReferenceImage(f);const hash=await digest(f);if(seen.has(hash))throw Error('Reused reference or scene frame');seen.add(hash);
+  if(lookBoundary)looks.set(b.lookId,f);
+  frames.push(f);lookFramePaths.push(b?looks.get(b.lookId)??null:null);
  }
- return {...plan,sceneFrames:frames};
+ return {...plan,sceneFrames:frames,lookFramePaths};
 }

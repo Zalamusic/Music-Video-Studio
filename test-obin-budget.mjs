@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {productionBudget,estimateDirection} from './intelligence/obin-budget.mjs';
+const env={CUTLOOPZ_PRICING_VERIFIED:'true',CUTLOOPZ_MINIMAX_5S_USD:'0.5',CUTLOOPZ_LTX_5S_USD:'1'};
+const b=productionBudget(env);
+assert.equal(estimateDirection(['minimax','ltx'],b).estimatedUSD,1.5);
+assert.equal(estimateDirection(Array(40).fill('ltx'),b).estimatedUSD,40);
+assert.throws(()=>estimateDirection(Array(41).fill('ltx'),b),/budget exceeded/);
+assert.throws(()=>estimateDirection(['kling'],b),/Unknown engine/);
+assert.throws(()=>productionBudget({...env,CUTLOOPZ_LTX_5S_USD:'NaN'}));
+assert.equal(productionBudget({}),null);
+console.log('OBIN budget tests passed');

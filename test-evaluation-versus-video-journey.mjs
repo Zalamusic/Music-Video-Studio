@@ -50,5 +50,7 @@ test('the evaluator hides video-production controls and isolates drafts',()=>{
   assert.match(styles,/\.source-mode-field\{display:none!important/);
   assert.match(js,/storagePrefix=evaluatorMode\?'cutloopz:free-evaluator:v1:'/);
   assert.match(js,/if\(!account\|\|evaluatorMode\)return false/);
-  assert.match(js,/if\(!evaluatorMode\)recoverGeneration\(\)/);
+  assert.match(js,/if\(btn\.disabled\|\|evaluatorMode\)return/);
+  assert.match(js,/if\(evaluatorMode\|\|!account\?\.id\|\|!id/);
+  assert.doesNotMatch(js,/customer-production-review\.js|recoverGeneration\(\)/);
 });

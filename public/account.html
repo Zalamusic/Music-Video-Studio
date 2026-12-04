@@ -511,15 +511,17 @@ body.zala-themed .zala-theme-control {
 <script src="/cutloopz-floating-home.js" defer></script>
 <script src="/cutloopz-studio-helper.js" defer></script>
 <style>.recent-video-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}.recent-video-tile{display:block;min-width:0;color:inherit;text-decoration:none}.recent-video-tile video{width:100%;aspect-ratio:16/9;object-fit:contain;background:#111;border-radius:8px;pointer-events:none}.recent-video-tile span{display:block;overflow-wrap:anywhere}@media(min-width:800px){.recent-video-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}</style>
+
+<link rel="stylesheet" href="/cutloopz-premiere-design.css">
 </head>
 
-<body class="cutloopz-auth">
+<body data-cutloopz-design="account" class="cutloopz-auth">
 <main>
 
 <header>
   <div class="logo">
     <img
-      src="/a_sleek_cinematic_logo_on_a_black_background_a_g.png"
+      src="/cutloopz-studio-mark.webp"
       alt="CutLoopz Media logo">
   </div>
   <div>
@@ -536,6 +538,7 @@ body.zala-themed .zala-theme-control {
   <p>Opening your creative home…</p>
 </section>
 <section class="panel hidden" id="authPanel">
+  <aside class="premiere-auth-art" aria-hidden="true"><span>THE ARTIST ENTRANCE</span><strong>Your Music.<br>Your Vision.<br><em>Your Video.</em></strong><small>CUTLOOPZ MEDIA · PRIVATE STUDIO</small></aside>
   <div class="auth-eyebrow">✦ YOUR CREATIVE HOME ✦</div><h1 id="heading">Welcome back, Hit Maker!</h1>
   <p id="description">
     Ready to make another hit? Sign in and let the creativity continue.
@@ -676,11 +679,14 @@ body.zala-themed .zala-theme-control {
 
     <p class="history-note">
       Only orders associated with your signed-in
-      account appear here. New customer ordering
-      and checkout are not yet available.
+      account appear here. Finished videos remain available for seven days.
     </p>
   </section>
 
+  <section class="history" aria-labelledby="notificationsHeading">
+    <div class="history-heading"><h2 id="notificationsHeading">Notifications</h2><button type="button" class="refresh" id="refreshNotifications">Refresh</button></div>
+    <div id="accountNotifications" class="history-message" aria-live="polite"></div>
+  </section>
   <div class="account-actions">
     <button type="button" id="enablePush">Enable device notifications</button>
 <button type="button" id="disablePush">Disable device notifications</button>
@@ -865,6 +871,7 @@ function friendlyDate(value) {
 function statusLabel(value) {
   const labels = {
     pending:'Pending',
+    'needs-review':'Needs attention',
     paid:'Paid',
     completed:'Completed',
     processing:'Processing',
@@ -901,7 +908,7 @@ function renderOrders(orders) {
   if (!Array.isArray(orders) || orders.length === 0) {
     container.className = 'history-message';
     container.textContent =
-      '🎵 No music video orders yet. When customer ordering launches, your orders will appear here.';
+      'No music video orders yet. Your orders and production updates will appear here.';
     return;
   }
 
@@ -933,6 +940,12 @@ function renderOrders(orders) {
       card.append(qualifying);
     }
 
+    if (/^\/cinema\.html\?order=[a-f0-9-]{36}$/i.test(order.resultUrl || '')) {
+      const link = document.createElement('a');
+      link.href = order.resultUrl;
+      link.textContent = order.videoStatus === 'completed' ? 'Open in Video Theater' : 'View production status';
+      card.append(link);
+    }
     container.append(card);
   });
 }
@@ -1109,6 +1122,7 @@ function showUser(user, newlyRegistered = false) {
   void loadArtistSummary(accountGeneration);
   void loadOrderHistory();
   void loadRecentVideos();
+  void window.cutloopzLoadNotifications?.();
 }
 
 function showAuth() {
@@ -1124,6 +1138,7 @@ function showAuth() {
   $('refreshOrders').disabled = false;
   $('orderHistory').replaceChildren();
   $('recentVideos').replaceChildren();
+  window.cutloopzClearNotifications?.();
   setMode('login');
 }
 
@@ -1163,6 +1178,7 @@ function afterAuthentication(user, newlyRegistered = false) {
   }
   if (new URLSearchParams(location.search).get('return')==='rewards'){window.location.replace('/hit-maker-rewards.html');return;}
   if (pageParams.get('return')==='cinema' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(pageParams.get('order')||'')) {window.location.replace('/cinema.html?order='+encodeURIComponent(pageParams.get('order')));return;}
+  if (pageParams.get('return')==='glamour') {const term=pageParams.get('term');window.location.replace('/glamour-dashboard.html'+(['month1','month3','month6','year1'].includes(term)?'?term='+encodeURIComponent(term):''));return;}
   if (pageParams.get('return')==='studio') {window.location.replace('/my-studio.html?source=upload');return;}
   showUser(user, newlyRegistered);
 }

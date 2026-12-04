@@ -1,0 +1,9 @@
+.git
+node_modules
+.env
+.env.*
+!.env.example
+outputs
+*.log
+__pycache__
+.DS_Store

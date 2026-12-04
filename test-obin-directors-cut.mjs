@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import {mkdtemp,copyFile,rm,readFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {randomUUID} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {directStoryboard} from './intelligence/obin-director.mjs';
+import {planCustomerScenes} from './customer-scene-planner.mjs';
+import {validateScenePreparation} from './customer-scene-preparation.mjs';
+import {createAssembly} from './customer-assembly.mjs';
+import {createQualityReviewer} from './intelligence/obin-quality.mjs';
+const env={OPENAI_API_KEY:'fixture-no-network',CUTLOOPZ_OBIN_MODEL:'gpt-6.2-sol'};
+const continuity={identity:'artist portrait',wardrobe:'Use the approved look reference',environment:'club',props:'none',actionProgress:'new action at each planned cut',screenDirection:'right',lighting:'amber spotlights'};
+const original={approved:false,beats:[0,5,10].map(startSeconds=>({startSeconds,vocalActivity:false}))};
+const beatJson=original.beats.map((b,i)=>({...b,singing:false,engine:'minimax',action:['Enter the club','Turn into the light','Cross the dance floor'][i],continuity,cinematography:{size:'MS',angle:'eye-level',movement:'tracking',lens:28},edit:{entry:'cut',exit:i===2?'fade-black':'cut'},blocking:{lookId:i?'silver':'red',locationId:'vip-club',changeLook:i===1,carryAction:i===2,wardrobe:i?'silver two-piece':'garnet satin',setting:'Upscale club, curved velvet booths',atmosphere:'Cobalt neon and warm amber practicals',start:'Standing right of the booth',end:'Facing the dance floor',body:'Plant the heel, transfer weight, soften knees and settle the shoulder.',extras:[{id:'guest',activity:'listening to her friend',trigger:'Zala passes the table',reaction:'one side-eye then back to her friend'}]}}));
+const fetchImpl=async (url,req)=>{
+ assert.equal(url,'https://api.openai.com/v1/responses');
+ const q=JSON.parse(req.body);assert.equal(q.store,false);
+ const payload=JSON.parse(q.input[0].content);
+ assert.equal(payload.scenery.genre,'R&B / house');assert.equal(payload.scenery.vibe,'playful midnight luxury');
+ return {ok:true,json:async()=>({status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:JSON.stringify({beats:beatJson})}]}]})};
+};
+const result=await directStoryboard(original,{genre:'R&B / house',vibe:'playful midnight luxury',creativeDirection:'Use this club'}, {guidance:{audio:{beatSeconds:[5.083333,9.916667]}}},{env,fetchImpl});
+assert.equal(result.approved,false);assert.equal(result.beats[1].edit.beatCutFrames,2);assert.equal(result.beats[2].edit.beatCutFrames,-2);
+const root=await mkdtemp(join(tmpdir(),'obin-cut-'));
+try{
+ const portrait=join(root,'lead.jpg'),look=join(root,'silver.jpg');
+ await copyFile('ambience-assets/forest.jpg',portrait);
+ await copyFile('ambience-assets/warehouse.jpg',look);
+ const plan=planCustomerScenes({durationSeconds:15,photoPath:portrait},result.beats);
+ assert.match(plan.sceneIntelligence[2].blockingText,/Carry forward the previous ending.*dance floor/);
+ assert.match(plan.sceneIntelligence[0].blockingText,/side-eye/);
+ assert.match(plan.sceneIntelligence[2].blockingText,/Cobalt neon/);
+ assert.throws(()=>planCustomerScenes({durationSeconds:15},result.beats.map((b,i)=>i===2?{...b,blocking:{...b.blocking,wardrobe:'blue'}}:b)),/wardrobe description/);
+ assert.throws(()=>planCustomerScenes({durationSeconds:15},result.beats.map((b,i)=>i===2?{...b,blocking:{...b.blocking,setting:'beach'}}:b)),/location description/);
+ await assert.rejects(validateScenePreparation({...plan,sceneFrames:[null,null,null]},{root}),/wardrobe/);
+ const prepared=await validateScenePreparation({...plan,sceneFrames:[null,look,null]},{root});
+ assert.deepEqual(prepared.sceneFrames,[null,look,null]);assert.deepEqual(prepared.lookFramePaths,[null,look,look]);
+ assert.deepEqual((await validateScenePreparation(prepared,{root})).lookFramePaths,[null,look,look]);
+ const src=join(root,'source.mp4'),song=join(root,'song.wav');
+ execFileSync('ffmpeg',['-nostdin','-v','error','-f','lavfi','-i','testsrc2=s=160x90:r=24:d=5','-threads','2','-c:v','libx264',src]);
+ execFileSync('ffmpeg',['-nostdin','-v','error','-f','lavfi','-i','sine=frequency=440:duration=15','-ac','2',song]);
+ let reviews=0;const visual=createQualityReviewer({env,extract:async(file)=>{await readFile(file);return Buffer.from('fixture');},fetchImpl:async(url,opts)=>{
+  const input=JSON.parse(opts.body).input[0].content;
+  assert.equal(input.filter(x=>x.type==='input_image').length,++reviews===3?4:3);
+  return {ok:true,json:async()=>({status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:'{"verdict":"pass","issues":[]}'}]}]})};
+ }});
+ const job={id:randomUUID(),status:'ready',format:'vertical',durationSeconds:15,songPath:song,clips:result.beats.map((b,i)=>({pilotId:'fixture',status:'ready',number:i+1,startSeconds:b.startSeconds,durationSeconds:5,intelligence:{...plan.sceneIntelligence[i],singing:false}}))};
+ const assemble=createAssembly({root,adapter:{download:(_,dst)=>copyFile(src,dst)},reviewQuality:visual});
+ const done=await assemble(job);assert.equal(done.verified,true);assert.equal(done.qualityReviewed,true);assert.equal(reviews,3);
+ const next=structuredClone(job);next.clips[1].intelligence.singing=true;
+ await assert.rejects(assemble(next),/next to singing/);
+ console.log('PASS: Responses, genre and vibe, wardrobe references, editorial timing, visual continuity, and real FFmpeg export. No paid calls.');
+}finally{await rm(root,{recursive:true,force:true});}

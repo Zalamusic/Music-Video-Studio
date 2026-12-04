@@ -4,8 +4,8 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {validateReferenceImage} from './customer-media-validation.mjs';
 const exec=promisify(execFile);
-export function createMediaIntake({root,resolveOwnedAsset}={}){
- if(!path.isAbsolute(root||'')||typeof resolveOwnedAsset!=='function')throw Error('Trusted asset resolver required');
+export function createMediaIntake({root,resolveOwnedAsset,checkPhoto=()=>{}}={}){
+ if(!path.isAbsolute(root||'')||typeof resolveOwnedAsset!=='function'||typeof checkPhoto!=='function')throw Error('Trusted asset resolver required');
  async function asset(user,id,kind){
   if(typeof id!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(id))throw Error('Invalid asset ID');
   const a=await resolveOwnedAsset(user.id,id);
@@ -23,7 +23,7 @@ export function createMediaIntake({root,resolveOwnedAsset}={}){
   const {stdout}=await exec('ffprobe',['-v','error','-show_entries','format=duration:stream=codec_type,codec_name:stream_disposition=attached_pic','-of','json',songPath],{timeout:15000});
   const probe=JSON.parse(stdout);if(!probe.streams?.some(x=>x.codec_type==='audio'&&['mp3','pcm_s16le','pcm_s24le','pcm_s32le','pcm_f32le'].includes(x.codec_name))||probe.streams.some(x=>x.codec_type==='video'&&x.disposition?.attached_pic!==1)||!Number.isFinite(Number(probe.format?.duration))||Number(probe.format.duration)<durationSeconds)throw Error('Invalid or short soundtrack');
   await exec('ffmpeg',['-nostdin','-v','error','-xerror','-i',songPath,'-map','0:a:0','-t',String(durationSeconds),'-f','null','-'],{timeout:60000});
-  const photoPaths=[];for(const id of photoIds){const p=await asset(user,id,'image');await validateReferenceImage(p);photoPaths.push(p);}
-  return {songPath,photoPaths,photoPath:photoPaths[0],durationSeconds,format,artistName:String(body.artistName||'').slice(0,80),creativeDirection:String(body.creativeDirection||'').slice(0,2000)};
+  const photoPaths=[];for(const id of photoIds){const p=await asset(user,id,'image');checkPhoto(await validateReferenceImage(p));photoPaths.push(p);}
+  return {songPath,photoPaths,photoPath:photoPaths[0],durationSeconds,format,artistName:String(body.artistName||'').slice(0,80),creativeDirection:String(body.creativeDirection||'').slice(0,6000)};
  };
 }

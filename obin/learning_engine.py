@@ -11,8 +11,6 @@ import argparse
 from datetime import datetime, timezone
 from pathlib import Path
 
-from google import genai
-from google.genai import types
 from pydantic import BaseModel, Field
 
 
@@ -104,6 +102,7 @@ def database():
 
 
 def client():
+    from google import genai
     key = os.getenv("GEMINI_API_KEY")
     if not key:
         raise RuntimeError("GEMINI_API_KEY is missing.")
@@ -111,6 +110,7 @@ def client():
 
 
 def study_source(source, genre, mode, text=""):
+    from google.genai import types
     if mode not in ("video", "text"):
         raise ValueError("Unsupported research mode.")
 

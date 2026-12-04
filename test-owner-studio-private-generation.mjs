@@ -2,16 +2,17 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const read=name=>readFile(new URL(name,import.meta.url),'utf8');
-test('Studio has owner generate, rights, recovery and progress rather than disabled CTA',async()=>{
+test('Studio has direct customer checkout, rights, recovery and progress',async()=>{
  const html=await read('./public/my-studio.html');const js=await read('./public/my-studio.js');
  for(const id of ['generateVideo','audioRights','productionReceipt','generationStatus','resumeGeneration','generationProgress','generatedVideo','downloadGeneratedVideo'])assert.ok(html.includes(`id="${id}"`),id);
- assert.ok(!html.includes('Generate Video — Not Enabled'));
- const review=await read('./public/customer-production-review.js');
- assert.match(js,/import\('\/customer-production-review\.js'\)/);
- assert.match(js,/!lastSongFile\|\|!photos\.length/);
- assert.match(review,/\/api\/customer\/pilot\/drafts/);
- assert.match(review,/reviewConfirmed:true/);
- assert.match(review,/visualReviewConfirmed:true/);
+ assert.match(html,/id="generateVideo"[^>]*>Create My Video</);
+ assert.doesNotMatch(html,/Prepare My Video|Generate Video — Not Enabled/);
+ const checkout=await read('./public/customer-production-checkout.js');
+ assert.ok(js.includes("import('/customer-production-checkout.js')"));
+ assert.ok(js.includes("!song||!lastPhotoFile"));
+ assert.ok(checkout.includes("'/api/customer/production'"));
+ assert.ok(checkout.includes("audioRightsConfirmed:true"));
+ assert.doesNotMatch(checkout,/approve-plan|reviewConfirmed|visualReviewConfirmed/);
  assert.match(js,/resumeProduction/);
 });
 test('Private owner access uses authenticated session, not first-registered user or browser admin password',async()=>{

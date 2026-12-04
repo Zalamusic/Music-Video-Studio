@@ -21,17 +21,18 @@
  const pricing = document.getElementById('pricing');
  const panel = pricing?.querySelector('.panel');
  if (!panel || panel.dataset.cutloopzPriceUpdate === 'v1') return;
- // Fixed approved public display amounts. Actual charging remains disabled.
+ // Display public rates; authenticated checkout calculates and locks the actual quote.
  panel.innerHTML = `
  <div class="cutloopz-price-header">
  <div>
- <h3>Full-Length Cinematic Music Video</h3>
+ <h3>Cinematic Music Videos</h3>
  <p class="cutloopz-price-note">One video. No subscription required.</p>
  </div>
- <div class="cutloopz-video-price" aria-label="79 dollars and 99 cents per video">
- <strong>$79.99</strong><span>per video</span>
+ <div class="cutloopz-video-price" aria-label="Short music videos from 24 dollars and 99 cents">
+ <strong>$24.99</strong><span>Social Cut · 15–60 seconds</span>
  </div>
  </div>
+ <p><strong>$79.99</strong> for videos over 60 seconds (up to 6 minutes). Same production features at either length.</p>
  <p>Bring your music and creative vision to life. Video production is
  purchased separately from optional Glamour membership.</p>
  <div class="cutloopz-glamour-price-section">
@@ -51,7 +52,7 @@
  </a>
  </div>
  <p class="cutloopz-price-note cutloopz-coming-soon">
- Customer checkout is not yet available. No payment is collected on this preview.
+ Your final quote is shown before payment.
  </p>`;
  panel.dataset.cutloopzPriceUpdate = 'v1';
  }

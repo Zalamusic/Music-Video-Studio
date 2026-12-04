@@ -67,8 +67,10 @@
  @media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
  </style>
 <script src="/cutloopz-floating-home.js" defer></script>
+
+<link rel="stylesheet" href="/cutloopz-premiere-design.css">
 </head>
-<body> <div class="wrap">
+<body data-cutloopz-design="legacy"> <div class="wrap">
  <nav class="nav" aria-label="Main navigation">
  <a class="brand" href="/customer.html">CUTLOOPZ MEDIA</a>
  <div class="navlinks">
@@ -88,29 +90,29 @@
  <p class="intro">One upfront payment for your selected period. Video production is purchased separately.</p>
  <p id="apiStatus" role="status" aria-live="polite">Checking current membership prices…</p>
  <div id="plans" class="grid" aria-label="Glamour membership plans"></div>
- <div class="notice"><strong>Membership checkout is not available yet.</strong> Prices and membership details are shown for preview. Your card will not be charged, and no membership can be activated from this page.</div>
+ <div class="notice" id="checkoutNotice">Memberships are prepaid and never renew automatically. Manage your membership in your private Glamour dashboard.</div>
  </section>
  <section class="video-pricing" aria-labelledby="videoPricingHeading">
  <div class="eyebrow">Video production pricing</div>
  <div class="video-price-line">
- <h2 id="videoPricingHeading">Regular music video</h2>
- <div class="video-price">$79.99 <span class="month">per video</span></div>
+ <h2 id="videoPricingHeading">Social Cut</h2>
+ <div class="video-price">$24.99 <span class="month">15–60 seconds</span></div>
  </div>
  <p>Each music video is purchased separately. Glamour membership fees pay for
  premium styling and wardrobe-planning access, not video generation.
- The $79.99 video price does not include a Glamour membership.</p>
- <p class="example-total"><strong>Example:</strong> One regular music video ($79.99)
- plus a one-month Glamour membership ($24.99) = <strong>$104.98</strong>
- before any applicable taxes. Pricing is shown for preview; checkout is not active.</p>
+ Videos over 60 seconds are $79.99 (up to 6 minutes). Neither price includes Glamour.</p>
+ <p class="example-total"><strong>Example:</strong> One short music video ($24.99)
+ plus a one-month Glamour membership ($24.99) = <strong>$49.98</strong>
+ before any applicable taxes.</p>
  </section>
  <section class="features" aria-labelledby="compareHeading">
- <h2 id="compareHeading">One photo or five? Your choice.</h2>
+ <h2 id="compareHeading">Identity references or named wardrobe looks?</h2>
  <div class="columns">
  <div class="feature">
  <span class="tag">BASIC STUDIO</span>
- <h2>One lead photo</h2>
+ <h2>Artist reference photos</h2>
  <ul>
- <li>One artist identity reference per production</li>
+ <li>One lead artist photo plus optional angles for identity reference</li>
  <li>Wardrobe and styling requests through prompts</li>
  <li>Outfit changes are not guaranteed without prepared look references</li>
  </ul>
@@ -131,11 +133,11 @@
  <h2 id="workflowHeading">Designed for your existing Studio</h2>
  <ol>
  <li>Get your song's cinematic evaluation and suggested scene prompts.</li>
- <li>Review your Director's storyboard and creative instructions.</li>
- <li>When the Glamour workflow launches, upload approved looks and assign them to scenes.</li>
+ <li>Set the artistic direction in Studio, then let OBIN plan the video.</li>
+ <li>Add approved looks in your Glamour dashboard and assign them to your video’s scenes in Studio.</li>
  <li>CutLoopz will prepare the selected look reference for each supported generation segment.</li>
  </ol>
- <p class="notice">Coming next: authenticated purchases, secure membership activation, wardrobe uploads, account expiration display, and email reminders at 20, 10, and 3 days before expiration. These are not active yet.</p>
+ <p class="notice">See your expiration date and manage renewal from your private Glamour dashboard.</p>
  </section>
  </main> <footer>CutLoopz Media · A Director That Listens · Membership does not include video generation. Terms are prepaid and do not automatically renew.</footer>
  </div>
@@ -179,16 +181,17 @@
  const button = document.createElement('button');
  button.className = 'disabled';
  button.type = 'button';
- button.disabled = true;
- button.textContent = 'Coming soon';
- button.setAttribute('aria-label', names[term] + ': checkout coming soon');
+ button.disabled = !data.membershipCheckoutEnabled;
+ button.textContent = data.membershipCheckoutEnabled ? 'Select plan' : 'Checkout unavailable';
+ button.setAttribute('aria-label', names[term] + (data.membershipCheckoutEnabled ? ': select plan' : ': checkout unavailable'));
+ button.addEventListener('click',()=>{location.href='/glamour-dashboard.html?term='+encodeURIComponent(term);});
  card.appendChild(button);
  fragment.appendChild(card);
  }
  plans.replaceChildren(fragment);
  status.textContent = data.membershipCheckoutEnabled
- ? 'Membership checkout is being configured. Purchases are unavailable on this preview page.'
- : 'Current membership pricing · Checkout not yet enabled';
+ ? 'Choose a prepaid membership term'
+ : 'Current membership pricing · Checkout unavailable';
  }
  fetch('/api/glamour/plans', { headers:{ Accept:'application/json' }, cache:'no-store' })
  .then(response => {

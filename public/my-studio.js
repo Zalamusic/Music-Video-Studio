@@ -2,7 +2,7 @@
 (() => {
  const $=id=>document.getElementById(id);
  const evaluatorMode=new URLSearchParams(location.search).get('mode')==='evaluator';
- const fieldNames=['productionArtist','songLink','title','duration','lyrics','visualStyle','format','sceneSeconds','direction','characterNotes'];
+ const fieldNames=['productionPerformanceMode','productionArtist','songLink','title','duration','lyrics','visualStyle','format','sceneSeconds','direction','characterNotes'];
  const pageTitles=['Your Song & Artist','Song Analyzer','Listening Director','Your Storyboard','Review Your Vision'];
  const pageDescriptions=['Bring your music into the Studio.','Learn its rhythm and energy.','Shape the story and visual performance.','Fine-tune each numbered scene.','Check every creative choice before production.'];
  const storagePrefix=evaluatorMode?'cutloopz:free-evaluator:v1:':'cutloopz:artist-studio:v1:';
@@ -75,75 +75,60 @@
  let analysisSourceKey='', storyboardSourceKey='', pendingRestore=null, sourceVersion=0;
  let selectedSource=evaluatorMode?'link':'upload'; // The free evaluator remembers its selected input independently.
  const activeSongFile=()=>evaluatorMode&&selectedSource!=='upload'?null:lastSongFile;
- let productionJobId=null,productionPollTimer=null;
- const productionBase='/api/cutloopz-production';
- const productionStorageKey=()=>storageKey+':lastLocalJob';
- function recoverGeneration(){
-  let saved='';try{saved=localStorage.getItem(productionStorageKey())||''}catch{}
-  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(saved))return;
-  productionJobId=saved;$('generationResults').hidden=false;$('resumeGeneration').hidden=false;
-  $('generationJobId').textContent='Production ID: '+productionJobId;
-  $('generationStatus').textContent='Saved production found. Restoring progress…';
-  pollGeneration();
+ const productionStorageKey=()=>storageKey+':lastProductionOrder';
+ const orderPattern=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+ let productionCheckout=null, productionTask=null, wardrobe=null, wardrobeTask=null, pageOrder=null;
+ async function getProductionCheckout(){
+  if(!productionTask)productionTask=import('/customer-production-checkout.js').then(m=>m.mountProductionCheckout({
+   status:$('generationStatus'),receipt:$('productionReceipt'),results:$('generationResults'),
+   progressText:$('generationProgressText'),progress:$('generationProgress'),video:$('generatedVideo'),
+   download:$('downloadGeneratedVideo'),cinema:$('reviewInCinema'),jobId:$('generationJobId'),
+   resume:$('resumeGeneration'),onActiveOrder:id=>{pageOrder=id;try{localStorage.setItem(productionStorageKey(),id);}catch{}}
+  })).catch(error=>{productionTask=null;throw error;});
+  productionCheckout=await productionTask;
+  return productionCheckout;
  }
-
- const parseServer=async response=>{let result;try{result=await response.json()}catch{throw Error('Server returned an invalid response')}
-   if(!response.ok||!result.ok)throw Error(result.error||`Request failed (${response.status})`);return result;};
- async function pollGeneration(){
-   if(!productionJobId)return;
-   try{
-    const [status,automation]=await Promise.all([
-     parseServer(await fetch(productionBase+'/local/jobs/'+productionJobId,{credentials:'same-origin',cache:'no-store'})),
-     parseServer(await fetch(productionBase+'/local/jobs/'+productionJobId+'/automation',{credentials:'same-origin',cache:'no-store'}))]);
-    const job=status.job,ready=job.clips?.filter(c=>c.status==='ready').length||0,total=job.clips?.length||0;
-    const percent=total?Math.round(100*ready/total):0;
-    $('generationProgress').value=percent;
-    $('generationProgressText').textContent=`${ready} of ${total} clips ready · ${automation.automation?.phase||job.status}`;
-    if(automation.automation?.state==='not-running' && job.status!=='ready'){
-     $('generationStatus').textContent='Production is paused, possibly after a server restart. Select Resume Video Tracking to continue safely.';
-     $('generateVideo').disabled=false;return;
-    }
-    if(automation.automation?.state==='complete'){
-     if(productionPollTimer){clearTimeout(productionPollTimer);productionPollTimer=null;}
-     const url=productionBase+'/local/jobs/'+productionJobId+'/video';
-     $('generatedVideo').src=url;$('generatedVideo').hidden=false;
-     $('downloadGeneratedVideo').href=url;$('downloadGeneratedVideo').hidden=false;
-     $('reviewInCinema').href='/cinema.html?job='+encodeURIComponent(productionJobId);$('reviewInCinema').hidden=false;
-     $('generationProgress').value=100;$('generationStatus').textContent='Video assembled! Play or download your CutLoopz video.';
-     $('generateVideo').disabled=false;return;
-    }
-    if(['stopped'].includes(automation.automation?.state)||['failed','needs-review'].includes(job.status)){
-     $('generationStatus').textContent='Production needs attention: '+(automation.automation?.error||job.status)+'. No automatic paid retry occurred.';
-     $('generateVideo').disabled=false;return;
-    }
-    $('generationStatus').textContent='Your video is being created on the connected CutLoopz engine.';
-    productionPollTimer=setTimeout(pollGeneration,4000);
-   }catch(error){$('generationStatus').textContent='Status temporarily unavailable: '+error.message+'. Please retry tracking later.';
-      $('generateVideo').disabled=false;}
+ async function getWardrobe(){
+  if(!wardrobeTask)wardrobeTask=import('/customer-glamour-studio.js').then(m=>m.mountGlamourStudio({
+   container:$('extraReferenceField'),readPhotos:()=>[lastPhotoFile,...extraPhotos].filter(Boolean),
+   readDuration:selectedDuration,readIdentity:()=>account?.id
+  })).catch(error=>{wardrobeTask=null;throw error;});
+  wardrobe=await wardrobeTask;
+  return wardrobe;
+ }
+ function previousOrder(){
+  if(pageOrder)return pageOrder;
+  const linked=new URLSearchParams(location.search).get('order');
+  if(orderPattern.test(linked||''))return linked;
+  try{const saved=localStorage.getItem(productionStorageKey());if(orderPattern.test(saved||''))return saved;}catch{}
+  return null;
  }
  async function resumeProduction(){
-   if(!productionJobId)return;
-   if(productionPollTimer){clearTimeout(productionPollTimer);productionPollTimer=null;}
-   $('generationStatus').textContent='Checking saved production…';
-   try{
-     const status=await parseServer(await fetch(productionBase+'/local/jobs/'+productionJobId,{credentials:'same-origin',cache:'no-store'}));
-     if(!['ready','failed','needs-review'].includes(status.job.status)){
-       await parseServer(await fetch(productionBase+'/local/jobs/'+productionJobId+'/auto-run',{method:'POST',credentials:'same-origin'}));
-     }
-     await pollGeneration();
-   }catch(error){notify('generationStatus','Unable to resume: '+error.message+'. No clips were automatically retried.',true);}
+  const id=previousOrder(),button=$('resumeGeneration');
+  if(evaluatorMode||!account?.id||!id||button.disabled||$('generateVideo').disabled)return;
+  button.disabled=true;$('generateVideo').disabled=true;
+  try{await (await getProductionCheckout()).restore(id);}
+  catch(e){notify('generationStatus',e.message,true);}
+  finally{button.disabled=false;$('generateVideo').disabled=false;}
  }
- let prepareProduction;
  async function generateVideo(){
- const btn=$('generateVideo');if(btn.disabled)return;
- const photos=[lastPhotoFile,...extraPhotos].filter(Boolean);
- const duration=selectedDuration(),artistName=$('productionArtist').value.trim();
- if(!$('audioRights').checked||!lastSongFile||!photos.length||photos.length>6||!artistName||!Number.isInteger(duration)||duration<15||duration>360||duration%5){notify('generationStatus','Enter artist name, audio, one to six photos, valid duration and confirm rights.',true);return;}
- btn.disabled=true;
- try{
- if(!prepareProduction){const m=await import('/customer-production-review.js');prepareProduction=m.mountProductionReview({status:$('generationStatus'),receipt:$('productionReceipt')});}
- await prepareProduction({song:lastSongFile,photos,artistName,title:$('title').value,lyrics:$('lyrics').value,durationSeconds:duration,format:$('format').value,creativeDirection:[$('visualStyle').value,$('direction').value,$('characterNotes').value].filter(Boolean).join('. ').slice(0,2000)});
- }catch(e){notify('generationStatus',e.message,true);}finally{btn.disabled=false;}
+  const btn=$('generateVideo');if(btn.disabled||evaluatorMode)return;
+  if(!account?.id){notify('generationStatus','Sign in to create and track your video.',true);return;}
+  const song=lastSongFile, photos=[lastPhotoFile,...extraPhotos].filter(Boolean);
+  const duration=selectedDuration(),artistName=$('productionArtist').value.trim();
+  if(!$('audioRights').checked||!song||!lastPhotoFile||photos.length>6||!artistName||!Number.isInteger(duration)||duration<15||duration>360||duration%5){
+   notify('generationStatus','Enter your artist name, add an MP3/WAV and lead photo, choose a five-second duration increment, and confirm usage rights.',true);return;
+  }
+  const text=(id)=>$(id).value;
+  const brief={song,photos,artistName,title:text('title'),lyrics:text('lyrics'),genre:text('obinGenre'),vibe:text('obinVibe'),
+   durationSeconds:duration,format:text('format'),performanceMode:text('productionPerformanceMode'),
+   creativeDirection:[text('visualStyle'),text('direction'),text('characterNotes')].filter(Boolean).join('. ').slice(0,5200)};
+  btn.disabled=true;$('resumeGeneration').disabled=true;
+  try{
+   const {savedPhotoIds,wardrobeAssignments}=await (await getWardrobe()).payload();
+   await (await getProductionCheckout()).create({...brief,savedPhotoIds,wardrobeAssignments});
+  }catch(e){notify('generationStatus',e.message,true);}
+  finally{btn.disabled=false;$('resumeGeneration').disabled=false;}
  }
 
  const notify=(id,text,bad=false)=>{const node=$(id);if(node){node.textContent=text;node.style.color=bad?'#ffafaa':'';}};
@@ -173,8 +158,8 @@
    scheduleSave();
  }
 
- const serializable=()=>({source:selectedSource,artistName:$('productionArtist').value, songLink:(evaluatorMode||selectedSource==='link')?$('songLink').value.trim().slice(0,2048):'',title:$('title').value,lyrics:$('lyrics').value,songSeconds:selectedDuration(),sceneSeconds:Number($('sceneSeconds').value),style:$('visualStyle').value,format:$('format').value,direction:$('direction').value,
-  characterNotes:$('characterNotes').value,songName:lastSongFile?.name||(evaluatorMode?$('evaluationAudio').dataset.previousName:$('songAudio').dataset.previousName)||'',photoName:lastPhotoFile?.name||$('artistPhoto').dataset.previousName||'',page,scenePage,scenes,musicResult,analysisSourceKey,storyboardSourceKey});
+ const serializable=()=>({source:selectedSource,performanceMode:$('productionPerformanceMode').value,artistName:$('productionArtist').value, songLink:(evaluatorMode||selectedSource==='link')?$('songLink').value.trim().slice(0,2048):'',title:$('title').value,lyrics:$('lyrics').value,songSeconds:selectedDuration(),sceneSeconds:Number($('sceneSeconds').value),style:$('visualStyle').value,format:$('format').value,direction:$('direction').value,
+  characterNotes:$('characterNotes').value,obinGenre:$('obinGenre')?.value,obinVibe:$('obinVibe')?.value,songName:lastSongFile?.name||(evaluatorMode?$('evaluationAudio').dataset.previousName:$('songAudio').dataset.previousName)||'',photoName:lastPhotoFile?.name||$('artistPhoto').dataset.previousName||'',page,scenePage,scenes,musicResult,analysisSourceKey,storyboardSourceKey});
  function saveLocal(){
    try{localStorage.setItem(storageKey,JSON.stringify({at:Date.now(),draft:serializable()}));return true;}
    catch{notify('saveStatus','Storage is full. Draft not saved.',true);return false;}
@@ -257,6 +242,7 @@
    catch(error){notify('projectTransferStatus',error.message,true);return;}
    if(!window.confirm('Restore this CutLoopz project? This replaces the current draft and clears locally stored song/photo selections. Download a backup first if you want to keep them.'))return;
    clearTimeout(saveTimer);clearTimeout(serverTimer);
+   wardrobe?.reset();productionCheckout?.reset();$('audioRights').checked=false;
    lastSongFile=null;lastPhotoFile=null;extraPhotos=[];updateExtraLabel();
    $('songAudio').value='';$('evaluationAudio').value='';$('artistPhoto').value='';$('extraReferences').value='';$('productionArtist').value='';updatePhotoPreview(null);
    const mediaClear=await Promise.allSettled([mediaWrite('audio',null),mediaWrite('photo',null),...Array.from({length:5},(_,i)=>mediaWrite('extra'+i,null))]);
@@ -293,8 +279,11 @@
    $('sceneSeconds').value=String([10,15,20,30].includes(Number(draft.sceneSeconds))?draft.sceneSeconds:15);
    $('visualStyle').value=[...$('visualStyle').options].some(o=>o.value===draft.style)?draft.style:'Cinematic Realism';
    $('format').value=draft.format==='landscape'?'landscape':'vertical';
+   $('productionPerformanceMode').value=['auto','performance','story'].includes(draft.performanceMode)?draft.performanceMode:'auto';
    $('direction').value=safeText(draft.direction).slice(0,4000);
    $('characterNotes').value=safeText(draft.characterNotes).slice(0,1000);
+   if($('obinGenre'))$('obinGenre').value=safeText(draft.obinGenre).slice(0,100);
+   if($('obinVibe'))$('obinVibe').value=safeText(draft.obinVibe).slice(0,120);
    $('songAudio').dataset.previousName=selectedSource==='upload'?safeText(draft.songName).slice(0,180):'';
    $('evaluationAudio').dataset.previousName=evaluatorMode?safeText(draft.songName).slice(0,180):'';
    $('artistPhoto').dataset.previousName=safeText(draft.photoName).slice(0,180);
@@ -374,6 +363,13 @@
    if(Number.isInteger(destination))showPage(destination,{reposition:false});
    notify('saveStatus',evaluatorMode?'Evaluation saved on this device':account?'Account draft ready':'Draft saved on this device');
    $('saveNow').disabled=false;$('downloadProjectBackup').disabled=false;$('restoreProjectBackup').disabled=false;$('restoreProjectQuick').disabled=false;
+   if(!evaluatorMode){
+    void getWardrobe().catch(()=>{});
+    if(account?.id&&previousOrder()){
+     $('resumeGeneration').hidden=false;
+     if(orderPattern.test(new URLSearchParams(location.search).get('order')||'')){showPage(0,{reposition:false});void resumeProduction();}
+    }
+   }
    /* Legacy owner jobs are not resumed in customer production. */
  }
  // A saved song URL is not an analyzed audio file. Link-only projects bypass
@@ -388,7 +384,7 @@
    });
  }
  function updateStepNavigation(){
-   $('nextBtn').textContent=page===4?'Back to Start':page===0 && (evaluatorMode||linkOnlyProject())?'Next: Listening Director →':'Next →';
+   $('nextBtn').textContent=!evaluatorMode&&page===0?'Optional creative tools →':page===4?'Back to Start':page===0 && (evaluatorMode||linkOnlyProject())?'Next: Listening Director →':'Next →';
    $('backBtn').textContent=page===2 && linkOnlyProject()?'← Song & Artist':'← Back';
    const note=$('directorSourceNotice');
    const link=selectedSource==='link'?window.CutLoopzSongLink?.inspect($('songLink').value):null;
@@ -412,6 +408,12 @@
    $('stepProgress').setAttribute('aria-valuenow',String(visibleNumber));
    $('progressFill').style.width=`${100*visibleNumber/visibleTotal}%`;
    $('backBtn').disabled=page===0;updateStepNavigation();
+   if(!evaluatorMode){
+    $('directCreativeBrief').hidden=false;
+    (page===0?$('directCreativeAnchor'):$('directorCreativeAnchor')).append($('directorCreativeFields'));
+    if(page===0||page===4)(page===0?$('productionStartAnchor'):$('productionReviewAnchor')).after($('productionPanel'));
+    $('productionPanel').hidden=!([0,4].includes(page));
+   }
    if(page===0)window.CutLoopzLyricsBoard?.refresh();
    if(page===1)refreshAnalysisIntro();
    if(page===2)setTimeout(fitDirectorFields,0);
@@ -620,6 +622,7 @@
  function newProject(){
    if(!window.confirm('Start a new project? Your current saved draft will be cleared.'))return;
    const oldKey=storageKey;localStorage.removeItem(oldKey);
+   wardrobe?.reset();productionCheckout?.reset();$('audioRights').checked=false;
    Promise.all([mediaWrite('audio',null),mediaWrite('photo',null),...Array.from({length:5},(_,i)=>mediaWrite('extra'+i,null))]).catch(()=>notify('saveStatus','Project reset; stored files could not be cleared. Clear site data in browser settings.',true));
    if(account&&!evaluatorMode)fetch('/api/customer-auth/studio/draft',{method:'DELETE',credentials:'same-origin'}).catch(()=>{});
    for(const id of fieldNames){const element=$(id);element.value=element.tagName==='SELECT'?element.options[0].value:'';}
@@ -658,8 +661,9 @@
  $('useSongLink').addEventListener('click',()=>{renderLinkStatus(true)});
  $('songLink').addEventListener('input',()=>{const a=$('openSongLink');a.hidden=true;a.removeAttribute('href');$('songLinkStatus').textContent='Tap Use Link to confirm this source.';updateStepNavigation();});
  $('songLink').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();renderLinkStatus(true);}});
- $('duration').addEventListener('change',()=>{syncCustomTime();invalidateSongOutputs()});
- $('customTime').addEventListener('input',()=>invalidateSongOutputs());
+ $('duration').addEventListener('change',()=>{syncCustomTime();invalidateSongOutputs();wardrobe?.changed()});
+ $('customTime').addEventListener('input',()=>{invalidateSongOutputs();wardrobe?.changed();});
+ for(const id of ['obinGenre','obinVibe'])$(id)?.addEventListener('input',scheduleSave);
  // Do not rebuild scene inputs on resize. On Android the on-screen keyboard
  // changes the viewport height, and rebuilding would destroy the focused
  // input immediately (the keyboard flashes open then closed). CSS alone
@@ -691,11 +695,12 @@
  function updateExtraLabel(){
    const hint=$('extraReferenceField').querySelector('.hint');
    hint.textContent=extraPhotos.length?extraPhotos.map(f=>f.name).join(', '):'Optional additional angles. Saved on this device.';
+   wardrobe?.changed();
  }
  $('extraReferences').addEventListener('change',async()=>{
    const files=Array.from($('extraReferences').files);
    if(files.length>5||files.some(f=>!['image/jpeg','image/png','image/webp'].includes(f.type)||!f.size||f.size>12*1024*1024)){
-     $('extraReferences').value='';alert('Choose up to five JPG, PNG or WebP photos, each under 12 MB.');return;
+     $('extraReferences').value='';alert('Choose up to five extra JPG, PNG or WebP photos, each under 12 MB.');return;
    }
    extraPhotos=files;updateExtraLabel();
    try{await Promise.all(Array.from({length:5},(_,i)=>mediaWrite('extra'+i,files[i]||null)));}
@@ -708,7 +713,7 @@
    }
    lastPhotoFile=f;invalidateSongOutputs();
    $('artistPhoto').dataset.previousName=f?.name||'';
-   updatePhotoPreview(f);updateUploadLabels();scheduleSave();
+   updatePhotoPreview(f);updateUploadLabels();wardrobe?.changed();scheduleSave();
    mediaWrite('photo',f).catch(()=>notify('photoLabel',`Selected: ${f?.name||'none'}. Browser could not retain this photo after refresh.`,true));
  });
  $('nextBtn').addEventListener('click',()=>{
@@ -807,5 +812,6 @@
  updateBackToTop();
  // Show the one-time new-customer welcome after account registration redirected here.
  window.CutLoopzWelcome?.consume();
+ showPage(0,{reposition:false});
  window.addEventListener('pagehide',()=>{if(initialized&&!restoring)saveLocal();});initialize();
 })();

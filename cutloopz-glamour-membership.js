@@ -17,6 +17,8 @@ export const GLAMOUR_TERMS = Object.freeze({
 export const VIDEO_PRICE_CENTS = 7999;
 export const MAX_GLAMOUR_PHOTOS = 5;
 const safeId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(value);
+const queues = new Map();
+const owned = (record, id) => Object.hasOwn(record, id) ? record[id] : null;
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 function timestamp(value) {
  const date = value instanceof Date ? new Date(value) : new Date(value);
@@ -37,7 +39,7 @@ export function addCalendarMonthsUTC(start, months) {
  return first.toISOString();
 }
 export function quoteGlamourTerm(termId) {
- const term = GLAMOUR_TERMS[termId];
+ const term = owned(GLAMOUR_TERMS, termId);
  if (!term) throw new Error('Unknown prepaid Glamour membership term.');
  return {
  termId, months: term.months, amountCents: term.cents, currency: 'USD',
@@ -120,7 +122,7 @@ export function createGlamourMembershipStore({ directory }) {
  throw new Error('An absolute persistent membership directory is required.');
  }
  const file = path.join(directory, 'memberships.json');
- const lock = path.join(directory, '.membership-write-lock');
+
  async function read() {
  try {
  const data = JSON.parse(await fs.readFile(file, 'utf8'));
@@ -139,20 +141,33 @@ export function createGlamourMembershipStore({ directory }) {
  await fs.rename(temp, file);
  } finally { await fs.rm(temp, { force: true }).catch(() => {}); }
  }
+ // Render's persistent disk is mounted to one service instance. Serialize every
+ // write within that process; durable atomic rename makes crashes restartable.
  async function withLock(fn) {
- await fs.mkdir(directory, { recursive: true });
- try { await fs.mkdir(lock); }
- catch (err) {
- if (err.code === 'EEXIST') throw new Error('Membership update locked; inspect before retrying.');
- throw err;
- }
- try { return await fn(); }
- finally { await fs.rmdir(lock).catch(() => {}); }
+ const previous=queues.get(file) || Promise.resolve();
+ const current=previous.catch(()=>{}).then(async()=>{
+  await fs.mkdir(directory,{recursive:true,mode:0o700});
+  return fn();
+ });
+ queues.set(file,current);
+ try{return await current;}
+ finally{if(queues.get(file)===current)queues.delete(file);}
  }
  return {
  async get(customerId) {
  if (!safeId(customerId)) throw new Error('Invalid customer ID.');
- return (await read()).members[customerId] || null;
+ return owned((await read()).members,customerId);
+ },
+ async list(){return Object.values((await read()).members);},
+ async deliveryState(id){return owned((await read()).reminders||{},id);},
+ async markDelivery(id,channel,{expiresAt,customerId}){
+ if(!/^[a-fA-F0-9]{64}$/.test(id)||!safeId(customerId)||!['inApp','email','superseded'].includes(channel))throw Error('Invalid reminder');
+ return withLock(async()=>{
+  const db=await read(); if(owned(db.members,customerId)?.expiresAt!==expiresAt)return false;
+  db.reminders??={}; const state=owned(db.reminders,id)||{};
+  if(!state[channel]){state[channel]=new Date().toISOString();db.reminders[id]=state;await write(db);}
+  return true;
+ });
  },
  async recordVerifiedCapture({ customerId, termId, captureId, amountCents, currency = 'USD', capturedAt }) {
  if (!safeId(customerId) || !safeId(captureId)) throw new Error('Invalid customer or capture ID.');
@@ -163,21 +178,21 @@ export function createGlamourMembershipStore({ directory }) {
  const paidAt = timestamp(capturedAt).toISOString();
  return withLock(async () => {
  const db = await read();
- if (db.captures[captureId]) {
+ if (owned(db.captures,captureId)) {
  if (db.captures[captureId].customerId !== customerId || db.captures[captureId].termId !== termId) {
  throw new Error('Payment capture already associated with another membership.');
  }
  return { membership: db.members[customerId], duplicate: true };
  }
- const prior = db.members[customerId];
+ const prior = owned(db.members,customerId);
  const begins = prior && Date.parse(prior.expiresAt) > Date.parse(paidAt) ? prior.expiresAt : paidAt;
  const membership = {
  customerId, status: 'active', termId, startsAt: prior?.startsAt && Date.parse(prior.expiresAt) > Date.parse(paidAt) ? prior.startsAt : paidAt,
  expiresAt: addCalendarMonthsUTC(begins, quote.months),
  lastPaymentCaptureId: captureId, updatedAt: paidAt
  };
- db.captures[captureId] = { customerId, termId, amountCents, capturedAt: paidAt };
- db.members[customerId] = membership;
+ Object.defineProperty(db.captures,captureId,{value:{customerId,termId,amountCents,capturedAt:paidAt},writable:true,enumerable:true,configurable:true});
+ Object.defineProperty(db.members,customerId,{value:membership,writable:true,enumerable:true,configurable:true});
  await write(db);
  return { membership, duplicate: false };
  });

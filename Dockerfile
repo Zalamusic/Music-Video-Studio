@@ -5,7 +5,7 @@ RUN apt-get update && apt-get install -y ffmpeg python3 python3-venv && rm -rf /
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm install
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 
 # CPU-only intelligence dependencies; model weights are provisioned separately.
 COPY intelligence/stage6-requirements.txt intelligence/stage6-genre-requirements.txt intelligence/stage6-transcription-requirements.txt /tmp/stage6/
@@ -15,6 +15,7 @@ RUN python3 -m venv /opt/cutloopz-python \
  && /opt/cutloopz-python/bin/pip check
 ENV CUTLOOPZ_PYTHON=/opt/cutloopz-python/bin/python
 
+RUN /opt/cutloopz-python/bin/pip install --no-cache-dir "google-genai>=1,<2" "pydantic>=2,<3"
 COPY . .
 
 EXPOSE 3000

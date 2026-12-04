@@ -4,13 +4,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "verify:obin": "node test-obin-directors-cut.mjs && node test-obin-director.mjs && node test-obin-budget.mjs && node test-obin-editing.mjs && node test-obin-quality.mjs && node test-obin-retry.mjs && node test-assembly-v18.mjs && node test-plan-v52.mjs && node test-frame-v55.mjs",
+    "test:premiere": "node --test --test-concurrency=1 test-premiere-server.mjs test-premiere-live-http.mjs test-customer-duration-pricing.mjs test-premiere-checkout.mjs test-direct-production-integration.mjs test-production-provider-image.mjs test-production-concurrency.mjs test-glamour-integration.mjs test-account-runtime.mjs test-customer-lock-recovery.mjs test-customer-worker.mjs test-delivery-v19.mjs test-premiere-delivery-notifications.mjs test-obin-budget.mjs test-obin-director.mjs test-obin-quality.mjs test-website.mjs"
   },
   "dependencies": {
     "@fal-ai/client": "^1.6.2",
     "express": "^4.21.2",
     "multer": "^2.0.2",
-    "nodemailer": "^7.0.0",
+    "nodemailer": "^10.6.3",
     "uuid": "^11.1.0",
     "web-push": "^3.6.7"
   },

@@ -1,10 +1,11 @@
 import { mountMembershipCheckout } from './customer-membership-checkout.mjs';
 /**
- * CutLoopz Glamour integration v1.
- * Connects pricing, admin-only account inspection, and wardrobe planning.
- * No public membership activation, payment capture, photo uploads,
- * emails, or generation. Those require separately verified integrations.
+ * CutLoopz Glamour: public quotes, authenticated prepaid checkout and wardrobe,
+ * server-verified membership status, and renewal reminder scheduling. Video
+ * purchases and rendering are separate.
  */
+import { createGlamourWardrobe, mountGlamourWardrobe } from './customer-glamour-wardrobe.mjs';
+import { buildGlamourReminders } from './customer-glamour-reminders.mjs';
 import path from 'node:path';
 import {
  quoteGlamourTerm,
@@ -14,7 +15,7 @@ import {
 const TERMS = ['month1', 'month3', 'month6', 'year1'];
 const customerIdValid = id =>
  typeof id === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(id);
-export function registerCutLoopzGlamourRoutes({ app, isVideoAdmin, outputDirectory, authenticatedUser }) {
+export function registerCutLoopzGlamourRoutes({ app, isVideoAdmin, outputDirectory, authenticatedUser, recordMembershipReminder, env=process.env }) {
  if (!app || typeof app.get !== 'function' ||
  typeof app.post !== 'function' ||
  typeof isVideoAdmin !== 'function' ||
@@ -25,14 +26,17 @@ export function registerCutLoopzGlamourRoutes({ app, isVideoAdmin, outputDirecto
  const store = createGlamourMembershipStore({
  directory: path.join(outputDirectory, 'glamour-memberships')
  });
- const checkoutEnabled = mountMembershipCheckout({app,authenticatedUser,store,directory:path.join(outputDirectory,'glamour-memberships')});
+ const checkoutEnabled = mountMembershipCheckout({app,authenticatedUser,store,directory:path.join(outputDirectory,'glamour-memberships'),env});
+ const wardrobe=createGlamourWardrobe({root:env.CUTLOOPZ_CUSTOMER_PRIVATE_ROOT,outputDirectory,store});
+ mountGlamourWardrobe({app,authenticatedUser,wardrobe});
+ const reminders=buildGlamourReminders({store,outputDirectory,recordInApp:recordMembershipReminder,env});
  const adminOnly = (req, res, next) => {
  if (!isVideoAdmin(req)) {
  return res.status(403).json({ ok: false, error: 'Administrator access required.' });
  }
  return next();
  };
- // Public pricing is informational; no purchase or activation is possible here.
+ // Public quotes indicate whether authenticated prepaid checkout is configured.
  app.get('/api/glamour/plans', (_req, res) => {
  res.set('Cache-Control', 'no-store');
  return res.json({
@@ -57,11 +61,10 @@ export function registerCutLoopzGlamourRoutes({ app, isVideoAdmin, outputDirecto
    const member = await store.get(user.id);
    const active = membershipActive(member);
    return res.json({ok:true, active, expiresAt:member?.expiresAt ?? null,
-    termId:member?.termId ?? null, photoLimit:wardrobeAllowance(member), autoRenewal:false});
+    termId:member?.termId ?? null, photoLimit:wardrobeAllowance(member), autoRenewal:false,emailReminders:reminders.emailConfigured});
   } catch { return res.status(503).json({ok:false,error:'Membership status unavailable.'}); }
  });
- // Until customer sessions are integrated, NEVER expose another person's
- // subscription details through a public endpoint.
+ // Account inspection is restricted to the configured administrator.
  app.get('/api/glamour/admin/member/:customerId', adminOnly, async (req, res) => {
  if (!customerIdValid(req.params.customerId)) {
  return res.status(400).json({ ok: false, error: 'Invalid customer ID.' });
@@ -95,4 +98,5 @@ export function registerCutLoopzGlamourRoutes({ app, isVideoAdmin, outputDirecto
  return res.status(400).json({ ok: false, error: error.message });
  }
  });
+ return reminders;
 }

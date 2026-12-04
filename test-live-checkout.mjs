@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {createTrustedCustomerServices} from './customer-trusted-services.mjs';
+import {createCheckout} from './customer-paypal.mjs';
+const env={PAYPAL_ENV:'live',CUTLOOPZ_LIVE_CHECKOUT_ENABLED:'true',PAYPAL_CLIENT_ID:'mock',PAYPAL_CLIENT_SECRET:'mock'};
+const production={prepareOrder(){},prepare(){},coordinator:{advance(){}},adapter:{download(){}}};
+const urls=[];const o={userId:'artist',priceCents:6999};
+const orders={get:()=>o,bind:(id,p)=>o.paypalId=p,record:(id,p,payment)=>o.payment=payment};
+const fetchImpl=async(url,opts)=>{urls.push(url);return {ok:true,json:async()=>url.endsWith('/token')?{access_token:'mock',expires_in:3600}:opts.method==='POST'?{id:'pp'}:{id:'pp',status:'COMPLETED',purchase_units:[{reference_id:'order',custom_id:'order',payee:{merchant_id:'merchant'},payments:{captures:[{id:'cap',status:'COMPLETED',amount:{currency_code:'USD',value:'69.99'}}]}}]}}};
+const {request}=createTrustedCustomerServices({env,production,fetchImpl});
+const c=createCheckout({orders,request,merchantId:'merchant',environment:'live'});
+await c.create({id:'artist'},'order');assert.equal((await c.capture({id:'artist'},'order')).environment,'live');assert.equal(urls.length,3);assert.ok(urls.every(u=>u.startsWith('https://api-m.paypal.com/')));console.log('Live checkout mock passed');

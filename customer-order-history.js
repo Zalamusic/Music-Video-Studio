@@ -64,14 +64,10 @@ function isVerifiedPaidCompletedOrder(order) {
 }
 
 export function createCustomerOrderHistoryRouter({
-  storageDirectory = '/app/outputs'
+  storageDirectory = '/app/outputs',
+  currentOrders = () => null, liveRewardsEnabled = () => false
 } = {}) {
   const router = express.Router();
-
-  const accountsDirectory = path.join(
-    storageDirectory,
-    'customer-accounts'
-  );
 
   const ordersDirectory = path.join(
     storageDirectory,
@@ -145,13 +141,17 @@ export function createCustomerOrderHistoryRouter({
         orders.push(order);
       }
 
-      orders.sort(
+      const store = currentOrders();
+      const current = store?.list(customer.id) ?? [];
+      const seen = new Set(current.flatMap(o => [o.id, o.captureId].filter(Boolean)));
+      const archival = orders.filter(o => !seen.has(o.id) && !seen.has(o.paypalCaptureId));
+      archival.sort(
         (a, b) =>
           (Date.parse(b.createdAt) || 0) -
           (Date.parse(a.createdAt) || 0)
       );
 
-      const qualifyingOrders = orders.filter(
+      const qualifyingOrders = archival.filter(
         isVerifiedPaidCompletedOrder
       );
 
@@ -164,7 +164,7 @@ export function createCustomerOrderHistoryRouter({
       const platinumUnlocked =
         qualifyingCount >= QUALIFYING_VIDEOS;
 
-      const publicOrders = orders.map(order => ({
+      const publicOrders = archival.map(order => ({
         id: order.id,
         title: order.title || 'Music Video',
         createdAt: order.createdAt || null,
@@ -174,9 +174,33 @@ export function createCustomerOrderHistoryRouter({
           isVerifiedPaidCompletedOrder(order)
       }));
 
+      const verifiedCaptures = new Set(qualifyingOrders.map(o=>o.paypalCaptureId));
+      for (const order of current) {
+        const paid = order.payment?.verified === true && order.payment?.status === 'COMPLETED';
+        const qualifiesForPlatinum = paid && order.payment.environment === 'live' &&
+          order.payment.currency === 'USD' && order.payment.amountCents === order.priceCents &&
+          order.captureId && order.captureId === order.payment.captureId &&
+          order.deliveryPath && !order.reviewRequired;
+        if (qualifiesForPlatinum) verifiedCaptures.add(order.captureId);
+        publicOrders.push({
+          id:order.id, title:String(order.plan?.title || order.plan?.songTitle || 'Music Video').slice(0,120),
+          createdAt:order.createdAt || null,
+          paymentStatus:paid?'completed':'pending',
+          videoStatus:order.reviewRequired?(store.resolution(order.id)?.kind==='failed'?'failed':'needs-review'):order.deliveryPath?'completed':order.jobId?'processing':paid?'queued':'pending',
+          resultUrl:paid?'/cinema.html?order='+encodeURIComponent(order.id):null,
+          qualifiesForPlatinum:!!qualifiesForPlatinum
+        });
+      }
+      publicOrders.sort((a,b)=>(Date.parse(b.createdAt)||0)-(Date.parse(a.createdAt)||0));
+      const authoritative = store?.rewards(customer.id,{liveEnabled:liveRewardsEnabled()});
       return res.json({
         ok: true,
         orders: publicOrders,
+        ...(authoritative?{loyalty:{
+          ...authoritative,
+          historicalQualifyingVideos:verifiedCaptures.size,
+          historicalReconciliationNeeded:verifiedCaptures.size>authoritative.qualifyingVideos
+        }}:{
         loyalty: {
           program: 'Platinum Hitmaker',
           qualifyingVideos: qualifyingCount,
@@ -191,7 +215,7 @@ export function createCustomerOrderHistoryRouter({
             : 'In progress',
           discountActive: false,
           discountPercent: 0
-        }
+        }})
       });
     } catch (error) {
       console.error(

@@ -1,0 +1,22 @@
+name: Premiere offline integration
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run test:premiere
+        env:
+          ENABLE_PAID_GENERATION: 'false'
+          CUTLOOPZ_LIVE_CHECKOUT_ENABLED: 'false'
+          CUTLOOPZ_MEMBERSHIP_CHECKOUT_ENABLED: 'false'

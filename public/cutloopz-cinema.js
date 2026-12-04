@@ -11,10 +11,43 @@
    if(response.status===401){location.replace('/account.html?return=cinema&order='+encodeURIComponent(order));return;}
    if(!response.ok)throw Error('Order unavailable');
    const result=await response.json();status.textContent=result.message||'Production status unavailable';
+   if(result.state==='unavailable')expired.hidden=false;
    if(!result.canPlay)return;
+   if(Number.isFinite(Date.parse(result.expiresAt)))status.textContent+=' Download by '+new Date(result.expiresAt).toLocaleString()+'.';
    const base='/api/customer/videos/'+encodeURIComponent(order);
-   video.addEventListener('loadedmetadata',()=>{empty.hidden=true;expired.hidden=true;video.classList.add('is-ready');download.href=base+'/download';download.hidden=false;});
-   video.addEventListener('error',()=>{expired.hidden=false;download.hidden=true;status.textContent='Video unavailable or expired.';});
+   const social=document.getElementById('cinemaSocial'), deviceShare=document.getElementById('cinemaDeviceShare');
+   const socialStatus=document.getElementById('cinemaSocialStatus');
+   let shareFile=null;
+   function clearFile(){shareFile=null;deviceShare.textContent='Prepare video for device sharing';}
+   window.addEventListener('pagehide',clearFile);
+   if(typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&typeof File==='function'&&
+     navigator.canShare({files:[new File([''],'CutLoopz.mp4',{type:'video/mp4'})]})){
+    deviceShare.hidden=false;
+    deviceShare.addEventListener('click',async()=>{
+     if(shareFile){
+      try{await navigator.share({files:[shareFile],title:'CutLoopz Music Video'});socialStatus.textContent='Video handed to your selected app.';}
+      catch(e){if(e.name!=='AbortError')socialStatus.textContent='Sharing did not open. Use Download video instead.';}
+      return;
+     }
+     const sizeLimit=32*1024*1024;
+     deviceShare.disabled=true;socialStatus.textContent='Getting your MP4 ready…';
+     try{
+      const head=await fetch(base+'/download',{method:'HEAD',credentials:'same-origin',cache:'no-store',redirect:'error'});
+      const size=Number(head.headers.get('Content-Length'));
+      if(!head.ok||!Number.isSafeInteger(size)||size<1||size>sizeLimit)throw Error('Size unavailable or unsupported');
+      const response=await fetch(base+'/download',{credentials:'same-origin',cache:'no-store',redirect:'error'});
+      if(!response.ok||response.headers.get('Content-Type')!=='video/mp4'||Number(response.headers.get('Content-Length'))!==size)throw Error('Video unavailable');
+      const clip=await response.blob();
+      if(clip.size!==size||social.hidden)throw Error('Video unavailable');
+      shareFile=new File([clip],'CutLoopz-Music-Video.mp4',{type:'video/mp4'});
+      if(!navigator.canShare({files:[shareFile]})){clearFile();throw Error('File unsupported');}
+      deviceShare.textContent='Share MP4 with an app';socialStatus.textContent='Ready. Tap Share MP4 with an app to choose where it goes.';
+     }catch{socialStatus.textContent='Device sharing is unavailable for this file. Download the video and upload it to your platform instead.';}
+     finally{deviceShare.disabled=false;}
+    });
+   }
+   video.addEventListener('loadedmetadata',()=>{empty.hidden=true;expired.hidden=true;video.classList.add('is-ready');download.href=base+'/download';download.hidden=false;social.hidden=false;});
+   video.addEventListener('error',()=>{expired.hidden=false;empty.hidden=false;video.classList.remove('is-ready');download.hidden=true;social.hidden=true;clearFile();status.textContent='Video unavailable or expired.';});
    video.src=base+'/play';
   }).catch(()=>{status.textContent='Unable to access this production. Please try again.';});
   return;

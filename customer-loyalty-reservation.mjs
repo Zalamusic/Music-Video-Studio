@@ -61,3 +61,43 @@ export function redeemVerifiedLoyaltyPayment(db,userId,orderId){
   db.exec('COMMIT');return row;
  }catch(e){db.exec('ROLLBACK');throw e;}
 }
+
+// Production helpers. Reservation and price are written in the same transaction
+// as new order creation; redemption and verified payment commit together.
+export function initializeAutomaticLoyalty(db){
+ db.exec(`CREATE TABLE IF NOT EXISTS loyalty_reservations(userId TEXT PRIMARY KEY,orderId TEXT NOT NULL UNIQUE,priceCents INTEGER NOT NULL,createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+ CREATE TABLE IF NOT EXISTS loyalty_redemptions(userId TEXT PRIMARY KEY,orderId TEXT NOT NULL UNIQUE,captureId TEXT NOT NULL UNIQUE,redeemedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+ CREATE INDEX IF NOT EXISTS orders_loyalty_user_idx ON orders(userId)`);
+}
+function qualifyingHistory(db,userId){
+ return qualifyingCaptureIds(db.prepare('SELECT * FROM orders WHERE userId=? AND payment IS NOT NULL AND deliveryPath IS NOT NULL AND reviewRequired=0').all(userId)
+  .map(o=>({...o,payment:JSON.parse(o.payment)})),userId);
+}
+export function reserveAutomaticLoyalty(db,userId,orderId){
+ if(db.prepare('SELECT 1 FROM loyalty_redemptions WHERE userId=?').get(userId)||db.prepare('SELECT 1 FROM loyalty_reservations WHERE userId=?').get(userId)||qualifyingHistory(db,userId).length<6)return null;
+ const order=db.prepare('SELECT priceCents FROM orders WHERE id=? AND userId=? AND paypalId IS NULL AND captureId IS NULL AND payment IS NULL').get(orderId,userId);
+ if(!order)throw Error('Unavailable reward order');
+ const priceCents=discountedPriceCents(order.priceCents);
+ db.prepare('INSERT INTO loyalty_reservations(userId,orderId,priceCents) VALUES(?,?,?)').run(userId,orderId,priceCents);
+ db.prepare('UPDATE orders SET priceCents=? WHERE id=?').run(priceCents,orderId);
+ return priceCents;
+}
+export function commitAutomaticLoyalty(db,userId,orderId,captureId){
+ const reservation=db.prepare('SELECT 1 FROM loyalty_reservations WHERE userId=? AND orderId=?').get(userId,orderId);
+ if(!reservation)return;
+ const prior=db.prepare('SELECT orderId,captureId FROM loyalty_redemptions WHERE userId=?').get(userId);
+ if(prior){if(prior.orderId===orderId&&prior.captureId===captureId)return;throw Error('Reward redemption conflict');}
+ const verified=inspectLoyaltyPayment(db,userId,orderId);
+ if(verified.status!=='VERIFIED_DISCOUNTED_PAYMENT'||verified.captureId!==captureId)throw Error('Verified discounted payment required');
+ db.prepare('INSERT INTO loyalty_redemptions(userId,orderId,captureId) VALUES(?,?,?) ON CONFLICT(userId) DO NOTHING').run(userId,orderId,captureId);
+ const redeemed=db.prepare('SELECT orderId,captureId FROM loyalty_redemptions WHERE userId=?').get(userId);
+ if(redeemed?.orderId!==orderId||redeemed.captureId!==captureId)throw Error('Reward redemption conflict');
+}
+export function getAutomaticLoyalty(db,userId,{legacyCaptureIds=[],liveEnabled=false}={}){
+ const qualifyingVideos=new Set([...qualifyingHistory(db,userId),...legacyCaptureIds]).size;
+ const redeemed=db.prepare('SELECT orderId FROM loyalty_redemptions WHERE userId=?').get(userId);
+ const reserved=db.prepare('SELECT orderId,priceCents FROM loyalty_reservations WHERE userId=?').get(userId);
+ const platinumUnlocked=qualifyingVideos>=6||!!redeemed;
+ const rewardStatus=redeemed?'redeemed':reserved?'reserved':platinumUnlocked?(liveEnabled?'available':'eligibility-reached'):'in-progress';
+ return {program:'Platinum Hitmaker',qualifyingVideos,requiredVideos:6,progress:Math.min(6,qualifyingVideos),platinumUnlocked,rewardStatus,discountActive:liveEnabled&&(rewardStatus==='available'||rewardStatus==='reserved'),discountPercent:20,reservedOrderId:redeemed?null:reserved?.orderId??null,reservedPriceCents:redeemed?null:reserved?.priceCents??null};
+}
