@@ -13,7 +13,7 @@ import {createMediaIntake} from './customer-media-intake.mjs';
 import {createDirectProductionPlanner} from './customer-direct-production.mjs';
 import {createOcme} from './intelligence/ocme.mjs';
 import {productionMode,configuredProductionBudget} from './customer-production-capabilities.mjs';
-import {fingerprint,stageId,supportedKeys} from './intelligence/oacaa/canonical.mjs';
+import {fingerprint,sha256,stageId,supportedKeys} from './intelligence/oacaa/canonical.mjs';
 import {startFilmResearchRuntime} from './intelligence/oacaa/film-research-runtime.mjs';
 import {attestVariableInputs,makeVariableRenderSnapshot,variableRenderer} from './customer-variable-production.mjs';
 import {isSameCustomerOrigin} from './customer-request-origin.mjs';
@@ -122,9 +122,18 @@ export async function createCustomerObinPreparation({root,env=process.env,clock=
    const x=normalized(body),digest=fingerprint(x),userId=user.id;
    const scopeKey=userId+':'+x.requestId;
    const ownerId=env.CUTLOOPZ_OWNER_USER_ID||env.CUTLOOPZ_NOTIFICATION_OWNER_ID;
-   const vocalPilot=!!(automaticStem&&ownerId===userId&&x.durationSeconds>=15&&x.durationSeconds<=60&&
-    ['hybrid','performance'].includes(x.productionStyle)&&env.CUTLOOPZ_OACAA_VARIABLE_RENDERER_ENABLED==='true');
-   const canRefreshVocal=vocalPilot&&await pilotVocalGrant({root,ownerId:userId,preparationId:x.requestId,requireLeadIsolationReview,clock});
+   const ownerVariable=ownerId===userId&&env.CUTLOOPZ_OACAA_VARIABLE_RENDERER_ENABLED==='true';
+   const wantsPerformance=['hybrid','performance'].includes(x.productionStyle);
+   const considerSinging=wantsPerformance||x.productionStyle==='auto';
+   const vocalEligibility=!ownerVariable||!considerSinging?'not-requested':
+    x.durationSeconds<15||x.durationSeconds>60?'outside-qualified-duration':
+    !priced||!Object.hasOwn(budget.prices,'ltx')?'no-verified-audio-driven-route':
+    !automaticStem||env.CUTLOOPZ_ISOLATED_STAGING!=='true'?'isolated-vocal-path-disabled':'available';
+   const vocalPilot=vocalEligibility==='available';
+   const cachedSnapshot=ownerVariable&&considerSinging?executable.get(userId,x.requestId):null;
+   const cachedVocalDigest=cachedSnapshot?JSON.parse(cachedSnapshot.payload)?.vocalCandidateDigest:null;
+   const canRefreshVocal=vocalPilot&&await pilotVocalGrant({root,ownerId:userId,preparationId:x.requestId,
+    ...(sha256(cachedVocalDigest)?{candidate:{candidateDigest:cachedVocalDigest}}:{}),requireLeadIsolationReview,clock});
    const prior=transaction(()=>{
     const t=clock();
     db.prepare('DELETE FROM obin_variable_snapshots WHERE EXISTS (SELECT 1 FROM obin_preparation a WHERE a.user=obin_variable_snapshots.user AND a.id=obin_variable_snapshots.id AND a.updated<?)').run(t-ttl);
@@ -133,7 +142,10 @@ export async function createCustomerObinPreparation({root,env=process.env,clock=
     if(row&&row.h!==digest)fail('These details changed. Start a fresh preparation.',409);
     if(row?.status==='complete'){
      const saved=JSON.parse(row.payload);
-     if(!(canRefreshVocal&&saved.vocalPilot?.status==='lead-and-start-frame-review-required'))return saved;
+     const newlyEligible=vocalPilot&&(!saved.vocalPilot||['no-verified-audio-driven-route','isolated-vocal-path-disabled'].includes(saved.vocalPilot.status));
+     const awaitingGrant=canRefreshVocal&&saved.vocalPilot?.status==='lead-and-start-frame-review-required';
+     const lostGrant=saved.vocalPilot?.status==='exact-local-stem-window-approved'&&(!vocalPilot||!canRefreshVocal);
+     if(!newlyEligible&&!awaitingGrant&&!lostGrant)return saved;
     }
     if(active.has(scopeKey)||active.size>=2)fail('OBIN is preparing another request. Try again shortly.',429);
     const count=db.prepare('SELECT count(*) AS n FROM obin_preparation WHERE user=? AND created>?').get(userId,t-rateWindow).n;
@@ -145,7 +157,8 @@ export async function createCustomerObinPreparation({root,env=process.env,clock=
    });
    if(prior)return prior;
    active.add(scopeKey);
-   let folder,controls,vocalReport,performanceAudioPath,vocalCandidateDigest;
+   let folder,controls,selectedVocal,performanceAudioPath,vocalCandidateDigest;
+   let vocalReport=ownerVariable?{status:vocalEligibility}:null;
    try{
     let media;
     try{media=await intake(user,x);}catch{fail('Your files could not be verified. Check the owned audio, photos and selected duration.');}
@@ -178,7 +191,7 @@ export async function createCustomerObinPreparation({root,env=process.env,clock=
        if(!candidate&&requireWordEvidence)vocalReport={status:'held-no-reliable-word-evidence'};
        if(candidate){
         if(await pilotVocalGrant({root,ownerId:userId,preparationId:x.requestId,candidate,requireLeadIsolationReview,clock})){
-         performanceAudioPath=candidatePath;vocalCandidateDigest=candidate.candidateDigest;
+         performanceAudioPath=candidatePath;vocalCandidateDigest=candidate.candidateDigest;selectedVocal=candidate;
          controls={approvedVocalStemPath:candidatePath,...pilotVocalControls(candidate)};
          vocalReport={status:'exact-local-stem-window-approved',window:candidate.window,weKnowLipSync:false};
         }else vocalReport={status:'lead-and-start-frame-review-required',candidateDigest:candidate.candidateDigest,window:candidate.window};
@@ -209,23 +222,33 @@ export async function createCustomerObinPreparation({root,env=process.env,clock=
        creativeDirection:pick(x.creativeDirection,3500).trim()||defaultBrief,lyrics:x.lyrics,genre:x.genre,subgenre:x.subgenre,
        vibe:x.vibe,productionStyle:x.productionStyle,creativeDirectionMode:x.creativeDirectionMode}}});
     }catch{ /* Owned input stays safe; explicitly report a held preflight, never a qualified substitute. */ }
+    const preview=summary(exec,x,priced);
+    const voiced=exec?.contract?.shots?.filter(s=>s.lipSync==='isolated-vocal'||s.engine==='ltx')??[];
+    const exactVocal=!!(selectedVocal&&voiced.length===1&&voiced[0].lipSync==='isolated-vocal'&&voiced[0].engine==='ltx'&&
+     voiced[0].startMs===selectedVocal.window.startMs&&voiced[0].endMs===selectedVocal.window.endMs&&
+     voiced[0].firstFrameReferenceId===selectedVocal.referenceId&&voiced[0].sourceMs===voiced[0].endMs-voiced[0].startMs&&
+     voiced[0].trimInMs===0&&voiced[0].trimOutMs===0);
+    // An approved window must survive the entire planning path. A known
+    // candidate pending approval may not silently become a picture-only quote.
+    if(selectedVocal&&!exactVocal)vocalReport={status:'locked-vocal-window-not-in-plan',window:selectedVocal.window};
+    const vocalsAllowQuote=(!vocalReport||vocalReport.status!=='lead-and-start-frame-review-required')&&
+     (selectedVocal?exactVocal:!wantsPerformance&&!sha256(cachedVocalDigest)&&voiced.length===0);
     let frozenPlan=null;
-    // Preview is allowed with paid disabled, but only the operator-appointed
-    // artist may obtain an executable qualification digest.
-    if(priced&&exec?.contract&&ownerId===userId&&env.CUTLOOPZ_OACAA_VARIABLE_RENDERER_ENABLED==='true'&&
-      !x.wardrobeAssignments&&x.creativeDirection.length<=3500){
+    if(priced&&exec?.contract&&ownerVariable&&vocalsAllowQuote&&!x.wardrobeAssignments&&x.creativeDirection.length<=3500){
      try{
       const mediaProof=await attestVariableInputs(root,{...media,...(performanceAudioPath?{performanceAudioPath}:{})});
       frozenPlan=makeVariableRenderSnapshot({executive:exec,mediaProof,prices:budget.prices,durationSeconds:x.durationSeconds,
        format:x.format,preparationId:x.requestId,vocalCandidateDigest});
      }catch{/* Unsupported plan remains a preview, never silently converted. */}
     }
-    const response={...summary(exec,x,priced),preparationId:x.requestId,renderer:'existing-fixed-production',
-     quoteRequiredForVariable:true,checkReadyForLegacy:true,...(vocalReport?{vocalPilot:vocalReport}:{}),
+    const response={...preview,preparationId:x.requestId,renderer:'existing-fixed-production',
+     quoteRequiredForVariable:true,checkReadyForLegacy:true,...(vocalReport?{vocalPilot:{...vocalReport,
+      plannedSingingShots:exactVocal?1:0,providerExecutionVerified:false}}:{}),
      ...(frozenPlan?{variableQualification:{renderer:variableRenderer,reviewDigest:frozenPlan.reviewDigest,
       estimatedRenderUSD:frozenPlan.estimatedMicros/1e6,dispatchApproved:false}}:{})};
     transaction(()=>{
      if(frozenPlan)writeExecutable.run(userId,x.requestId,JSON.stringify(frozenPlan));
+     else db.prepare('DELETE FROM obin_variable_snapshots WHERE user=? AND id=?').run(userId,x.requestId);
      update.run('complete',JSON.stringify(response),clock(),userId,x.requestId);
     });
     // Keep the response independent of research availability and do not enqueue
@@ -253,7 +276,8 @@ export async function createCustomerObinPreparation({root,env=process.env,clock=
    if(proof.renderer===variableRenderer){
     const saved=executable.get(user.id,x.requestId);
     const snapshot=saved?JSON.parse(saved.payload):null;
-    if(!snapshot||snapshot.reviewDigest!==proof.reviewDigest||env.CUTLOOPZ_OACAA_VARIABLE_RENDERER_ENABLED!=='true')
+    if(!snapshot||snapshot.reviewDigest!==proof.reviewDigest||JSON.parse(row.payload)?.variableQualification?.reviewDigest!==proof.reviewDigest||
+      env.CUTLOOPZ_OACAA_VARIABLE_RENDERER_ENABLED!=='true')
      fail('Variable shot approval is missing or changed. Review this exact production again.',409);
     return {preparationId:x.requestId,acceptedRenderer:proof.renderer,variableTimelineApproved:false,snapshot};
    }

@@ -15,10 +15,11 @@ export function createWorkerVocalPreflight({root,env=process.env,prepareStem,val
   if(!approvedOrder.ownerAuthorization||!separate)throw Error('The approved singing job requires isolated staging with local stem preparation');
   const snap=requireVariableRenderSnapshot(plan.oacaaVariable);
   if(snap.durationSeconds!==plan.durationSeconds||!sha256(snap.mediaProof.isolatedVocal))throw Error('Missing exact approved vocal');
-  if(env.CUTLOOPZ_REQUIRE_PILOT_LEAD_EVIDENCE==='true'&&
+  const requireLeadIsolationReview=env.CUTLOOPZ_REQUIRE_PILOT_LEAD_EVIDENCE==='true';
+  if((requireLeadIsolationReview||snap.vocalCandidateDigest)&&
     (!sha256(snap.vocalCandidateDigest)||!await pilotVocalGrant({root,ownerId:approvedOrder.userId,preparationId:snap.preparationId,
-     candidate:{candidateDigest:snap.vocalCandidateDigest},requireLeadIsolationReview:true})))
-   throw Error('Exact lead-only interference evidence is absent or expired');
+     candidate:{candidateDigest:snap.vocalCandidateDigest},requireLeadIsolationReview})))
+   throw Error('Exact lead and starting frame approval is absent, changed, or expired');
   const file=path.join(root,'customer-vocals',snap.preparationId,'vocals.wav');
   if(plan.performanceAudioPath!==file)throw Error('Unbound worker vocal path');
   const options={root,expectedSha256:snap.mediaProof.isolatedVocal,durationSeconds:plan.durationSeconds,requireAligned:true,env};

@@ -2,6 +2,7 @@
 // Worker: reuse exact receipt-bound picture, review local/trusted evidence.
 // Optional named operator: request a separately scoped sampled opinion. The
 // worker never calls that port, and sampled opinions never qualify a shot.
+import {footageBoundaryAbsence,footageDimensions,validFootageQualityPolicy} from './intelligence/oacaa/footage-quality-policy.mjs';
 import {compareContinuityMedia} from './intelligence/oacaa/continuity-media.mjs';
 import {normalizeContinuityIntent,writeContinuityState} from './intelligence/oacaa/continuity-state.mjs';
 import {createShotEvidenceConsensus} from './intelligence/oacaa/shot-evidence-consensus.mjs';
@@ -63,13 +64,31 @@ async function writeOnce(folder,name,value){
  return checked(dest,{json:true});
 }
 export const variableQualityDimensions=Object.freeze(['identity','wardrobe','environment','camera','human-motion','background-purpose','physical-interaction','original-score','editorial']);
-export function createVariableQuality({root,adapter,clock=Date.now,inspectors=[],semanticReview}={}){
+export const fixedOwnerFootageSnapshotKind='obin-fixed-owner-footage-v1';
+function assertFixedQualityOnly(snapshot){
+ const {reviewDigest,...body}=snapshot??{};
+ if(body.kind!==fixedOwnerFootageSnapshotKind||!supportedKeys(body,['kind','shots'])||!sha256(reviewDigest)||fingerprint(body)!==reviewDigest||
+  !Array.isArray(body.shots)||body.shots.length<1||body.shots.length>72||new Set(body.shots.map(x=>x?.id)).size!==body.shots.length||
+  body.shots.some((x,i)=>!supportedKeys(x,['id','renderKey','continuity','footageQuality'])||typeof x.id!=='string'||
+   !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$/.test(x.id)||!sha256(x.renderKey)||
+   x.footageQuality?.expectedLeadCount!==1||!validFootageQualityPolicy(x.footageQuality,body.shots[i-1]?.footageQuality)||
+   (x.continuity!==undefined&&(x.continuity?.sceneId!==x.id||fingerprint(normalizeContinuityIntent(x.continuity))!==fingerprint(x.continuity)||
+    (i?x.continuity.mode==='opening'||x.continuity.previousSceneId!==body.shots[i-1].id:x.continuity.mode!=='opening')))))
+  throw Error('Unbound fixed-grid owner footage qualification');
+}
+export function createVariableQuality({root,adapter,clock=Date.now,inspectors=[],semanticReview,qualityOnlySnapshot=false}={}){
  if(!path.isAbsolute(root||'')||path.resolve(root)!==root||typeof adapter?.download!=='function')throw Error('Private variable quality tools required');
+ if(typeof qualityOnlySnapshot!=='boolean'||qualityOnlySnapshot&&semanticReview!==undefined)throw Error('Fixed owner footage QA supports private local and exact qualified inspector evidence only');
  if(semanticReview!==undefined&&(!supportedKeys(semanticReview,['coordinator','ledger','authorize'])||
   typeof semanticReview.authorize!=='function'||!semanticReview.ledger||!semanticReview.coordinator))
   throw Error('Semantic review requires separately scoped operator authority and reasoning budget');
  const consensus=createShotEvidenceConsensus({inspectors,clock});
  function context(job,clip){
+  if(qualityOnlySnapshot){
+   assertFixedQualityOnly(job?.oacaaVariable);
+   if(job.oacaaVariable.shots.length!==job.clips?.length||job.oacaaVariable.shots[clip.number-1]?.renderKey!==clip.variableRenderKey)
+    throw Error('Unbound fixed-grid owner clip');
+  }else if(job?.oacaaVariable?.kind===fixedOwnerFootageSnapshotKind)throw Error('Fixed owner QA is not a variable dispatch snapshot');
   if(!uuid(job.id)||!uuid(job.variableOrder?.id)||!receipt(clip.pilotId)||!sha256(clip.variableRenderKey)||
      !sha256(job.oacaaVariable?.reviewDigest)||!Number.isSafeInteger(clip.number)||clip.number<1||clip.number>72)
    throw Error('Unknown variable shot quality scope');
@@ -104,9 +123,18 @@ export function createVariableQuality({root,adapter,clock=Date.now,inspectors=[]
  function requiredFor(clip){
   return clip.intelligence?.singing?[...variableQualityDimensions,'artist-lip-sync']:variableQualityDimensions;
  }
- function fullRequest(x,clip,assetDigest){
-  const required=requiredFor(clip),requestDigest=fingerprint({...x,assetDigest,required});
-  return {version:1,requestDigest,assetDigest,required,...x};
+ function policyFor(job,clip){
+  const s=job.oacaaVariable?.shots?.[clip.number-1];
+  if(s?.footageQuality===undefined)return null;
+  if(s.renderKey!==clip.variableRenderKey)throw hold();
+  if(!qualityOnlySnapshot)requireVariableRenderSnapshot(job.oacaaVariable);
+  return s.footageQuality;
+ }
+ function fullRequest(x,clip,assetDigest,policy){
+  const required=[...requiredFor(clip),...footageDimensions(policy)];
+  const binding=policy?{footagePolicyDigest:fingerprint(policy)}:{};
+  const requestDigest=fingerprint({...x,assetDigest,required,...binding});
+  return {version:1,requestDigest,assetDigest,required,...x,...binding};
  }
  async function ensureExactCopy(file,cached,assetDigest){
   if(!safePrivate(root,file)||await checked(file)!==assetDigest||await checked(cached)!==assetDigest)throw hold();
@@ -118,7 +146,7 @@ export function createVariableQuality({root,adapter,clock=Date.now,inspectors=[]
   const snapshot=requireVariableRenderSnapshot(job.oacaaVariable),shot=snapshot.shots[clip.number-1];
   if(shot?.renderKey!==clip.variableRenderKey)throw Error('Approved snapshot does not bind this shot');
   const folder=await shotFolder(job,clip),cached=path.join(folder,'render.mp4'),assetDigest=await checked(cached);
-  const request=fullRequest(x,clip,assetDigest),video=specFor(clip,cached,assetDigest);
+  const policy=policyFor(job,clip),request=fullRequest(x,clip,assetDigest,policy),video=specFor(clip,cached,assetDigest);
   const paths=job.photoPaths?.length?job.photoPaths:[job.photoPath];
   const refIndex=shot.frame??shot.refIndices[0];
   const refId='ref-'+(refIndex+1);
@@ -132,7 +160,8 @@ export function createVariableQuality({root,adapter,clock=Date.now,inspectors=[]
     contract:{kind:'oacaa-variable-timeline',sendAllowed:false,contractFingerprint:snapshot.timelineFingerprint,
      shots:[{id:shot.id,renderKey:shot.renderKey,referenceIds:[refId],firstFrameReferenceId:refId,trimInMs:0,
       startMs:shot.startMs,endMs:shot.endMs,lipSync:shot.singing?'isolated-vocal':'none'}]},
-    preview:{plan:{scenes:[{id:shot.id,camera:clip.intelligence?.cinematography,extras:clip.intelligence?.blocking?.extras??[]}]},
+    preview:{plan:{scenes:[{id:shot.id,camera:clip.intelligence?.cinematography,extras:clip.intelligence?.blocking?.extras??[],
+      ...(policy?{maximumLeadInstances:policy.expectedLeadCount}: {})}]},
       planningInput:{references:[{id:refId,privateFingerprint:reference.expectedSha256}]}}}};
   const input={planning:{order:{plan:{photoPaths:paths}}},assets:[video],
    observedShots:[{assetId:video.id,shotId:shot.id,expectedSha256:assetDigest}]};
@@ -226,15 +255,19 @@ export function createVariableQuality({root,adapter,clock=Date.now,inspectors=[]
    const folder=await shotFolder(job,clip),x=context(job,clip),cached=path.join(folder,'render.mp4');
    const assetDigest=await checked(cached);
    await ensureExactCopy(file,cached,assetDigest);
-   const request=fullRequest(x,clip,assetDigest),{requestDigest,required}=request;
+   const policy=policyFor(job,clip);
+   const request=fullRequest(x,clip,assetDigest,policy),{requestDigest,required}=request;
    const ticket=await writeOnce(folder,'quality-request.json',request);
    if(fingerprint(ticket)!==fingerprint(request))throw hold();
    await confirmLocal(file,clip,job,assetDigest).catch(()=>{throw hold();});
    const {state:boundary,priorFile}=await checkBoundary(job,clip,{folder,cached,proof:assetDigest}).catch(()=>{throw hold();});
    const continuing=boundary.intended.mode==='continue';
-   const crossShot=continuing?['action-continuity','spatial-continuity','screen-direction','emotional-progression']:[];
-   if(continuing){
-    const pairRequest={version:1,stateDigest:boundary.stateDigest,previousAssetDigest:boundary.previous.assetDigest,currentAssetDigest:assetDigest,required:crossShot};
+   const crossShot=[...(continuing?['action-continuity','spatial-continuity','screen-direction','emotional-progression']:[]),
+    ...(policy&&priorFile?footageDimensions(policy,{adjacent:true}).filter(d=>!required.includes(d)):[])];
+   const previousPolicy=job.oacaaVariable?.shots?.[clip.number-2]?.footageQuality??null;
+   const policyBinding=policy?{footagePolicyDigest:fingerprint([previousPolicy,policy])}:{};
+   if(crossShot.length){
+    const pairRequest={version:1,stateDigest:boundary.stateDigest,previousAssetDigest:boundary.previous.assetDigest,currentAssetDigest:assetDigest,required:crossShot,...policyBinding};
     const saved=await writeOnce(folder,'continuity-request-'+boundary.stateDigest+'.json',pairRequest);
     if(fingerprint(saved)!==fingerprint(pairRequest))throw hold();
    }
@@ -248,9 +281,11 @@ export function createVariableQuality({root,adapter,clock=Date.now,inspectors=[]
    const advisories=await activeSampledConcerns(folder,requestDigest,assetDigest);
    const concerns=advisories.flatMap(x=>x.concerns);
    const semantic=[...required.filter(k=>!['original-score','editorial'].includes(k)),...crossShot];
-   const auto=await consensus.evaluate({file,clip,job,scope:priorFile?{...x,previousFile:priorFile,previousAssetDigest:boundary.previous.assetDigest,
-     continuityStateDigest:boundary.stateDigest,intended:boundary.intended}:x,assetDigest,required:semantic,
-    requestDigest:fingerprint({...x,assetDigest,required:semantic,...(priorFile?{continuityStateDigest:boundary.stateDigest}:{})})});
+   const inspectorScope={...x,intended:boundary.intended,...(priorFile?{previousFile:priorFile,previousAssetDigest:boundary.previous.assetDigest,
+     continuityStateDigest:boundary.stateDigest}:{}),
+    ...(policy?{approvedFootagePolicy:policy,previousApprovedFootagePolicy:previousPolicy}: {})};
+   const auto=await consensus.evaluate({file,clip,job,scope:inspectorScope,assetDigest,required:semantic,
+    requestDigest:fingerprint({...x,assetDigest,required:semantic,...policyBinding,...(priorFile?{continuityStateDigest:boundary.stateDigest}:{})})});
    await ensureExactCopy(file,cached,assetDigest);
    if(priorFile&&await checked(priorFile)!==boundary.previous.assetDigest)throw hold();
    if(auto.verdict==='pass'||auto.verdict==='review'){
@@ -269,19 +304,24 @@ export function createVariableQuality({root,adapter,clock=Date.now,inspectors=[]
    }
    if(auto.checks?.some(x=>x.reason==='conflicting-evidence'))throw hold();
    const packet=await checked(path.join(folder,'quality-approval.json'),{json:true}).catch(missing);
-   if(packet?.version!==1||packet.requestDigest!==requestDigest||packet.assetDigest!==assetDigest||
+   if(packet?.version!==1||packet.requestDigest!==requestDigest||packet.assetDigest!==assetDigest||(policy&&packet.footagePolicyDigest!==request.footagePolicyDigest)||
     packet.independentFullFootageReview!==true||typeof packet.reviewer!=='string'||!/^[a-zA-Z0-9_-]{4,128}$/.test(packet.reviewer)||
     !Number.isSafeInteger(packet.expiresAt)||packet.expiresAt<=clock())throw hold();
    if(packet.verdict==='reject'&&['minimax','kling'].includes(clip.engine)&&Object.hasOwn(variableCorrectionNotes,packet.defect)&&required.includes(packet.defect))
     return {verdict:'review',issues:[packet.defect],proof:'independent-exact-clip-rejected'};
    if(!packet.checks||Object.keys(packet.checks).length!==required.length||required.some(k=>!['pass','not-applicable'].includes(packet.checks[k]))||
-    ['identity','wardrobe','environment','camera','human-motion','original-score','editorial',...(clip.intelligence?.singing?['artist-lip-sync']:[])]
+    ['identity','wardrobe','environment','camera','human-motion','original-score','editorial',...footageDimensions(policy),...(clip.intelligence?.singing?['artist-lip-sync']:[])]
      .some(k=>packet.checks[k]!=='pass'))throw hold();
-   if(continuing){
+   if(crossShot.length){
     const pair=await checked(path.join(folder,'continuity-approval-'+boundary.stateDigest+'.json'),{json:true}).catch(missing);
     if(pair?.version!==1||pair.stateDigest!==boundary.stateDigest||pair.previousAssetDigest!==boundary.previous.assetDigest||
      pair.currentAssetDigest!==assetDigest||pair.independentFullBoundaryReview!==true||typeof pair.reviewer!=='string'||!/^[a-zA-Z0-9_-]{4,128}$/.test(pair.reviewer)||
-     !Number.isSafeInteger(pair.expiresAt)||pair.expiresAt<=clock()||crossShot.some(d=>pair.checks?.[d]!=='pass'))throw hold();
+     (policy&&pair.footagePolicyDigest!==policyBinding.footagePolicyDigest)||
+     !Number.isSafeInteger(pair.expiresAt)||pair.expiresAt<=clock())throw hold();
+    if(pair.verdict==='reject'&&crossShot.includes(pair.defect)&&['minimax','kling'].includes(clip.engine)&&Object.hasOwn(variableCorrectionNotes,pair.defect))
+     return {verdict:'review',issues:[pair.defect],proof:'independent-exact-adjacent-footage-rejected'};
+    if(crossShot.some(d=>pair.checks?.[d]!=='pass'&&!(Object.hasOwn(footageBoundaryAbsence,d)&&
+      pair.checks?.[d]==='not-applicable'&&pair.absence?.[d]===footageBoundaryAbsence[d])))throw hold();
    }
    if(concerns.length&&packet.sampledConcernDigest!==fingerprint(advisories))throw hold();
    await ensureExactCopy(file,cached,assetDigest);

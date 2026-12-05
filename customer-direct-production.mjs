@@ -170,7 +170,20 @@ export function createDirectProductionPlanner({root,env=process.env,fetchImpl=fe
     return p.prompt.length+note.length<=2000?{...p,prompt:p.prompt+note}:p;
    });
   }
-  return applyWardrobeAndFrames({...plan,artistName:draft.artistName,directionMethod,ocmeIntentMode:draft.creativeDirectionMode,...(performanceStem?.audioPath&&plan.sceneIntelligence.some(x=>x.cinematography?.singing)?{performanceAudioPath:performanceStem.audioPath}:{})},draft);
+  const plannedSinging=plan.sceneIntelligence.filter((x,i)=>x.cinematography?.singing===true&&plan.sceneEngines[i]==='ltx').length;
+  const pictureOnly=['story','short-film'].includes(draft.productionStyle);
+  const activity=analysis.beats.some(b=>b.vocalActivity===true)?'measured':
+   analysis.beats.some(b=>b.vocalActivity===false)?'none-detected':'unknown';
+  const singingReason=pictureOnly?'picture-only-style':plannedSinging?'audio-driven-shots-planned':
+   !Object.hasOwn(current,'ltx')?'no-verified-audio-driven-route':
+   !routeBudget.hasPerformance?'audio-route-outside-reserved-budget':
+   activity==='unknown'?'no-local-vocal-activity-evidence':
+   activity==='none-detected'?'no-local-vocal-activity-detected':'no-singing-shot-fit';
+  // Persist only the diagnostic enum and count in the existing scene job, not
+  // the stem/analyser paths, lyrics, exact audio ranges or private IDs.
+  const firstScene=plan.sceneIntelligence[0];
+  firstScene.directing={...firstScene.directing,vocalPlanning:{style:draft.productionStyle,activity,reason:singingReason,plannedSingingShots:plannedSinging}};
+  return applyWardrobeAndFrames({...plan,artistName:draft.artistName,directionMethod,ocmeIntentMode:draft.creativeDirectionMode,...(performanceStem?.audioPath&&plannedSinging?{performanceAudioPath:performanceStem.audioPath}:{})},draft);
  };
  const preview=createAdvancedMusicPlanner({...advancedOptions,root,env,fetchImpl,budget,ocme,evidence:oacaaOptions.evidence,legacyAnalyze:analyze,preparePerformanceStem});
  // Private staging review only. The existing paid-order callback never invokes this.

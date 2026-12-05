@@ -3,7 +3,7 @@ import test from 'node:test';
 import {randomUUID} from 'node:crypto';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {mkdtemp,rm,readFile} from 'node:fs/promises';
+import {mkdtemp,mkdir,rm,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {fingerprint} from './intelligence/oacaa/canonical.mjs';
@@ -83,5 +83,30 @@ test('provider audio clip contains the exact requested end-exclusive samples, no
   assert.deepEqual(slice,full.subarray(5*2*24000,7*2*24000));
   assert.notDeepEqual(slice,full.subarray(0,slice.length));
   assert.ok((await readFile(input)).length>slice.length);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+
+test('scoped pilot authorization must still bind lead and starting frame immediately before the local worker validates audio',async()=>{
+ const dir=await mkdtemp(path.join(os.tmpdir(),'obin-worker-grant-'));
+ try{
+  const order=setup(dir),{reviewDigest,...body}=order.plan.oacaaVariable,candidateDigest=fingerprint('scoped pilot candidate');
+  const snapshot={...body,vocalCandidateDigest:candidateDigest};
+  order.plan.oacaaVariable={...snapshot,reviewDigest:fingerprint(snapshot)};
+  let validations=0;
+  const pre=createWorkerVocalPreflight({root:dir,env,attest,validateStem:async()=>{validations++;},prepareStem:async()=>assert.fail('wrongly regenerated')});
+  const grantDir=path.join(dir,'approved-manifests','pilot-vocal',order.userId);await mkdir(grantDir,{recursive:true,mode:0o700});
+  const grantFile=path.join(grantDir,snapshot.preparationId+'.json');
+  const grant={version:1,ownerId:order.userId,preparationId:snapshot.preparationId,candidateDigest,artistOnlyConfirmed:true,
+   startReferenceConfirmed:true,expiresAt:Date.now()+600000};
+  await assert.rejects(pre(order),/starting frame approval is absent/);
+  await writeFile(grantFile,JSON.stringify({...grant,expiresAt:Date.now()-5}),{mode:0o600});
+  await assert.rejects(pre(order),/starting frame approval is absent/);
+  await writeFile(grantFile,JSON.stringify({...grant,candidateDigest:fingerprint('unrelated')}),{mode:0o600});
+  await assert.rejects(pre(order),/starting frame approval is absent/);
+  assert.equal(validations,0);
+  await writeFile(grantFile,JSON.stringify(grant),{mode:0o600});
+  assert.equal(await pre(order),order.plan.performanceAudioPath);
+  assert.equal(validations,1);
  }finally{await rm(dir,{recursive:true,force:true});}
 });

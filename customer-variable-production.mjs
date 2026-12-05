@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {constants} from 'node:fs';
 import {open, lstat, realpath} from 'node:fs/promises';
 import path from 'node:path';
+import {footageQualityPolicy,validFootageQualityPolicy} from './intelligence/oacaa/footage-quality-policy.mjs';
 import {normalizeContinuityIntent} from './intelligence/oacaa/continuity-state.mjs';
 import {fingerprint,sha256} from './intelligence/oacaa/canonical.mjs';
 
@@ -93,7 +94,8 @@ export function makeVariableRenderSnapshot({executive,mediaProof,prices,duration
   const fadeMs=fade?fade.endMs-fade.startMs:undefined;
   if(fade)safe(fade.pictureOnly===true&&fade.atMs===s.endMs&&fade.endMs===s.endMs&&next.startMs===s.endMs&&
    !singing&&next.lipSync==='none'&&validLockedFade(fadeMs,ds,next.endMs-next.startMs),'Invalid approved picture fade');
-  body.shots.push({id:s.id,continuity,startMs:s.startMs,endMs:s.endMs,sourceMs:ds,engine:s.engine,refIndices,frame,singing,renderKey:s.renderKey,prompt:s.generatorPrompt,
+  const footageQuality=footageQualityPolicy(executive.preview,i,s);
+  body.shots.push({id:s.id,continuity,...(footageQuality?{footageQuality}:{}),startMs:s.startMs,endMs:s.endMs,sourceMs:ds,engine:s.engine,refIndices,frame,singing,renderKey:s.renderKey,prompt:s.generatorPrompt,
    purpose:String(old.objective??'').slice(0,160),phase:old.musicalSection??'unknown',...(old.camera?{camera:old.camera}:{}),
    ...(Array.isArray(old.extras)?{extras:old.extras.map(x=>x.id)}:{}),...(fallback?{fallback}:{}),
    entry:'cut',exit:fade?'fade-black':'cut',...(fade?{exitFadeMs:fadeMs}:{}),
@@ -122,6 +124,8 @@ export function requireVariableRenderSnapshot(snapshot,{prices,maximumUSD}={}){
     validLockedFade(s.exitFadeMs,s.sourceMs,body.shots[i+1].sourceMs))&&
    typeof s.prompt==='string'&&s.prompt.length>0&&s.prompt.length<=5000&&sha256(s.renderKey)&&cents(s.nominalCostMicros)&&
    (!prices||Object.hasOwn(prices,s.engine)&&cost(prices[s.engine],s.sourceMs)===s.nominalCostMicros),'Variable shot changed');
+  if(s.footageQuality!==undefined)
+   safe(validFootageQualityPolicy(s.footageQuality,body.shots[i-1]?.footageQuality),'Approved exact footage expectations changed');
   if(s.continuity!==undefined){
    const c=normalizeContinuityIntent(s.continuity);
    safe(fingerprint(c)===fingerprint(s.continuity)&&c.sceneId===s.id&&
@@ -170,6 +174,11 @@ export function createVariableAuthority({root,env=process.env,clock=Date.now}={}
    a.qualityGateApproved===true&&a.noAutomaticResubmit===true&&cents(a.maxTotalMicros)&&a.maxTotalMicros>=snapshot.estimatedMicros&&
    Number.isSafeInteger(a.expiresAt)&&a.expiresAt>now&&a.expiresAt<=now+86400000,
    'Exact provider cap, media, and quality authorization required');
+  const approvedLeadMultiplicity=snapshot.shots.filter(s=>s.footageQuality?.leadMultiplicityApproval).map(s=>({
+   shotId:s.id,approvalDigest:fingerprint(s.footageQuality.leadMultiplicityApproval)
+  }));
+  safe(Array.isArray(a.approvedLeadMultiplicity??[])&&fingerprint(a.approvedLeadMultiplicity??[])===fingerprint(approvedLeadMultiplicity),
+   'Exact intentional lead multiplicity requires a separate private approval');
   const endingFrameTargets=a.endingFrameTargets??[];
   safe(Array.isArray(endingFrameTargets)&&new Set(endingFrameTargets).size===endingFrameTargets.length&&
    endingFrameTargets.every(id=>snapshot.shots.some((s,i)=>i>0&&s.id===id&&s.engine==='kling'&&s.frame!==null&&
@@ -198,6 +207,12 @@ export const variableCorrectionNotes=Object.freeze({
  wardrobe:'Restore the approved wardrobe and continuity without changing the setting.',
  camera:'Restore the approved composition without changing cast, actions or edit time.',
  'background-purpose':'Use only approved background roles, with distinct, purposeful timing.',
+ 'lead-uniqueness':'Depict only the exact lead count authorized in the locked plan, normally one physically present lead. Remove unintended duplicates only; preserve explicitly approved multiples, supporting actors, wardrobe, position, and edit.',
+ 'wardrobe-continuity':'Match the exact approved shot garment and established adjacent look, including the lower garment length. If a change was expressly approved, show only that exact new look at the designated cut; never change it mid-shot.',
+ 'performance-purpose':'Perform the approved action and reaction instead of filler walking or repeated gestures. Preserve timing, storyline, lead identity and supporting marks.',
+ 'performance-variety':'Do not repeat the preceding entrance, walk or gesture. Carry action forward only as the approved story requires, without changing continuity or edit.',
+ 'shot-scale':'Restore the approved shot size, eyeline and framing; do not substitute a generic full-body shot for an approved facial close-up.',
+ 'planned-interaction':'Restore the exact approved interaction and its natural response using only the existing cast and marks. Do not invent contact, alter wardrobe, or change the cut.',
  'physical-interaction':'Keep approved marks, actions and geography; correct only the observed contact.',
 });
 export function createVariableCorrectionAuthority({root,clock=Date.now}={}){

@@ -1,11 +1,13 @@
 // This gate aggregates server-owned, separately qualified inspectors. It never
 // contacts a provider and never accepts user-authored findings or sampled AI
 // responses as independent evidence. Spending and publication remain separate.
+import {footageBoundaryAbsence} from './footage-quality-policy.mjs';
 import {fingerprint,sha256,stageId,supportedKeys} from './canonical.mjs';
 
 const dimensions=Object.freeze(['identity','wardrobe','environment','camera','human-motion','background-purpose',
- 'physical-interaction','original-score','editorial','artist-lip-sync','action-continuity','spatial-continuity','screen-direction','emotional-progression']);
-const boundaryDimensions=new Set(['action-continuity','spatial-continuity','screen-direction','emotional-progression']);
+ 'physical-interaction','original-score','editorial','artist-lip-sync','action-continuity','spatial-continuity','screen-direction','emotional-progression',
+ 'lead-uniqueness','wardrobe-continuity','performance-purpose','performance-variety','shot-scale','planned-interaction']);
+const boundaryDimensions=new Set(['action-continuity','spatial-continuity','screen-direction','emotional-progression','wardrobe-continuity','performance-variety']);
 const semantic=new Set(dimensions.filter(x=>!['original-score','editorial'].includes(x)));
 const validModes=new Set(['measurement','calibrated-full-coverage','sampled-observation']);
 const clipScopes=new Set(['exact-retained-clip','whole-approved-assembly','exact-adjacent-retained-clips']);
@@ -31,14 +33,20 @@ const qualifiers={
  'spatial-continuity':'physical-blocking-across-actual-cut',
  'screen-direction':'screen-axis-and-eyelines-across-actual-cut',
  'emotional-progression':'performance-beat-across-actual-cut',
+ 'lead-uniqueness':'physical-lead-instance-count-over-retained-clip',
+ 'wardrobe-continuity':'approved-wardrobe-transition-across-actual-cut',
+ 'performance-purpose':'approved-action-and-reaction-over-retained-clip',
+ 'performance-variety':'entrance-gesture-and-action-variety-across-actual-cut',
+ 'shot-scale':'approved-subject-scale-over-retained-clip',
+ 'planned-interaction':'approved-support-interaction-over-retained-clip',
 };
 const eligible=(d,e)=>{
  if(boundaryDimensions.has(d))return e.mode===fullMode&&e.coverage==='exact-adjacent-retained-clips'&&e.basis===qualifiers[d];
  if(semantic.has(d))return e.mode===fullMode&&e.coverage==='exact-retained-clip'&&e.basis===qualifiers[d];
  return e.mode===measurement&&e.coverage==='whole-approved-assembly'&&e.basis===qualifiers[d];
 };
-const canBeAbsent=new Set(['background-purpose','physical-interaction']);
-const applicableAbsence=d=>d==='background-purpose'?'no-background-characters-in-reviewed-clip':'no-physical-interaction-in-reviewed-clip';
+const canBeAbsent=new Set(['background-purpose','physical-interaction',...Object.keys(footageBoundaryAbsence)]);
+const applicableAbsence=d=>footageBoundaryAbsence[d]??(d==='background-purpose'?'no-background-characters-in-reviewed-clip':'no-physical-interaction-in-reviewed-clip');
 const guidance=Object.freeze({
  identity:'compare-exact-lead-references-and-lock-identity',
  wardrobe:'check-approved-wardrobe-and-intentional-changes',
@@ -53,6 +61,12 @@ const guidance=Object.freeze({
  'spatial-continuity':'compare-existing-marks-and-props-across-cut',
  'screen-direction':'verify-movement-and-eyelines-across-cut',
  'emotional-progression':'check-the-performance-beat-across-cut',
+ 'lead-uniqueness':'distinguish-physical-duplicate-from-reflection',
+ 'wardrobe-continuity':'inspect-garment-length-and-only-approved-cut-change',
+ 'performance-purpose':'compare-observed-performance-to-approved-purpose',
+ 'performance-variety':'check-for-repeat-entrances-or-filler-across-cut',
+ 'shot-scale':'compare-actual-framing-to-approved-shot-size',
+ 'planned-interaction':'verify-approved-cue-and-natural-response',
  'artist-lip-sync':'review-artist-aligned-vocal-and-mouth-with-exact-timing',
 });
 const fail=msg=>{throw Error('Shot evidence consensus: '+msg);};

@@ -17,7 +17,8 @@
     "test:oacaa": "node --test --test-concurrency=1 test-oacaa-timeline.mjs test-oacaa-ledger.mjs test-oacaa-specialists.mjs test-oacaa-evidence.mjs test-oacaa-constitution.mjs test-oacaa-integration.mjs",
     "test:visual-preproduction": "node --test --test-concurrency=1 test-visual-bibles.mjs test-visual-blocking.mjs test-visual-contact-sheet.mjs test-visual-memory.mjs test-visual-preproduction.mjs",
     "test:music-director": "node --test --test-concurrency=1 test-ocme-music-planning.mjs test-ocme-music-context.mjs test-ocme-music-direction.mjs",
-    "test:continuity": "node --test --test-concurrency=1 test-continuity-media.mjs test-continuity-state.mjs test-variable-continuity-frame.mjs test-obin-continuity-worker.mjs"
+    "test:continuity": "node --test --test-concurrency=1 test-continuity-media.mjs test-continuity-state.mjs test-variable-continuity-frame.mjs test-obin-continuity-worker.mjs",
+    "test:pilot-refinement": "node --test --test-concurrency=1 test-obin-pilot-coverage.mjs test-pilot-footage-quality.mjs test-obin-reviewed-film-incidents.mjs test-fixed-owner-film-qa.mjs"
   },
   "dependencies": {
     "@fal-ai/client": "^1.6.2",

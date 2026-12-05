@@ -26,14 +26,15 @@ export function createCustomerWorker({orders,experience,coordinator,assemble,ocm
    if(!o.jobId){await experience.dispatch(user,o.id);return {state:'dispatched'};}
    const j=await coordinator.read(o.jobId);
    if(j.status==='ready'){
-    if(j.oacaaVariable){
+    const gatedFootage=!!(j.oacaaVariable||j.strictOwnerFootage);
+    if(gatedFootage){
      const now=Date.now();
      for(const [id,until] of variableReviewCooldown)if(until<=now)variableReviewCooldown.delete(id);
      if(variableReviewCooldown.has(j.id))return {state:'awaiting-footage-qualification'};
     }
     let artifact;
     try{artifact=await assembleOne(j,o);}catch(e){
-     if(e?.code==='OBIN_VARIABLE_QA_WAITING'&&j.oacaaVariable){
+     if(e?.code==='OBIN_VARIABLE_QA_WAITING'&&gatedFootage){
       variableReviewCooldown.set(j.id,Date.now()+30000);
       return {state:'awaiting-footage-qualification'};
      }
@@ -46,7 +47,7 @@ export function createCustomerWorker({orders,experience,coordinator,assemble,ocm
      if(e.code!=='OBIN_SCENE_REJECTED'||!enabled()||!eligible(o)||typeof coordinator.retryRejected!=='function')throw e;
      try{await coordinator.retryRejected(j.id,{scene:e.scene,pilotId:e.pilotId,issues:e.issues});}
      catch(retry){
-      if(retry?.code==='OBIN_VARIABLE_QA_WAITING'&&j.oacaaVariable){
+      if(retry?.code==='OBIN_VARIABLE_QA_WAITING'&&gatedFootage){
        variableReviewCooldown.set(j.id,Date.now()+30000);
        return {state:'awaiting-correction-authorization'};
       }

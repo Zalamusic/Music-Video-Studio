@@ -1,5 +1,5 @@
 // Server-side bridge. Only trusted order storage and verified payment adapters may supply inputs.
-export function createCustomerProduction({orders,coordinator,prepare,prepareWorkerVocal,enabled=()=>false,ownerAuthorized=()=>false}) {
+export function createCustomerProduction({orders,coordinator,prepare,prepareWorkerVocal,ownerFootageQualityEnabled=false,enabled=()=>false,ownerAuthorized=()=>false}) {
  if(!orders?.get||!orders?.claim||!orders?.attach||!coordinator?.create||!coordinator?.read||!prepare) throw Error('Missing customer production dependencies');
  async function owned(user,id){const o=await orders.get(id);if(!user?.id||!o||o.userId!==user.id)throw Error('Order unavailable');return o;}
  async function start(user,id){
@@ -22,7 +22,8 @@ export function createCustomerProduction({orders,coordinator,prepare,prepareWork
   if(!enabled()||(authorization&&!ownerAuthorized(user.id,o)))throw Error('Production authorization changed');
   if(!Number.isFinite(o.renderBudgetUSD)||o.renderBudgetUSD<=0||o.renderBudgetUSD>40)throw Error('Invalid server-approved render budget');
   if(plan.oacaaVariable&&!authorization)throw Error('Variable production requires exact owner authorization; PayPal orders cannot enable it yet');
-  const job=await coordinator.create({...plan,...(plan.oacaaVariable?{variableOrder:{id:o.id,userId:o.userId}}:{}),approved:true,maximumEstimatedUSD:o.renderBudgetUSD});
+  const job=await coordinator.create({...plan,...(plan.oacaaVariable?{variableOrder:{id:o.id,userId:o.userId}}:{}),
+   ...(authorization&&!plan.oacaaVariable&&ownerFootageQualityEnabled===true?{strictOwnerFootage:{orderId:o.id,userId:o.userId}}:{}),approved:true,maximumEstimatedUSD:o.renderBudgetUSD});
   await orders.attach(id,job.id);
   return {jobId:job.id};
  }

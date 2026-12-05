@@ -28,11 +28,21 @@
     ' sec. Review '+voice.candidateDigest+' · preparation '+plan.preparationId;
    throw Error('The exact isolated lead and starting photo need one staging review. No shot was submitted.');
   }
+  const reason={
+   'not-requested':'Visible singing was not requested.',
+   'outside-qualified-duration':'Isolated vocal qualification is available for 15–60 second owner staging tests.',
+   'no-verified-audio-driven-route':'No verified audio-driven route was available.',
+   'isolated-vocal-path-disabled':'The isolated vocal staging path was not enabled.',
+   'held-no-verified-vocal-window':'No exact aligned lead-vocal window was verified.',
+   'held-no-reliable-word-evidence':'No exact window had enough reliable local word-timing evidence.',
+   'locked-vocal-window-not-in-plan':'The approved vocal window did not survive planning; this quote is on hold.'
+  }[plan?.vocalPilot?.status];
   if(!r.ok||plan?.preparationId!==body.requestId||plan?.variableQualification?.renderer!=='oacaa-variable-production-v1'||
    !/^[a-f0-9]{64}$/.test(plan.variableQualification.reviewDigest||'')||plan.variableQualification.dispatchApproved!==false)
-   throw Error('This music-driven plan is not eligible for staging. Nothing was sent or charged. The fixed renderer was not selected.');
-  const note=$('ownerVariablePlan');
-  note.hidden=false;note.textContent=plan.timeline.length+' reviewed shots · staged estimate '+usd(plan.variableQualification.estimatedRenderUSD)+
+   throw Error((reason?reason+' ':'This music-driven plan is not eligible for staging. ')+'Nothing was sent or charged. The fixed renderer was not selected.');
+  const note=$('ownerVariablePlan'),singing=plan.timeline.filter(s=>s.lipSync==='planned').length;
+  note.hidden=false;note.textContent=plan.timeline.length+' reviewed shots · '+singing+' audio-driven singing '+(singing===1?'shot':'shots')+' planned'+
+   (!singing&&reason?' ('+reason+')':'')+' · staged estimate '+usd(plan.variableQualification.estimatedRenderUSD)+
    ' · preparation '+plan.preparationId+' · review '+plan.variableQualification.reviewDigest;
   return {id:body.requestId,renderer:plan.variableQualification.renderer,reviewDigest:plan.variableQualification.reviewDigest};
  }
@@ -103,9 +113,21 @@
    $('ownerCost').textContent='Maximum estimated render cost: '+usd(job.maxEstimatedRenderUSD)+'. Actual provider cost: '+(job.actualProviderCostUSD==null?'not verified.':usd(job.actualProviderCostUSD)+'.');
    const q=job.quality;
    const shots=job.productionPlan?.shots??[];
-   const hasPerformance=shots.some(shot=>shot.singing&&shot.recordedEndpoint==='fal-ai/ltx-2.3/audio-to-video');
-   const singingEvidence=hasPerformance?'The receipt confirms audio-driven singing, but mouth accuracy still needs review.':
-    shots.length?'No audio-driven singing shot is recorded. Picture-only mouth movement is not lip synchronization.':'No provider-linked singing evidence is available.';
+   const plannedSinging=shots.filter(shot=>shot.singing).length;
+   const recordedSinging=shots.filter(shot=>shot.singing&&shot.recordedEndpoint==='fal-ai/ltx-2.3/audio-to-video').length;
+   const pictureOnlyReason={
+    'picture-only-style':'The selected style does not request visible singing.',
+    'no-verified-audio-driven-route':'No verified audio-driven route was configured.',
+    'audio-route-outside-reserved-budget':'The audio-driven route did not fit the reserved budget.',
+    'no-local-vocal-activity-evidence':'No local vocal participation evidence was available to Auto.',
+    'no-local-vocal-activity-detected':'Local vocal stem analysis did not detect activity.',
+    'no-singing-shot-fit':'Measured activity did not fit a singing shot under the reviewed plan.'
+   }[job.productionPlan?.vocalPlanning?.reason];
+   const singingEvidence=plannedSinging
+    ? recordedSinging+' of '+plannedSinging+' planned singing '+(plannedSinging===1?'shot has':'shots have')+
+     ' an audio-to-video execution receipt. Mouth accuracy still needs review.'
+    : shots.length?'No singing shot was planned. '+(pictureOnlyReason?pictureOnlyReason+' ':'')+
+     'Picture-only mouth movement is not lip synchronization.':'No shot plan or provider-linked singing evidence is available.';
 
    $('ownerQuality').hidden=job.state!=='complete';
    $('ownerQuality').textContent=q?.technical==='verified'

@@ -166,6 +166,16 @@ function cameraFor(s,i,total,context,locked){
  const stance=featured?.framing, wide=stance==='full-body'||(!stance&&(i===0||s.policy.extrasIds.length||travel));
  const dialogueWide=direction?.coverage==='establish-approved-interaction'&&!stance;
  const camera={size:wide||dialogueWide?'WS':stance==='close-up'?'MCU':i===total-1?'MCU':'MS',angle:'eye-level',movement:'static',lens:wide||dialogueWide?35:50};
+ // Choose scale only when framing and floor marks allow it. In dialogue the
+ // wide geography stays wide; supporting reaction coverage is only suggested
+ // from explicitly approved cues and cast; no invented movement or people.
+ if(total>=5&&i>0&&!stance&&!travel&&!dialogueWide&&!s.policy.extrasIds.length&&
+    !intent.locks.includes('camera')&&!intent.weights?.static){
+  if(i===total-1||s.energy==='low'&&i%3!==0){camera.size='CU';camera.lens=85;}
+  else if(i%5===3&&(featured?.expression||intent.weights?.close)){camera.size='ECU';camera.lens=100;}
+  else if(i%4===2){camera.size='MCU';camera.lens=65;}
+ }
+
  if(canMove&&travel&&!intent.locks.includes('motion')&&(!direction||direction.lead&&direction.axis&&direction.coverage!=='establish-approved-interaction'))camera.movement='tracking';
  else if(canMove&&!wide&&s.energy==='high'&&intent.weights?.tracking)camera.movement='push-in';
  return camera;
@@ -229,7 +239,7 @@ function propose(packet,context){
    entrance:direction?.continuation==='approved-marks-across-cut'?'Match the prior closing pose, axis and action phase at the approved mark.':before?'Begin at the approved opening marks.':carry?'Begin where the previous shot ended.':'Confirm the opening pose and mark.',
    exit:after?'Hold the approved closing marks and carry the pose.':'Prepare a closing pose; do not invent an exit.',
    edit:{transition:p.editTransition,durationMs:p.editDurationMs},
-   continuity:{mode:p.continuityMode,fromSceneId:carry?scenes[i-1].id:null,referenceIds:p.referenceIds,note:'Hold the approved identities, outfit, screen direction and persistent objects across the cut.'},
+   continuity:{mode:p.continuityMode,fromSceneId:carry?scenes[i-1].id:null,referenceIds:p.referenceIds,note:'Hold approved identities, garment type and silhouette, screen direction, and persistent objects. One lead unless explicitly approved for this shot.'},
    lipSync:s.singing?'isolated-vocal':'none',singing:s.singing,
    executionNotes:[technicalNote[p.generator],cue,...cleanGuidance,
     ...(direction?.roles.length?['Keep approved background roles varied and independently paced. Do not add people, duplicate gestures or pose for camera.']:[]),

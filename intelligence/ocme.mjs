@@ -1,3 +1,4 @@
+import {createReviewedFilmIncidentMemory,reviewedFilmIncidentSchema} from './oacaa/reviewed-film-incidents.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {curriculum,isEducationCard,interpretIntent,reconstructV2} from './ocme-v2/director.mjs';
 import {createHash} from 'node:crypto';
@@ -102,6 +103,7 @@ function localDb(root){
  format TEXT NOT NULL, task TEXT NOT NULL, genre TEXT NOT NULL, status TEXT NOT NULL,
  evidence_fingerprints TEXT NOT NULL, approved_at INTEGER NOT NULL);
  `);
+ db.exec(reviewedFilmIncidentSchema);
  return db;
  }catch(e){db.close();throw e;}
 }
@@ -116,7 +118,7 @@ const tenantKey=id=>{
  if(typeof id!=='string'||!evidenceId.test(id))throw Error('Invalid authenticated OCME tenant');
  return hash('tenant/ocme-v1/'+id);
 };
-export function createOcme({root,mode='off',modelRevisions={},clock=()=>Date.now(),onUnavailable=()=>{}}={}){
+export function createOcme({root,mode='off',modelRevisions={},clock=()=>Date.now(),onUnavailable=()=>{},authorizeFilmIncident}={}){
  const enabled=['shadow','apply'].includes(mode);
  let initialized=false;
  const modelRevisionFor=engine=>Object.hasOwn(modelRevisions,engine)&&rev.test(modelRevisions[engine]||'')?modelRevisions[engine]:undefined;
@@ -138,6 +140,7 @@ export function createOcme({root,mode='off',modelRevisions={},clock=()=>Date.now
   try{db=open();return f(db);}catch(e){if(strict)throw e;onUnavailable();return defaultValue;}
   finally{if(db)db.close();}
  }
+ const filmIncidents=createReviewedFilmIncidentMemory({operation,tenantKey,clock,authorizeFilmIncident});
  function consider(base,{engine,modelRevision,format,genre,task,authorization,shotText,singing,originalIntent='',hasRequestedExtras=false}={}){
   const unchanged={prompt:base,recipeIds:[],proposedRecipeIds:[],mode:enabled?mode:'off'};
   const context=ocmeContext({engine,modelRevision:modelRevision??modelRevisionFor(engine),format,genre,task});
@@ -240,7 +243,15 @@ export function createOcme({root,mode='off',modelRevisions={},clock=()=>Date.now
    .all(key,clock()-7*86400e3).map(x=>({...x,issue_codes:JSON.parse(x.issue_codes),recipe_ids:JSON.parse(x.recipe_ids)})),[]);
  }
  function clearTenant(tenant){
-  return operation(db=>db.prepare('DELETE FROM production_event_v1 WHERE tenant=?').run(tenantKey(tenant)).changes,0,true);
+  const key=tenantKey(tenant);
+  return operation(db=>{
+   db.exec('BEGIN IMMEDIATE');
+   try{
+    const count=['production_event_v1','reviewed_film_incident_v1','reviewed_film_correction_v1']
+     .reduce((n,t)=>n+db.prepare('DELETE FROM '+t+' WHERE tenant=?').run(key).changes,0);
+    db.exec('COMMIT');return count;
+   }catch(e){db.exec('ROLLBACK');throw e;}
+  },0,true);
  }
  function importResearch(exported){
   if(![1,2].includes(exported?.version)||!Array.isArray(exported.records)||exported.records.length>5000)throw Error('Invalid research export schema');
@@ -318,7 +329,7 @@ export function createOcme({root,mode='off',modelRevisions={},clock=()=>Date.now
   techniques:db.prepare('SELECT status,count(*) AS count FROM technique_v1 GROUP BY status ORDER BY status').all(),
   researchCandidates:db.prepare('SELECT count(*) AS count FROM research_candidate_v1').get().count
  }),null,true);
- return Object.freeze({enabled,mode:enabled?mode:'off',modelRevisionFor,consider,considerV2,directorReviewedTechniques,directorVisualResearch,routeScore,observe,listTenantEvents,tenantSummary,clearTenant,importResearch,reviewTechnique,stats});
+ return Object.freeze({enabled,mode:enabled?mode:'off',modelRevisionFor,consider,considerV2,directorReviewedTechniques,directorVisualResearch,routeScore,observe,listTenantEvents,tenantSummary,clearTenant,importResearch,reviewTechnique,stats,...filmIncidents});
 }
 
 export function ocmeShotTask(clip) {

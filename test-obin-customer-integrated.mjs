@@ -8,10 +8,12 @@ import {once} from 'node:events';
 import {randomUUID,createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {createCustomerObinPreparation,mountCustomerObinPreparation} from './customer-obin-preparation.mjs';
+import {createDirectProductionPlanner} from './customer-direct-production.mjs';
+import {composeCustomerRuntime} from './customer-runtime-composition.mjs';
 
 import {createFilmMemory} from './intelligence/oacaa/film-memory.mjs';
 
-async function fixture(cb,{film=false,pilot=false}={}){
+async function fixture(cb,{film=false,pilot=false,stemIntervals,disableVocalRoute=false}={}){
  const root=await mkdtemp(path.join(os.tmpdir(),'obin-customer-app-'));let service;let server;
  const user=pilot?randomUUID():'fixture-artist',other='fixture-outsider',folder=path.join(root,'customer-assets',user),man=path.join(root,'approved-manifests','assets',user);
  try{
@@ -36,8 +38,8 @@ async function fixture(cb,{film=false,pilot=false}={}){
   const env=film?{OBIN_OACAA_FILM_MEMORY_MODE:'apply'}:{};
   const stemCalls={count:0};
   if(pilot)Object.assign(env,{CUTLOOPZ_OACAA_PILOT_VOCALS_ENABLED:'true',CUTLOOPZ_LTX_VOCAL_STEM_ENABLED:'true',
-   CUTLOOPZ_OACAA_VARIABLE_RENDERER_ENABLED:'true',CUTLOOPZ_OWNER_USER_ID:user,CUTLOOPZ_PRICING_VERIFIED:'true',
-   CUTLOOPZ_MINIMAX_5S_USD:'.50',CUTLOOPZ_LTX_5S_USD:'.51'});
+   CUTLOOPZ_OACAA_VARIABLE_RENDERER_ENABLED:'true',CUTLOOPZ_ISOLATED_STAGING:'true',CUTLOOPZ_OWNER_USER_ID:user,CUTLOOPZ_PRICING_VERIFIED:'true',
+   CUTLOOPZ_MINIMAX_5S_USD:'.50',...(!disableVocalRoute?{CUTLOOPZ_LTX_5S_USD:'.51'}:{})});
   const preparePilotStem=pilot?async({id,songPath,durationSeconds})=>{
    stemCalls.count++;
    const dir=path.join(root,'customer-vocals',id);await mkdir(dir,{mode:0o700,recursive:true});
@@ -50,7 +52,7 @@ async function fixture(cb,{film=false,pilot=false}={}){
     verifiesLeadSingerOrPhonemeAlignment:false,reconstructionCorrelation:.999,relativeReconstructionError:.01};
    const receipt={version:2,durationSeconds,sourceFingerprint:await hash(songPath),stemFingerprint:await hash(audioPath),alignment};
    await writeFile(path.join(dir,'alignment.json'),JSON.stringify(receipt),{mode:0o600});
-   return {...receipt,intervals:[{startSeconds:5,endSeconds:10.5}],audioPath};
+   return {...receipt,intervals:stemIntervals??[{startSeconds:5,endSeconds:10.5}],audioPath};
   }:undefined;
   service=await createCustomerObinPreparation({root,env,preparePilotStem});
   const app=express();app.use(express.json());
@@ -145,3 +147,65 @@ test('owner-only asynchronous CPU stem preflight binds one approved singing wind
  assert.equal(review.snapshot.shots.find(s=>s.engine==='ltx').frame,0);
  assert.match(review.snapshot.mediaProof.isolatedVocal,/^[a-f0-9]{64}$/);
 },{pilot:true}));
+
+
+test('owner Auto qualifies an exact singing shot instead of silently quoting a picture-only plan while approval is pending',()=>fixture(async({root,payload,post,user,service,stemCalls})=>{
+ const req={...payload,productionStyle:'auto'};
+ let r=await post(req), p=await r.json();assert.equal(r.status,202);
+ for(let i=0;i<60&&r.status===202;i++){await new Promise(resolve=>setTimeout(resolve,100));r=await post(req);p=await r.json();}
+ assert.equal(r.status,200,JSON.stringify(p));assert.equal(p.vocalPilot.status,'lead-and-start-frame-review-required',JSON.stringify(p));
+ assert.equal(p.vocalPilot.plannedSingingShots,0);assert.equal(p.variableQualification,undefined);
+ assert.throws(()=>service.verifyReview({id:user},{...req,obinReview:{id:req.requestId,renderer:'oacaa-variable-production-v1',reviewDigest:'a'.repeat(64)}}),/approval is missing/);
+ const dir=path.join(root,'approved-manifests','pilot-vocal',user);await mkdir(dir,{mode:0o700,recursive:true});
+ const grantFile=path.join(dir,req.requestId+'.json');
+ const grant={version:1,ownerId:user,preparationId:req.requestId,candidateDigest:p.vocalPilot.candidateDigest,artistOnlyConfirmed:true,
+  startReferenceConfirmed:true,expiresAt:Date.now()+600000};
+ await writeFile(grantFile,JSON.stringify(grant),{mode:0o600});
+ r=await post(req);p=await r.json();assert.equal(r.status,200,JSON.stringify(p));
+ assert.equal(p.vocalPilot.status,'exact-local-stem-window-approved',JSON.stringify(p));
+ assert.equal(p.vocalPilot.plannedSingingShots,1);assert.equal(p.vocalPilot.providerExecutionVerified,false);
+ const review=service.verifyReview({id:user},{...req,obinReview:{id:req.requestId,renderer:p.variableQualification.renderer,reviewDigest:p.variableQualification.reviewDigest}});
+ const singing=review.snapshot.shots.filter(s=>s.singing);
+ assert.equal(singing.length,1);assert.equal(singing[0].engine,'ltx');assert.equal(singing[0].frame,0);
+ assert.equal(singing[0].startMs,p.vocalPilot.window.startMs);assert.equal(singing[0].endMs,p.vocalPilot.window.endMs);
+ assert.notEqual(review.snapshot.mediaProof.isolatedVocal,review.snapshot.mediaProof.score);
+ assert.equal(stemCalls.count,1);assert.equal(p.providerCalls,0);
+ const oldReview={id:req.requestId,renderer:p.variableQualification.renderer,reviewDigest:p.variableQualification.reviewDigest};
+ await writeFile(grantFile,JSON.stringify({...grant,expiresAt:Date.now()-1}),{mode:0o600});
+ const runtime=await composeCustomerRuntime({env:{CUTLOOPZ_CUSTOMER_PRIVATE_ROOT:root,OUTPUT_DIR:root,FAL_KEY:'no-live-provider',
+  CUTLOOPZ_LTX_VOCAL_STEM_ENABLED:'true',CUTLOOPZ_ISOLATED_STAGING:'true',CUTLOOPZ_PRICING_VERIFIED:'true',
+  CUTLOOPZ_MINIMAX_5S_USD:'.50',CUTLOOPZ_LTX_5S_USD:'.51'},fal:{queue:{},storage:{}},obinPreparation:service,
+  fetchImpl:async()=>assert.fail('quote gate must not contact a provider')});
+ await assert.rejects(runtime.prepareOrder({id:user},{...req,obinReview:oldReview},{ownerQualification:true}),/lead-vocal and starting-frame approval expired/);
+ const expired=await(await post(req)).json();
+ assert.equal(expired.vocalPilot.status,'lead-and-start-frame-review-required');assert.equal(expired.variableQualification,undefined);
+ assert.throws(()=>service.verifyReview({id:user},{...req,obinReview:oldReview}),/approval is missing/);
+},{pilot:true}));
+
+test('unavailable verified audio route never prepares a stem; Auto explains zero singing, requested performance stays unquotable',()=>fixture(async({payload,post,stemCalls})=>{
+ const auto=await(await post({...payload,productionStyle:'auto'})).json();
+ assert.equal(auto.vocalPilot.status,'no-verified-audio-driven-route');assert.equal(auto.vocalPilot.plannedSingingShots,0);
+ assert.ok(auto.variableQualification,JSON.stringify(auto));
+ const required=await(await post({...payload,requestId:randomUUID(),productionStyle:'performance'})).json();
+ assert.equal(required.vocalPilot.status,'no-verified-audio-driven-route');assert.equal(required.variableQualification,undefined);
+ assert.equal(stemCalls.count,0);assert.equal(auto.providerCalls,0);assert.equal(required.providerCalls,0);
+},{pilot:true,disableVocalRoute:true}));
+
+
+test('fixed-grid Auto distinguishes absent audio evidence from a missing LTX route and plans measured vocals when available',()=>fixture(async({root,payload,user})=>{
+ const owned=id=>path.join(root,'customer-assets',user,id);
+ const order={id:payload.requestId,renderBudgetUSD:2,plan:{durationSeconds:15,format:'vertical',productionStyle:'auto',
+  creativeDirectionMode:'obin',creativeDirection:'The artist checks the empty studio before leaving.',songPath:owned(payload.songId),
+  photoPath:owned(payload.photoIds[0]),photoPaths:payload.photoIds.map(owned)}};
+ const make=({ltx=true,separate=null}={})=>createDirectProductionPlanner({root,env:{},budget:{maximumUSD:40,prices:{minimax:.5,...(ltx?{ltx:.51}:{})}},separate});
+ const read=plan=>plan.sceneIntelligence[0].directing.vocalPlanning;
+ const unknown=await make()(order);
+ assert.deepEqual(read(unknown),{style:'auto',activity:'unknown',reason:'no-local-vocal-activity-evidence',plannedSingingShots:0});
+ const active=async()=>({intervals:[{startSeconds:5,endSeconds:10}]});
+ const unpriced=await make({ltx:false,separate:active})(order);
+ assert.deepEqual(read(unpriced),{style:'auto',activity:'measured',reason:'no-verified-audio-driven-route',plannedSingingShots:0});
+ const voiced=await make({separate:active})(order);
+ assert.deepEqual(read(voiced),{style:'auto',activity:'measured',reason:'audio-driven-shots-planned',plannedSingingShots:1});
+ assert.equal(voiced.sceneEngines[1],'ltx');
+ assert.equal(voiced.songPath,order.plan.songPath);
+}));

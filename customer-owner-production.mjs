@@ -47,8 +47,16 @@ const receiptEndpoints={'minimax:max:':MINIMAX_MODEL,'minimax:':LEGACY_MINIMAX_M
 function auditPlan(job,quality,receipts=[]){
  if(!Array.isArray(job?.clips))return null;
  const start=Date.parse(job.createdAt),finish=Date.parse(quality?.completedAt);
+ const {vocalPlanning}=job.clips[0]?.intelligence?.directing??{};
+ const planned=job.clips.filter(c=>c.engine==='ltx'&&c.intelligence?.singing===true).length;
+ const eligibleDiagnostic=!job.oacaaVariable&&vocalPlanning?.plannedSingingShots===planned&&
+  ['auto','performance','story','hybrid','short-film'].includes(vocalPlanning.style)&&
+  ['measured','none-detected','unknown'].includes(vocalPlanning.activity)&&
+  ['picture-only-style','audio-driven-shots-planned','no-verified-audio-driven-route','audio-route-outside-reserved-budget',
+   'no-local-vocal-activity-evidence','no-local-vocal-activity-detected','no-singing-shot-fit'].includes(vocalPlanning.reason);
  const text=(x,n)=>typeof x==='string'?x.replace(/[\x00-\x1f]/g,' ').slice(0,n):null;
- return {method:text(job.directionMethod,40),elapsedSeconds:Number.isFinite(start)&&Number.isFinite(finish)&&finish>=start?Math.round((finish-start)/1000):null,
+ return {method:text(job.directionMethod,40),...(eligibleDiagnostic?{vocalPlanning:{style:vocalPlanning.style,activity:vocalPlanning.activity,
+  reason:vocalPlanning.reason,plannedSingingShots:planned}}:{}),elapsedSeconds:Number.isFinite(start)&&Number.isFinite(finish)&&finish>=start?Math.round((finish-start)/1000):null,
   shots:job.clips.slice(0,72).filter(c=>Object.hasOwn(endpointByEngine,c?.engine)&&Number.isFinite(c.startSeconds)&&Number.isFinite(c.durationSeconds)).map(c=>({
    number:c.number,startSeconds:c.startSeconds,endSeconds:c.startSeconds+c.durationSeconds,
    endpoint:endpointByEngine[c.engine],recordedEndpoint:receipts.find(r=>r.scene===c.number&&r.current)?.endpoint??null,

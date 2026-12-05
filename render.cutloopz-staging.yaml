@@ -40,6 +40,8 @@ services:
         value: "false"
       - key: CUTLOOPZ_LTX_VOCAL_STEM_ENABLED
         value: "false"
+      - key: CUTLOOPZ_OWNER_FOOTAGE_QA_ENABLED
+        value: "true"
       - key: CUTLOOPZ_OWNER_PRODUCTION_ENABLED
         value: "false"
       - key: CUTLOOPZ_OBIN_RETRY_ENABLED

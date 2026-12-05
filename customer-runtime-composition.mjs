@@ -10,6 +10,7 @@ import {createGlamourWardrobe} from './customer-glamour-wardrobe.mjs';
 import {createCustomerRenderServices} from './customer-render-services.mjs';
 import {minimaxAspectAllowed} from './cutloopz-minimax-adapter.mjs';
 import {createPerformanceVocals,validatePerformanceAudio} from './customer-performance-vocals.mjs';
+import {pilotVocalGrant} from './customer-pilot-vocal-approval.mjs';
 import {createOcme} from './intelligence/ocme.mjs';
 import {createVariableAuthority,createVariableCorrectionAuthority,attestVariableInputs,requireVariableRenderSnapshot} from './customer-variable-production.mjs';
 import {fingerprint} from './intelligence/oacaa/canonical.mjs';
@@ -53,6 +54,10 @@ export async function composeCustomerRuntime({env=process.env,fal,fetchImpl=fetc
    if(wardrobeLooks?.length)throw Object.assign(Error('Re-approve wardrobe against the variable shot boundaries.'),{expose:true});
    const snap=requireVariableRenderSnapshot(obinReview.snapshot,{prices:enginePrices});
    if(snap.mediaProof.isolatedVocal){
+    if(snap.vocalCandidateDigest&&(env.CUTLOOPZ_ISOLATED_STAGING!=='true'||env.CUTLOOPZ_LTX_VOCAL_STEM_ENABLED!=='true'||
+      !await pilotVocalGrant({root,ownerId:user.id,preparationId:snap.preparationId,candidate:{candidateDigest:snap.vocalCandidateDigest},
+       requireLeadIsolationReview:env.CUTLOOPZ_REQUIRE_PILOT_LEAD_EVIDENCE==='true'})))
+     throw Object.assign(Error('The exact lead-vocal and starting-frame approval expired or changed. Reopen preparation before requesting a quote.'),{expose:true});
     const prepared=path.join(root,'customer-vocals',snap.preparationId,'vocals.wav');
     media.performanceAudioPath=await validatePerformanceAudio(prepared,{root,expectedSha256:snap.mediaProof.isolatedVocal,
      durationSeconds:media.durationSeconds,requireAligned:true,env});

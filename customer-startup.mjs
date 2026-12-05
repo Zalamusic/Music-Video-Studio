@@ -1,3 +1,4 @@
+import {qualifyFixedOwnerFootage} from './customer-owner-footage-review.mjs';
 import {recordVerifiedContinuityCorrection} from './intelligence/oacaa/continuity-state.mjs';
 import {createWorkerVocalPreflight} from './customer-worker-vocals.mjs';
 import {verifyFinalMux} from './intelligence/oacaa/final-mux-quality.mjs';
@@ -29,11 +30,13 @@ export async function startCustomerPilot(app,{root,authenticatedUser,registratio
   const checkout=request&&merchantId?createCheckout({orders,request,merchantId,environment}):{create:blocked,capture:blocked};
   const ownerAuthorized=(id,order)=>!!(ownerPolicy?.enabled()&&id===ownerPolicy.id&&order?.renderBudgetUSD<=ownerPolicy.maxRenderUSD);
   const workerEnabled=()=>enabled()||!!ownerPolicy?.enabled();
-  const production=createCustomerProduction({orders,coordinator,prepare,prepareWorkerVocal:createWorkerVocalPreflight({root,env:workerEnv}),enabled:workerEnabled,ownerAuthorized});
+  const production=createCustomerProduction({orders,coordinator,prepare,ownerFootageQualityEnabled:workerEnv.CUTLOOPZ_OWNER_FOOTAGE_QA_ENABLED==='true',prepareWorkerVocal:createWorkerVocalPreflight({root,env:workerEnv}),enabled:workerEnabled,ownerAuthorized});
   const experience=createCustomerExperience({orders,checkout,production,coordinator,enabled,environment,ownerAuthorized});
   const output=path.join(root,'delivery');await mkdir(output,{recursive:true,mode:0o700});
   const assembleCustomer=createAssembly({root:output,adapter,reviewQuality:createQualityReviewer()});
   const assembleOwner=createAssembly({root:output,adapter});
+  const fixedOwnerQuality=createVariableQuality({root,adapter,inspectors:variableQualityInspectors,qualityOnlySnapshot:true});
+  const assembleFixedOwner=(job,order)=>qualifyFixedOwnerFootage({job,order,quality:fixedOwnerQuality,output});
   const variableQuality=createVariableQuality({root,adapter,inspectors:variableQualityInspectors});
   const assembleVariable=async job=>{
    const bound=variableQuality.prepare(job);
@@ -62,7 +65,7 @@ export async function startCustomerPilot(app,{root,authenticatedUser,registratio
   };
   const worker=createCustomerWorker({orders,experience,coordinator,ocme,prepareContinuity,jobWorkers,enabled:workerEnabled,filmResearchSignal,
    workOptions:()=>({customerEnabled:enabled(),ownerEnabled:!!ownerPolicy?.enabled(),ownerId:ownerPolicy?.id,ownerMaxUSD:ownerPolicy?.maxRenderUSD}),
-   assemble:(job,order)=>job.oacaaVariable?assembleVariable(job):order?.ownerAuthorization?assembleOwner(job):assembleCustomer(job)});
+   assemble:(job,order)=>job.oacaaVariable?assembleVariable(job):job.strictOwnerFootage?assembleFixedOwner(job,order):order?.ownerAuthorization?assembleOwner(job):assembleCustomer(job)});
   const bridge=mountCustomerWebsite(app,{authenticatedUser,registrationRecords,orders,checkout,experience,worker,root:output,
    privateRoot:root,prepareOrder,environment,enabled,workerEnabled,onError});
   if(ownerPolicy?.enabled())mountOwnerProduction(app,{authenticatedUser,orders,experience,prepareOrder,coordinator,policy:ownerPolicy,deliveryRoot:output,onError});
