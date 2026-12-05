@@ -1,0 +1,18 @@
+# Unified CutLoopz website image for an isolated, explicitly approved staging service.
+# Live deployment still uses its current Dockerfile and controls until separately approved.
+FROM node:22-trixie-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg python3 python3-venv ca-certificates util-linux libc-bin && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+COPY obin/requirements-oacaa-live.txt intelligence/stage6-requirements.txt intelligence/stage6-genre-requirements.txt intelligence/stage6-transcription-requirements.txt /tmp/obin-deps/
+RUN python3 -m venv /opt/oacaa-python \
+ && /opt/oacaa-python/bin/pip install --no-cache-dir 'torch==2.6.0+cpu' 'torchaudio==2.6.0+cpu' --index-url https://download.pytorch.org/whl/cpu \
+ && /opt/oacaa-python/bin/pip install --no-cache-dir -r /tmp/obin-deps/requirements-oacaa-live.txt -r /tmp/obin-deps/stage6-requirements.txt -r /tmp/obin-deps/stage6-genre-requirements.txt -r /tmp/obin-deps/stage6-transcription-requirements.txt "google-genai>=1,<2" "pydantic>=2,<3" "demucs==4.0.1" "soundfile==0.13.1" \
+ && /opt/oacaa-python/bin/pip check
+COPY . .
+ENV OBIN_MUSIC_PYTHON=/opt/oacaa-python/bin/python
+ENV CUTLOOPZ_PYTHON=/opt/oacaa-python/bin/python
+ENV NODE_ENV=production
+EXPOSE 3000
+CMD ["node","server.js"]

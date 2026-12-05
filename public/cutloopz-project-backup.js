@@ -30,7 +30,7 @@
       obinGenre: text(input.obinGenre, 100),
       obinVibe: text(input.obinVibe, 120),
       creativeDirectionMode: ['obin','vision','collaborative'].includes(input.creativeDirectionMode) ? input.creativeDirectionMode : null,
-      productionStyle: ['auto','performance','story','hybrid'].includes(input.productionStyle) ? input.productionStyle : null,
+      productionStyle: ['auto','performance','story','hybrid','short-film'].includes(input.productionStyle) ? input.productionStyle : null,
       performanceMode: ['performance','story','hybrid'].includes(input.performanceMode) ? input.performanceMode : 'auto',
       lyrics: text(input.lyrics, 12000),
       songSeconds: integer(input.songSeconds, 30, 10, 360),

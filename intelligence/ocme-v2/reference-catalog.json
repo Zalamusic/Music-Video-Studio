@@ -1,0 +1,176 @@
+[
+  {
+    "id": "tears-of-steel",
+    "title": "Tears of Steel",
+    "url": "https://mango.blender.org/production/tears-of-steel-download-watch/",
+    "terms": "https://mango.blender.org/about/",
+    "classification": "open-movie-with-conditions",
+    "statedLicense": "CC BY 3.0 for the project film; consult credit-roll, logo and other exclusions",
+    "topics": [
+      "live-action-screen-axis",
+      "motivated-light",
+      "matched-vfx-and-physical-interaction"
+    ],
+    "assignment": "Annotate one scene as geography, action, reaction and payoff. Compare eyelines and light directions across its cuts."
+  },
+  {
+    "id": "sintel",
+    "title": "Sintel Open Movie",
+    "url": "https://durian.blender.org/sharing/",
+    "terms": "https://durian.blender.org/sharing/",
+    "classification": "open-movie-with-conditions",
+    "statedLicense": "CC BY 3.0 for stated Durian results; check each exact file and credit rules",
+    "topics": [
+      "visual-storytelling",
+      "movement-and-weight",
+      "short-film-progression"
+    ],
+    "assignment": "Label the event that changes the goal in each approved study span. Distinguish stylized animation from real human biomechanics."
+  },
+  {
+    "id": "big-buck-bunny",
+    "title": "Big Buck Bunny",
+    "url": "https://peach.blender.org/about/",
+    "terms": "https://peach.blender.org/about/",
+    "classification": "open-movie-with-conditions",
+    "statedLicense": "CC BY 3.0 for stated Peach results; verify asset and attribution",
+    "topics": [
+      "silent-clear-actions",
+      "reaction-offsets",
+      "ensemble-visibility"
+    ],
+    "assignment": "Track an action's anticipation, contact and recovery; compare each background figure's timing without treating stylization as realism."
+  },
+  {
+    "id": "arri-camera-learn",
+    "title": "ARRI Camera and Workflow Learn",
+    "url": "https://www.arri.com/en/learn/camera-systems",
+    "classification": "public-study-only",
+    "topics": [
+      "camera-workflow",
+      "exposure",
+      "lensing-and-color"
+    ],
+    "assignment": "Separate choices about camera placement, angle or lens from manufacturer features. Map concepts to OBIN controls, not product guarantees."
+  },
+  {
+    "id": "davinci-training",
+    "title": "Blackmagic Design DaVinci Resolve training",
+    "url": "https://www.blackmagicdesign.com/products/davinciresolve/training",
+    "classification": "public-study-only",
+    "topics": [
+      "coverage-and-editing",
+      "continuity",
+      "color-and-audio"
+    ],
+    "assignment": "Study on-action edits, visual tempo, and continuity of tone. Do not ingest training footage or redistribute lesson assets without separate rights."
+  },
+  {
+    "id": "aces-color",
+    "title": "ACESCentral color workflow",
+    "url": "https://acescentral.com/",
+    "classification": "public-study-only",
+    "topics": [
+      "color-management",
+      "look-consistency",
+      "display-transforms"
+    ],
+    "assignment": "Distinguish source encoding, look and output display transform; check that the same intentional grade survives angles and highlights."
+  },
+  {
+    "id": "ffmpeg-signals",
+    "title": "FFmpeg filters reference",
+    "url": "https://ffmpeg.org/ffmpeg-filters.html",
+    "classification": "public-study-only",
+    "topics": [
+      "scene-analysis",
+      "static-spans",
+      "black-spans"
+    ],
+    "assignment": "Record what each diagnostic measures and when it gives false positives. Never equate technical diagnostics with visual taste or lip sync."
+  },
+  {
+    "id": "sprite-fright",
+    "title": "Sprite Fright official project",
+    "url": "https://studio.blender.org/projects/sprite-fright/pages/about/",
+    "classification": "open-movie-with-conditions",
+    "topics": [
+      "ensemble",
+      "reaction",
+      "story"
+    ],
+    "assignment": "Map attention changes in a group. Verify the project rights and each selected asset before reuse."
+  },
+  {
+    "id": "loc-screening-room",
+    "title": "Library of Congress National Screening Room",
+    "url": "https://www.loc.gov/collections/national-screening-room/about-this-collection/rights-and-access/",
+    "classification": "mixed-asset-rights",
+    "topics": [
+      "screen-direction",
+      "editing",
+      "shot-length"
+    ],
+    "assignment": "Compare action matches and shot lengths. Review item rights, not collection access."
+  },
+  {
+    "id": "loc-crissie",
+    "title": "Crissie Sheridan, Library of Congress",
+    "url": "https://www.loc.gov/item/96514903",
+    "classification": "mixed-asset-rights",
+    "topics": [
+      "dance",
+      "fabric-inertia",
+      "static-framing"
+    ],
+    "assignment": "Observe arm timing and fabric lag. Do not infer real tempo from the archival projection rate."
+  },
+  {
+    "id": "arri-lighting",
+    "title": "ARRI Lighting Handbook",
+    "url": "https://www.arri.com/en/learn/lighting/lighting-handbook",
+    "classification": "public-study-only",
+    "topics": [
+      "lighting",
+      "composition",
+      "falloff"
+    ],
+    "assignment": "Map source size, falloff and key/fill separation to scene constraints."
+  },
+  {
+    "id": "arri-framelines",
+    "title": "ARRI Frame Line & Lens Illumination Tool",
+    "url": "https://www.arri.com/en/software/camera-software/frame-line-lens-illumination-tool",
+    "classification": "public-study-only",
+    "topics": [
+      "camera",
+      "framelines",
+      "lens"
+    ],
+    "assignment": "Separate lens and sensor coverage from camera position and inferred perspective."
+  },
+  {
+    "id": "blender-story",
+    "title": "Blender Studio director’s storytelling lessons",
+    "url": "https://studio.blender.org/blog/telling-great-stories-lessons-from-sprite-frights-director/",
+    "classification": "public-study-only",
+    "topics": [
+      "story",
+      "pressure",
+      "payoff"
+    ],
+    "assignment": "Map existing objectives, rising pressure and the consequence without replacing the artist’s story."
+  },
+  {
+    "id": "aces-docs",
+    "title": "Academy ACES documentation",
+    "url": "https://docs.acescentral.com/",
+    "classification": "public-study-only",
+    "topics": [
+      "grade",
+      "color-management",
+      "display-transforms"
+    ],
+    "assignment": "Separate source and display transforms so grading can be compared consistently across shots."
+  }
+]

@@ -1,0 +1,1398 @@
+[
+  {
+    "id": "wide-geography",
+    "kernel": "camera",
+    "domain": "Coverage and spatial geography",
+    "signals": [
+      "wide",
+      "setup",
+      "landscape"
+    ],
+    "locks": [
+      "camera",
+      "environment",
+      "cast"
+    ],
+    "instruction": "Within the approved wide frame, reveal the destination, obstacles and key foreground landmarks before isolating the person. Keep their route legible without adding landmarks.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "close-motive",
+    "kernel": "camera",
+    "domain": "Close-up selection",
+    "signals": [
+      "close",
+      "choice",
+      "payoff"
+    ],
+    "locks": [
+      "camera",
+      "story",
+      "emotion"
+    ],
+    "instruction": "Within the approved close frame, make the decision readable through the eyes or hand action already in the brief; avoid inserting an extra reaction or changing its intensity.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "screen-axis",
+    "kernel": "camera",
+    "domain": "Axis and eyeline",
+    "signals": [
+      "profile",
+      "duet",
+      "cut"
+    ],
+    "locks": [
+      "camera",
+      "cast"
+    ],
+    "instruction": "Within existing coverage, carry each person's eyeline and travel direction across the cut; if a reversal was requested, follow the established neutral angle or reveal.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "lens-distance",
+    "kernel": "camera",
+    "domain": "Focal length and perspective",
+    "signals": [
+      "portrait",
+      "close",
+      "landscape"
+    ],
+    "locks": [
+      "camera",
+      "identity",
+      "environment"
+    ],
+    "instruction": "Within the chosen framing, separate camera distance from focal length: preserve facial proportions in tight portraits and reserve exaggerated foreground scale for an explicitly desired look.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "foreground-parallax",
+    "kernel": "camera",
+    "domain": "Tracking and visual depth",
+    "signals": [
+      "tracking",
+      "reveal",
+      "walk"
+    ],
+    "locks": [
+      "camera",
+      "motion",
+      "environment"
+    ],
+    "instruction": "Within the approved tracking path, keep the subject framed against a stable landmark; let nearer existing objects move across frame faster than distant ones.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "handheld-operator",
+    "kernel": "camera",
+    "domain": "Controlled handheld",
+    "signals": [
+      "handheld",
+      "walk",
+      "reveal"
+    ],
+    "locks": [
+      "camera",
+      "motion"
+    ],
+    "instruction": "Within the specified handheld move, let steps produce subtle motivated sway while keeping the subject readable; avoid rapid drift or a mid-shot change in camera direction.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "vertical-block",
+    "kernel": "camera",
+    "domain": "Vertical composition",
+    "signals": [
+      "vertical",
+      "portrait",
+      "group"
+    ],
+    "locks": [
+      "camera",
+      "cast",
+      "environment"
+    ],
+    "instruction": "Within the approved vertical crop, preserve clear silhouettes and the intended head, hands or props; place existing people at distinct depths only if it preserves their assigned marks.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "focus-transfer",
+    "kernel": "camera",
+    "domain": "Depth of field and focus pulls",
+    "signals": [
+      "focus",
+      "close",
+      "reveal"
+    ],
+    "locks": [
+      "camera",
+      "story"
+    ],
+    "instruction": "Within the approved focus design, keep the key action sharp; when a focus pull was requested, wait for the cue and settle on the intended subject before the cut.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "source-direction",
+    "kernel": "light",
+    "domain": "Motivated key lighting",
+    "signals": [
+      "interior",
+      "window",
+      "portrait"
+    ],
+    "locks": [
+      "lighting",
+      "environment"
+    ],
+    "instruction": "Within the approved lighting, keep highlights and shadows tied to the implied direction of the existing key, including across reverse angles and during head turns.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "shadow-control",
+    "kernel": "light",
+    "domain": "Low-light subject separation",
+    "signals": [
+      "lowlight",
+      "profile",
+      "portrait"
+    ],
+    "locks": [
+      "lighting",
+      "identity"
+    ],
+    "instruction": "Within the requested low-light look, preserve separation using the existing edge, highlight or background contrast; do not lift shadows so far that the intended darkness disappears.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "practical-fixture",
+    "kernel": "light",
+    "domain": "Practical light behavior",
+    "signals": [
+      "interior",
+      "lowlight",
+      "reveal"
+    ],
+    "locks": [
+      "lighting",
+      "environment"
+    ],
+    "instruction": "Within the existing practical setup, let lamp or sign falloff diminish with distance; reserve colored spill for nearby surfaces that face the source.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "window-transition",
+    "kernel": "light",
+    "domain": "Exposure during a move",
+    "signals": [
+      "window",
+      "tracking",
+      "interior"
+    ],
+    "locks": [
+      "lighting",
+      "camera"
+    ],
+    "instruction": "Within the approved camera move, hold or ease exposure as requested through the window-to-room transition; preserve the implied exterior/interior brightness relationship.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "soft-light-proportion",
+    "kernel": "light",
+    "domain": "Soft portrait lighting",
+    "signals": [
+      "soft",
+      "close",
+      "portrait"
+    ],
+    "locks": [
+      "lighting",
+      "identity"
+    ],
+    "instruction": "Within the soft-light look, retain enough cheek and jaw modeling to preserve identity; keep light wrap and catchlights consistent without adding a fill source.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "reflection-source",
+    "kernel": "light",
+    "domain": "Mirror light consistency",
+    "signals": [
+      "mirror",
+      "window",
+      "interior"
+    ],
+    "locks": [
+      "lighting",
+      "environment",
+      "camera"
+    ],
+    "instruction": "Within the intended reflection, keep source position, visible fixtures and highlight direction consistent between the room and reflected view.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "hard-shadow-design",
+    "kernel": "light",
+    "domain": "Hard-source direction",
+    "signals": [
+      "strong",
+      "exterior",
+      "profile"
+    ],
+    "locks": [
+      "lighting",
+      "motion"
+    ],
+    "instruction": "Within the approved hard-light direction, retain crisp coherent shadow edges and keep the actor's contact shadow attached as weight shifts.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "skin-anchor",
+    "kernel": "grade",
+    "domain": "Skin-tone continuity",
+    "signals": [
+      "portrait",
+      "close",
+      "change"
+    ],
+    "locks": [
+      "identity",
+      "lighting"
+    ],
+    "instruction": "Within the approved grade, carry recognizable skin hue and contrast between shots; preserve deliberate colored light without neutralizing it or changing the subject's complexion.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "highlight-headroom",
+    "kernel": "grade",
+    "domain": "Highlight roll-off",
+    "signals": [
+      "window",
+      "exterior",
+      "reveal"
+    ],
+    "locks": [
+      "lighting",
+      "environment"
+    ],
+    "instruction": "Within the selected look, preserve detail in intended bright windows or reflections when visible; keep transitions into highlights smooth rather than clipping detail inconsistently.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "shadow-palette",
+    "kernel": "grade",
+    "domain": "Shadow and black continuity",
+    "signals": [
+      "lowlight",
+      "interior",
+      "cut"
+    ],
+    "locks": [
+      "lighting",
+      "editing"
+    ],
+    "instruction": "Within the established palette, match the perceived black level across connected angles; preserve intentional low-key contrast and avoid abrupt saturation changes in shadows.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "scene-color-anchor",
+    "kernel": "grade",
+    "domain": "Color continuity",
+    "signals": [
+      "cut",
+      "carry",
+      "interior"
+    ],
+    "locks": [
+      "lighting",
+      "wardrobe",
+      "environment"
+    ],
+    "instruction": "Within the existing grade, use a recurring prop or wardrobe tone as a neutral comparison point; retain deliberate changes in its appearance when a new source motivates them.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "subject-separation",
+    "kernel": "grade",
+    "domain": "Chroma and luminance hierarchy",
+    "signals": [
+      "wide",
+      "group",
+      "lowlight"
+    ],
+    "locks": [
+      "lighting",
+      "cast"
+    ],
+    "instruction": "Within the chosen palette, keep the intended subject distinguishable from the background using existing contrast and color separation; do not recolor wardrobe or set elements.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "color-progression",
+    "kernel": "grade",
+    "domain": "Sequence color progression",
+    "signals": [
+      "setup",
+      "pressure",
+      "payoff"
+    ],
+    "locks": [
+      "lighting",
+      "story",
+      "emotion"
+    ],
+    "instruction": "Within the customer's color plan, reserve any requested tonal shift for the approved narrative beat. Keep adjacent coverage visually matched before that change.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "foot-contact",
+    "kernel": "motion",
+    "domain": "Walking and weight transfer",
+    "signals": [
+      "walk",
+      "tracking",
+      "profile"
+    ],
+    "locks": [
+      "motion",
+      "camera"
+    ],
+    "instruction": "Within the approved walk, plant each foot against the floor before shifting weight; let the opposite hip and shoulders respond without sliding contacts.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "stair-transfer",
+    "kernel": "motion",
+    "domain": "Stair ascent and descent",
+    "signals": [
+      "stairs",
+      "walk",
+      "carry"
+    ],
+    "locks": [
+      "motion",
+      "environment"
+    ],
+    "instruction": "Within the prescribed direction on the stairs, show a stable support foot before the next lift; let the torso rise or settle at the step rate and maintain handrail contact if specified.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "turn-axis",
+    "kernel": "motion",
+    "domain": "Body rotation",
+    "signals": [
+      "turn",
+      "profile",
+      "tracking"
+    ],
+    "locks": [
+      "motion",
+      "identity",
+      "camera"
+    ],
+    "instruction": "Within the intended turn, lead with gaze when appropriate, rotate shoulders and hips along the existing axis, then settle without reversing direction or resetting mid-shot.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "seat-load",
+    "kernel": "motion",
+    "domain": "Sitting and standing",
+    "signals": [
+      "seated",
+      "prop",
+      "hold"
+    ],
+    "locks": [
+      "motion",
+      "environment"
+    ],
+    "instruction": "Within the scripted seat action, keep hands and feet on the stated supports; show the pelvis lower or rise through a brief transfer of weight rather than teleporting to the end pose.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "gaze-face",
+    "kernel": "motion",
+    "domain": "Facial expression and eye focus",
+    "signals": [
+      "close",
+      "focus",
+      "choice"
+    ],
+    "locks": [
+      "emotion",
+      "identity"
+    ],
+    "instruction": "Within the requested expression, let gaze settle on the intended target, then allow a small change through the brow or eyes; do not invent a smile or increase emotion.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "secondary-inertia",
+    "kernel": "motion",
+    "domain": "Hair, clothing and momentum",
+    "signals": [
+      "turn",
+      "dance",
+      "change"
+    ],
+    "locks": [
+      "motion",
+      "wardrobe",
+      "identity"
+    ],
+    "instruction": "Within the approved movement, let loose hair and fabric trail the body's acceleration and settle on the release; retain length, fit, and material throughout.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "hold-breath",
+    "kernel": "motion",
+    "domain": "Natural stillness",
+    "signals": [
+      "static",
+      "hold",
+      "portrait"
+    ],
+    "locks": [
+      "motion",
+      "emotion"
+    ],
+    "instruction": "Within the intended hold, use restrained breathing and ordinary blink timing while keeping any deliberately rigid pose or fixed eye contact intact.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "accent-support",
+    "kernel": "performance",
+    "domain": "Music and choreography accents",
+    "signals": [
+      "dance",
+      "beat",
+      "strong"
+    ],
+    "locks": [
+      "motion",
+      "editing"
+    ],
+    "instruction": "Within the approved choreography, place the major weight transfer on the intended accent while allowing preparation and recovery before and after it; leave unaccented gestures fluid.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "phrase-arc",
+    "kernel": "performance",
+    "domain": "Dance and musical phrasing",
+    "signals": [
+      "dance",
+      "beat",
+      "change"
+    ],
+    "locks": [
+      "motion",
+      "emotion"
+    ],
+    "instruction": "Within the assigned tempo and style, distinguish preparation, peak, and recovery so the phrase reads as one movement rather than a sequence of disconnected poses.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "vocal-legibility",
+    "kernel": "performance",
+    "domain": "Performance close-up and vocals",
+    "signals": [
+      "singing",
+      "close",
+      "portrait"
+    ],
+    "locks": [
+      "singing",
+      "camera",
+      "motion"
+    ],
+    "instruction": "Within an approved vocal shot, preserve the assigned vocal window and keep the mouth readable when the framing permits; keep existing gestures from obscuring it unnecessarily.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "vocal-roles",
+    "kernel": "performance",
+    "domain": "Duet assignments",
+    "signals": [
+      "duet",
+      "singing",
+      "focus"
+    ],
+    "locks": [
+      "singing",
+      "cast",
+      "camera"
+    ],
+    "instruction": "Within the approved duet, give visible articulation only to the assigned performer during each line. Preserve intentional overlap and avoid implying that silent background cast sing along.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "body-head",
+    "kernel": "performance",
+    "domain": "Choreography during a vocal",
+    "signals": [
+      "dance",
+      "singing",
+      "beat"
+    ],
+    "locks": [
+      "singing",
+      "motion",
+      "camera"
+    ],
+    "instruction": "Within simultaneous dance and singing coverage, preserve clear orientation and the approved mouth visibility; use existing step accents without drifting from the assigned lyrics or tempo.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "strong-restraint",
+    "kernel": "performance",
+    "domain": "Performance intensity control",
+    "signals": [
+      "strong",
+      "singing",
+      "close"
+    ],
+    "locks": [
+      "emotion",
+      "motion",
+      "singing"
+    ],
+    "instruction": "Within the directed intensity, concentrate force on approved accents and let hands and shoulders recover naturally; leave deliberate stillness or timing untouched.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "instrument-contact",
+    "kernel": "performance",
+    "domain": "Instrument and musical gesture",
+    "signals": [
+      "prop",
+      "beat",
+      "close"
+    ],
+    "locks": [
+      "motion",
+      "singing",
+      "story"
+    ],
+    "instruction": "Within the specified instrument performance, align contact and release to the assigned phrase, preserving fingering direction and hand ownership without inventing notes or lyrics.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "independent-marks",
+    "kernel": "ensemble",
+    "domain": "Background blocking and timing",
+    "signals": [
+      "group",
+      "wide",
+      "entrance"
+    ],
+    "locks": [
+      "cast",
+      "motion",
+      "environment"
+    ],
+    "instruction": "For existing background people, maintain distinct assigned trajectories or stationary tasks, with offsets and stops motivated by the scene; do not add cast or force everyone to respond alike.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "attention-zones",
+    "kernel": "ensemble",
+    "domain": "Visual hierarchy with extras",
+    "signals": [
+      "group",
+      "focus",
+      "reveal"
+    ],
+    "locks": [
+      "cast",
+      "camera"
+    ],
+    "instruction": "Within the approved blocking, keep an unobstructed line of sight to the intended subject. Let existing background activity support the scene without multiplying focal points.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "motivation-queue",
+    "kernel": "ensemble",
+    "domain": "Believable crowd actions",
+    "signals": [
+      "group",
+      "entrance",
+      "exit"
+    ],
+    "locks": [
+      "cast",
+      "motion",
+      "story"
+    ],
+    "instruction": "For existing people in a queue or traffic flow, carry the destination and clear path through the shot; avoid duplicate starts, synchronized stops and appearance changes.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "near-field-permissions",
+    "kernel": "ensemble",
+    "domain": "Foreground crossings",
+    "signals": [
+      "group",
+      "tracking",
+      "profile"
+    ],
+    "locks": [
+      "cast",
+      "camera",
+      "motion"
+    ],
+    "instruction": "Where a crossing is already approved, respect the person's depth and speed, briefly occlude without replacing the lead, and maintain their direction after they pass.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "local-reaction",
+    "kernel": "ensemble",
+    "domain": "Asynchronous reactions",
+    "signals": [
+      "group",
+      "touch",
+      "payoff"
+    ],
+    "locks": [
+      "cast",
+      "emotion",
+      "motion"
+    ],
+    "instruction": "Within specified reactions, let the closest existing person respond to their cue before more distant people, unless a simultaneous choreographed response is requested.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "duet-spacing",
+    "kernel": "ensemble",
+    "domain": "Partner performance geography",
+    "signals": [
+      "duet",
+      "dance",
+      "wide"
+    ],
+    "locks": [
+      "cast",
+      "motion",
+      "camera"
+    ],
+    "instruction": "Within the approved duet, maintain each partner's side, spacing and hand connection. Change formation only at the specified choreography cue.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "background-task-hold",
+    "kernel": "ensemble",
+    "domain": "Quiet crowd behavior",
+    "signals": [
+      "group",
+      "hold",
+      "lowlight"
+    ],
+    "locks": [
+      "cast",
+      "motion",
+      "emotion"
+    ],
+    "instruction": "Within a quiet crowd setup, let existing characters complete their present activity naturally and vary pauses or attention; preserve a deliberately still or unified tableau.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "prop-grip",
+    "kernel": "interaction",
+    "domain": "Grasp and release",
+    "signals": [
+      "prop",
+      "touch",
+      "close"
+    ],
+    "locks": [
+      "motion",
+      "story",
+      "identity"
+    ],
+    "instruction": "Within the prescribed prop action, align finger placement to its existing geometry and carry grasp, load and release in order. Match where the object rests after release.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "handoff-contact",
+    "kernel": "interaction",
+    "domain": "Prop handoffs",
+    "signals": [
+      "prop",
+      "duet",
+      "carry"
+    ],
+    "locks": [
+      "cast",
+      "motion",
+      "story"
+    ],
+    "instruction": "Within the scripted handoff, establish the receive hand, briefly overlap support, and let the giving hand withdraw after transfer; keep object identity and orientation consistent.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "threshold-friction",
+    "kernel": "interaction",
+    "domain": "Doors and thresholds",
+    "signals": [
+      "entrance",
+      "exit",
+      "prop"
+    ],
+    "locks": [
+      "environment",
+      "motion",
+      "story"
+    ],
+    "instruction": "Within the assigned threshold action, establish contact with the existing handle or frame and time the object's motion to the push; preserve its side and opening direction across views.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "mirror-contact",
+    "kernel": "interaction",
+    "domain": "Object interaction near mirrors",
+    "signals": [
+      "mirror",
+      "prop",
+      "touch"
+    ],
+    "locks": [
+      "environment",
+      "motion",
+      "camera"
+    ],
+    "instruction": "Within the prescribed mirror scene, carry contact, hand choice and object position into the reflection from the correct viewing angle; do not duplicate the person or prop outside it.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "collision-clearance",
+    "kernel": "interaction",
+    "domain": "Bodies moving in shared space",
+    "signals": [
+      "group",
+      "walk",
+      "prop"
+    ],
+    "locks": [
+      "cast",
+      "motion",
+      "environment"
+    ],
+    "instruction": "Within prescribed travel paths, keep limbs and props clear of existing obstacles, with believable pauses or small trajectory adjustments only where consistent with the blocking.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "greeting-release",
+    "kernel": "interaction",
+    "domain": "Hugs and reciprocal greetings",
+    "signals": [
+      "duet",
+      "touch",
+      "entrance"
+    ],
+    "locks": [
+      "cast",
+      "motion",
+      "emotion"
+    ],
+    "instruction": "Within the approved greeting, let the second participant answer the first participant's initiation, visibly share contact, then release without merging limbs or changing emotional intent.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "surface-response",
+    "kernel": "interaction",
+    "domain": "Environmental contact response",
+    "signals": [
+      "touch",
+      "exterior",
+      "close"
+    ],
+    "locks": [
+      "environment",
+      "motion"
+    ],
+    "instruction": "Within approved contact, ground the object or body on the intended surface and preserve its believable response, such as a calculated touch or a small material deflection.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "face-anchor",
+    "kernel": "continuity",
+    "domain": "Character identity",
+    "signals": [
+      "portrait",
+      "close",
+      "cut"
+    ],
+    "locks": [
+      "identity",
+      "camera"
+    ],
+    "instruction": "Across approved shots, preserve persistent facial structure, complexion, age cues, hairline and distinctive features; treat angle and expression as changes in view, not changes in identity.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "wardrobe-map",
+    "kernel": "continuity",
+    "domain": "Wardrobe state and fit",
+    "signals": [
+      "change",
+      "carry",
+      "cut"
+    ],
+    "locks": [
+      "wardrobe",
+      "identity",
+      "story"
+    ],
+    "instruction": "Carry the currently approved garments, fit, fasteners and accessories across shots. Start a new wardrobe state only at the customer's explicit change cue.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "environment-map",
+    "kernel": "continuity",
+    "domain": "Set geography and props",
+    "signals": [
+      "wide",
+      "reveal",
+      "cut"
+    ],
+    "locks": [
+      "environment",
+      "camera",
+      "story"
+    ],
+    "instruction": "Within the same setting, retain key landmarks, fixed objects and major light directions; reveal new space through camera coverage without relocating known features.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "action-bridge",
+    "kernel": "continuity",
+    "domain": "Action progress across coverage",
+    "signals": [
+      "carry",
+      "turn",
+      "cut"
+    ],
+    "locks": [
+      "motion",
+      "editing",
+      "story"
+    ],
+    "instruction": "Across the cut, match the outgoing action phase, supported foot and prop state to the incoming frame; do not replay a completed entrance or restart a settled gesture.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "scene-entry-state",
+    "kernel": "continuity",
+    "domain": "Scene entry and exit continuity",
+    "signals": [
+      "entrance",
+      "exit",
+      "setup"
+    ],
+    "locks": [
+      "story",
+      "motion",
+      "environment"
+    ],
+    "instruction": "Start at the last approved position when the scene continues; preserve the next approved destination and let the exit or arrival advance the story rather than loop it.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "cast-position",
+    "kernel": "continuity",
+    "domain": "Background identity and geography",
+    "signals": [
+      "group",
+      "profile",
+      "cut"
+    ],
+    "locks": [
+      "cast",
+      "identity",
+      "camera"
+    ],
+    "instruction": "Keep existing extras on their assigned sides and near their prior positions unless a witnessed move motivates the change; preserve their appearance through cuts.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "directional-light-plan",
+    "kernel": "continuity",
+    "domain": "Lighting over coverage",
+    "signals": [
+      "window",
+      "profile",
+      "cut"
+    ],
+    "locks": [
+      "lighting",
+      "environment",
+      "camera"
+    ],
+    "instruction": "Retain the established source direction and shadow logic when coverage changes position. Do not move the window or swap which side of the subject faces it.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "on-action",
+    "kernel": "edit",
+    "domain": "Cut on action",
+    "signals": [
+      "cut",
+      "turn",
+      "carry"
+    ],
+    "locks": [
+      "editing",
+      "motion"
+    ],
+    "instruction": "Where the planned transition allows, cut during the intended motion and enter at a compatible phase and direction. Keep the change in frame size motivated rather than resetting the movement.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "beat-hierarchy",
+    "kernel": "edit",
+    "domain": "Musical edit timing",
+    "signals": [
+      "beat",
+      "cut",
+      "payoff"
+    ],
+    "locks": [
+      "editing",
+      "singing",
+      "motion"
+    ],
+    "instruction": "Respect the requested beat pattern and place important cuts on assigned musical accents. Preserve vocal phrase boundaries or intentional off-beat cuts rather than quantizing everything.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "short-hold",
+    "kernel": "edit",
+    "domain": "Pacing and visual comprehension",
+    "signals": [
+      "hold",
+      "close",
+      "choice"
+    ],
+    "locks": [
+      "editing",
+      "story",
+      "emotion"
+    ],
+    "instruction": "Keep the requested hold long enough to read the specified look, choice, or prop action; do not shorten it simply to add coverage or force another cut.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "bridge-transition",
+    "kernel": "edit",
+    "domain": "Motivated transitions",
+    "signals": [
+      "transition",
+      "carry",
+      "reveal"
+    ],
+    "locks": [
+      "editing",
+      "story",
+      "environment"
+    ],
+    "instruction": "Where the transition is prescribed, match the approved direction, shape, light or story cue at both ends. Do not add a wipe, cutaway or new camera move without permission.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "coverage-variety",
+    "kernel": "edit",
+    "domain": "Avoiding repetitive coverage",
+    "signals": [
+      "wide",
+      "close",
+      "cut"
+    ],
+    "locks": [
+      "camera",
+      "editing",
+      "story"
+    ],
+    "instruction": "Within planned coverage, preserve the requested rhythm while distinguishing geography, action and reaction by what each shot contributes; keep repeated shots when repetition is intentional.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "energy-release",
+    "kernel": "edit",
+    "domain": "Escalation and release",
+    "signals": [
+      "strong",
+      "soft",
+      "transition"
+    ],
+    "locks": [
+      "editing",
+      "emotion"
+    ],
+    "instruction": "Across the approved energy curve, reserve faster or denser cuts for the sections specified and give the approved release room; do not invent pace changes outside the requested arc.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "vocal-safe-cut",
+    "kernel": "edit",
+    "domain": "Performance edit protection",
+    "signals": [
+      "singing",
+      "cut",
+      "beat"
+    ],
+    "locks": [
+      "editing",
+      "singing"
+    ],
+    "instruction": "Within the approved visible-vocal sections, protect the exact vocal timing through picture cuts or holds; do not time-stretch or change which character carries the vocal.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "rnb-phrase",
+    "kernel": "genre",
+    "domain": "R&B and soul visual phrasing",
+    "signals": [
+      "rnb",
+      "soft",
+      "portrait"
+    ],
+    "locks": [
+      "emotion",
+      "camera",
+      "editing"
+    ],
+    "instruction": "When an intimate R&B treatment was requested, let existing breath, eye focus and sustained notes motivate shot length; avoid overriding a fast or visually bold brief.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "hiphop-pressure",
+    "kernel": "genre",
+    "domain": "Hip-hop emphasis and grounding",
+    "signals": [
+      "hiphop",
+      "beat",
+      "strong"
+    ],
+    "locks": [
+      "motion",
+      "editing",
+      "cast"
+    ],
+    "instruction": "When the brief calls for punchy hip-hop emphasis, reserve strong movement or framing accents for its selected bars and keep grounded body weight between them; do not impose stereotypes.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "pop-shape",
+    "kernel": "genre",
+    "domain": "Pop group choreography",
+    "signals": [
+      "pop",
+      "group",
+      "dance"
+    ],
+    "locks": [
+      "cast",
+      "motion",
+      "editing"
+    ],
+    "instruction": "When the pop brief specifies formations, keep the existing pattern and clean silhouette separations, allowing coverage emphasis on approved peaks rather than inventing choreography.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "rock-energy",
+    "kernel": "genre",
+    "domain": "Rock performance energy",
+    "signals": [
+      "rock",
+      "handheld",
+      "strong"
+    ],
+    "locks": [
+      "camera",
+      "motion",
+      "emotion"
+    ],
+    "instruction": "When the rock treatment calls for raw energy, allow the approved handheld or performance intensity to build through existing cues while keeping identity and contact readable.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "jazz-response",
+    "kernel": "genre",
+    "domain": "Jazz phrasing and visual response",
+    "signals": [
+      "jazz",
+      "duet",
+      "beat"
+    ],
+    "locks": [
+      "motion",
+      "editing",
+      "emotion"
+    ],
+    "instruction": "If the jazz treatment requests conversational phrasing, let already-approved moves respond across the phrase with natural pauses; do not lock all actions to a strict pulse.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "afrobeats-polycentric",
+    "kernel": "genre",
+    "domain": "Afrobeats choreography and ensemble",
+    "signals": [
+      "afrobeats",
+      "dance",
+      "group"
+    ],
+    "locks": [
+      "cast",
+      "motion",
+      "editing"
+    ],
+    "instruction": "When specified, let approved body layers and independent dancers express the chosen rhythm. Maintain existing formations and avoid uniform timing unless the choreography asks for it.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "house-longline",
+    "kernel": "genre",
+    "domain": "House builds and long visual lines",
+    "signals": [
+      "house",
+      "tracking",
+      "beat"
+    ],
+    "locks": [
+      "camera",
+      "editing",
+      "motion"
+    ],
+    "instruction": "For a requested house progression, hold approved tracking through building repetition and reserve the planned visual change for the chosen lift or drop.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "classical-arc",
+    "kernel": "genre",
+    "domain": "Classical dynamics and narrative",
+    "signals": [
+      "classical",
+      "hold",
+      "pressure"
+    ],
+    "locks": [
+      "story",
+      "emotion",
+      "editing"
+    ],
+    "instruction": "When the brief wants classical phrasing, follow planned dynamic swells using approved changes in movement or screen time; do not force a cut merely because the instrumentation changes.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "blend-priority",
+    "kernel": "genre",
+    "domain": "Blended genre handoffs",
+    "signals": [
+      "rnb",
+      "hiphop",
+      "transition"
+    ],
+    "locks": [
+      "story",
+      "emotion",
+      "editing"
+    ],
+    "instruction": "For a blended brief, carry the dominant visual rule through the current section and use only the artist-assigned behavior of the secondary genre at its planned cue.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "setup-information",
+    "kernel": "narrative",
+    "domain": "Setup and story clarity",
+    "signals": [
+      "setup",
+      "wide",
+      "reveal"
+    ],
+    "locks": [
+      "story",
+      "environment",
+      "camera"
+    ],
+    "instruction": "Within the approved setup, establish the person's starting position and visible objective with the elements already specified; do not invent stakes or background events.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "pressure-beat",
+    "kernel": "narrative",
+    "domain": "Escalation and dramatic pressure",
+    "signals": [
+      "pressure",
+      "close",
+      "change"
+    ],
+    "locks": [
+      "story",
+      "emotion",
+      "camera"
+    ],
+    "instruction": "Within the scripted pressure point, emphasize the approved obstacle or hesitation through its existing action and framing; avoid manufacturing danger or increasing the character's reaction.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "choice-readable",
+    "kernel": "narrative",
+    "domain": "Decision and emotional shift",
+    "signals": [
+      "choice",
+      "close",
+      "focus"
+    ],
+    "locks": [
+      "story",
+      "emotion",
+      "identity"
+    ],
+    "instruction": "Within the approved choice, distinguish the instant a character notices something from the instant they act. Keep the stated decision and emotional intensity unchanged.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "payoff-resolution",
+    "kernel": "narrative",
+    "domain": "Payoff and resolution",
+    "signals": [
+      "payoff",
+      "exit",
+      "hold"
+    ],
+    "locks": [
+      "story",
+      "emotion",
+      "editing"
+    ],
+    "instruction": "Within the approved payoff, allow the final action or look to land before the next cut; retain the intended ambiguity, pace, and ending.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "objective-route",
+    "kernel": "narrative",
+    "domain": "Movement motivated by objective",
+    "signals": [
+      "setup",
+      "entrance",
+      "walk"
+    ],
+    "locks": [
+      "story",
+      "motion",
+      "environment"
+    ],
+    "instruction": "Within each existing scene, trace the prescribed starting mark, obstacle, destination and completion. Carry forward the final position rather than returning to the same mark without reason.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "subtext-action",
+    "kernel": "narrative",
+    "domain": "Subtext and small behaviors",
+    "signals": [
+      "duet",
+      "choice",
+      "hold"
+    ],
+    "locks": [
+      "story",
+      "emotion",
+      "cast"
+    ],
+    "instruction": "Within dialogue-free or restrained coverage, use the assigned gaze, distance and pause to convey the requested relationship. Do not add gestures that imply a different motive.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  },
+  {
+    "id": "short-film-bridge",
+    "kernel": "narrative",
+    "domain": "Short-film scene progression",
+    "signals": [
+      "setup",
+      "transition",
+      "payoff"
+    ],
+    "locks": [
+      "story",
+      "environment",
+      "editing"
+    ],
+    "instruction": "Within the approved sequence, let the end state of one scene explain the next scene's entry state or intentional time jump; keep causal events and the chosen ending intact.",
+    "status": "craft",
+    "source": "OCME original craft curriculum; curated production practice, not measured outcome"
+  }
+]

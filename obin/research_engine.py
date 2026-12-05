@@ -14,6 +14,11 @@ TOPICS = {
     'camera': 'music video camera movement cinematography breakdown',
     'performance': 'music video performance direction behind the scenes',
     'lighting': 'music video lighting cinematography breakdown',
+    'characters': 'music video character reference preparation identity wardrobe continuity breakdown',
+    'storyboard': 'music video film storyboarding contact sheets opening and closing composition breakdown',
+    'production-design': 'music video film production design set continuity actor blocking screen direction breakdown',
+    'choreography': 'music video film choreography ensemble staging purposeful background blocking breakdown',
+    'ai-workflow': 'music video AI production workflow storyboard reference images model continuity breakdown',
 }
 GENRES = ('r&b', 'rnb', 'hip hop', 'rap', 'pop', 'rock', 'jazz', 'soul', 'gospel', 'country', 'afrobeats', 'dancehall', 'reggae', 'electronic', 'latin', 'classical', 'blues', 'trap', 'drill', 'indie', 'metal', 'folk', 'house', 'techno', 'funk', 'disco', 'amapiano')
 
@@ -71,9 +76,18 @@ def discover_references(genre, objective, energy='', mood='', fetch=urlopen):
         return {'status':'DISCOVERY_NOT_CONFIGURED','references':[]}
     # Free-form objectives never leave the process. External queries contain
     # only recognized genre labels and one fixed cinematography topic.
-    topic = ('lighting' if 'light' in objective.lower() else
-             'editing' if 'edit' in objective.lower() else
-             'performance' if 'performance' in objective.lower() else 'camera')
+    # Match specialized intent first; external query still consists of one
+    # published template plus recognized genres, never raw customer text.
+    preferred = objective.casefold()
+    topic = next((name for name, terms in [
+        ('ai-workflow', ('ai production workflow', 'multi-model')),
+        ('characters', ('character reference', 'wardrobe continuity')),
+        ('storyboard', ('storyboard', 'contact sheet')),
+        ('production-design', ('production design', 'set continuity', 'screen direction')),
+        ('choreography', ('choreography', 'ensemble staging')),
+        ('lighting', ('light',)), ('editing', ('edit',)),
+        ('performance', ('performance',))
+    ] if any(term in preferred for term in terms)), 'camera')
     stamp = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H')
     if not reserve_budget('discovery', 8, '|'.join((stamp,genre.lower(),topic))):
         return {'status':'DISCOVERY_BUDGET_BLOCKED','references':[]}

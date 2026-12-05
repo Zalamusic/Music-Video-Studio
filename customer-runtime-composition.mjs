@@ -9,15 +9,20 @@ import {createMediaIntake} from './customer-media-intake.mjs';
 import {createGlamourWardrobe} from './customer-glamour-wardrobe.mjs';
 import {createCustomerRenderServices} from './customer-render-services.mjs';
 import {minimaxAspectAllowed} from './cutloopz-minimax-adapter.mjs';
-import {createPerformanceVocals} from './customer-performance-vocals.mjs';
+import {createPerformanceVocals,validatePerformanceAudio} from './customer-performance-vocals.mjs';
+import {createOcme} from './intelligence/ocme.mjs';
+import {createVariableAuthority,createVariableCorrectionAuthority,attestVariableInputs,requireVariableRenderSnapshot} from './customer-variable-production.mjs';
+import {fingerprint} from './intelligence/oacaa/canonical.mjs';
 import {createTrustedCustomerServices} from './customer-trusted-services.mjs';
 // Operator-owned manifests only. No client-supplied paths, prices, or approval flags.
-export async function composeCustomerRuntime({env=process.env,fal,fetchImpl=fetch}={}){
+export async function composeCustomerRuntime({env=process.env,fal,fetchImpl=fetch,obinPreparation}={}){
  const root=env.CUTLOOPZ_CUSTOMER_PRIVATE_ROOT;
  if(!path.isAbsolute(root||'')||await realpath(root)!==root)throw Error('Canonical private storage required');
  if(env.CUTLOOPZ_PRICING_VERIFIED!=='true'||!env.FAL_KEY)throw Error('Provider configuration and verified pricing required');
  const budget=configuredProductionBudget(env);
  const enginePrices=budget.prices;
+ const authorizeVariable=createVariableAuthority({root,env});
+ const authorizeVariableCorrection=createVariableCorrectionAuthority({root});
  const key=x=>{if(typeof x!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(x))throw Error('Invalid manifest key');return x;};
  async function manifest(...parts){const p=path.join(root,'approved-manifests',...parts.map(key))+'.json';const f=await realpath(p);if(f!==p||!(await stat(f)).isFile())throw Error('Invalid manifest');return JSON.parse(await readFile(f,'utf8'));}
  const intake=createMediaIntake({root,resolveOwnedAsset:async(user,id)=>{
@@ -28,7 +33,12 @@ export async function composeCustomerRuntime({env=process.env,fal,fetchImpl=fetc
   if(!minimaxAspectAllowed(photo))throw Object.assign(Error('Photo shape is too wide or too tall. Use a portrait, square, or standard landscape photo.'),{expose:true});
  }});
  const wardrobe=createGlamourWardrobe({root,outputDirectory:env.OUTPUT_DIR||'/app/outputs'});
- const prepareOrder=async(user,body)=>{
+ const prepareOrder=async(user,body,{ownerQualification=false}={})=>{
+  let obinReview;
+  if(body.obinReview!==undefined){
+   if(!obinPreparation)throw Object.assign(Error('Reopen Prepare My Video before checkout.'),{expose:true});
+   obinReview=obinPreparation.verifyReview(user,body);
+  }
   let wardrobeLooks;
   try{wardrobeLooks=await wardrobe.prepare(user.id,body);}
   catch(error){
@@ -38,6 +48,21 @@ export async function composeCustomerRuntime({env=process.env,fal,fetchImpl=fetc
   }
   const media=await intake(user,body);
   const mode=productionMode(body);
+  if(obinReview?.snapshot){
+   if(!ownerQualification)throw Object.assign(Error('Variable shots are restricted to explicitly approved owner qualification.'),{expose:true});
+   if(wardrobeLooks?.length)throw Object.assign(Error('Re-approve wardrobe against the variable shot boundaries.'),{expose:true});
+   const snap=requireVariableRenderSnapshot(obinReview.snapshot,{prices:enginePrices});
+   if(snap.mediaProof.isolatedVocal){
+    const prepared=path.join(root,'customer-vocals',snap.preparationId,'vocals.wav');
+    media.performanceAudioPath=await validatePerformanceAudio(prepared,{root,expectedSha256:snap.mediaProof.isolatedVocal,
+     durationSeconds:media.durationSeconds,requireAligned:true,env});
+   }
+   if(fingerprint(await attestVariableInputs(root,media))!==fingerprint(snap.mediaProof))throw Error('Approved variable media changed');
+   const approval=await authorizeVariable({ownerUserId:user.id,snapshot:snap});
+   return {plan:{...media,...mode,productionVersion:2,title:String(body.title||'').slice(0,120),
+     genre:String(body.genre||'').slice(0,100),oacaaVariable:snap},
+    renderBudgetUSD:(approval.estimateMicros+approval.correctionReserveMicros)/1e6};
+  }
   const sceneCount=media.durationSeconds/5;
   const maximumUSD=media.durationSeconds<=SHORT_VIDEO_MAX_SECONDS?Math.min(budget.maximumUSD,SHORT_VIDEO_RENDER_CAP_USD):budget.maximumUSD;
   const orderBudget=affordableOrderBudget(budget,media.durationSeconds,maximumUSD,mode.productionStyle);
@@ -50,11 +75,13 @@ export async function composeCustomerRuntime({env=process.env,fal,fetchImpl=fetc
   // Optional single QC retry is accounted for in the reservation. Never exceed the operator cap.
   const retryReserve=env.CUTLOOPZ_OBIN_RETRY_ENABLED==='true'?Math.ceil(prices[maxEngine]*1e6)/1e6:0;
   const renderBudgetUSD=estimate+retryReserve<=orderBudget.maximumUSD?estimate+retryReserve:estimate;
-  const plan={...media,wardrobeLooks,productionVersion:1,...mode,enginePriceSnapshot:prices,title:String(body.title||'').slice(0,120),genre:String(body.genre||'').slice(0,100),vibe:String(body.vibe||'').slice(0,120),lyrics:String(body.lyrics||'').slice(0,12000)};
+  const plan={...media,wardrobeLooks,...(obinReview?{obinReview}:{}),productionVersion:1,...mode,artistGenre:typeof body.genre==='string'?body.genre.trim().slice(0,100):'',enginePriceSnapshot:prices,title:String(body.title||'').slice(0,120),genre:[body.genre,body.subgenre].filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim()).join(' / ').slice(0,100),vibe:String(body.vibe||'').slice(0,120),lyrics:String(body.lyrics||'').slice(0,12000)};
   return {plan,renderBudgetUSD};
  };
- const preparePerformanceStem=env.CUTLOOPZ_LTX_VOCAL_STEM_ENABLED==='true'?createPerformanceVocals({root}):null;
- const prepareDirect=createDirectProductionPlanner({root,env,fetchImpl,budget,preparePerformanceStem,onDirectorFallback:e=>console.warn('[OBIN] Using local creative direction:',e.message)});
- const production=createCustomerRenderServices({root,fal,fetchImpl,credentials:env.FAL_KEY,sceneWindow:productionConcurrency(env).sceneWindow,prepareOrder,prepare:async order=>order.plan.productionVersion===1?prepareDirect(order):order.plan,enginePrices,pricingVerified:true,retryEnabled:env.CUTLOOPZ_OBIN_RETRY_ENABLED==='true'});
- return createTrustedCustomerServices({env,production,fetchImpl,allowMissingCheckout:true});
+ const preparePerformanceStem=env.CUTLOOPZ_LTX_VOCAL_STEM_ENABLED==='true'?createPerformanceVocals({root,env}):null;
+ const ocme=createOcme({root,mode:env.CUTLOOPZ_OCME_MODE,modelRevisions:{minimax:env.CUTLOOPZ_OCME_MINIMAX_REVISION,kling:env.CUTLOOPZ_OCME_KLING_REVISION,ltx:env.CUTLOOPZ_OCME_LTX_REVISION}});
+ const prepareDirect=createDirectProductionPlanner({root,env,fetchImpl,budget,ocme,preparePerformanceStem,onDirectorFallback:e=>console.warn('[OBIN] Using local creative direction:',e.message)});
+ const production=createCustomerRenderServices({root,ocme,fal,fetchImpl,credentials:env.FAL_KEY,sceneWindow:productionConcurrency(env).sceneWindow,prepareOrder,prepare:async order=>order.plan.productionVersion===1?prepareDirect(order):order.plan,enginePrices,pricingVerified:true,authorizeVariable,authorizeVariableCorrection,retryEnabled:env.CUTLOOPZ_OBIN_RETRY_ENABLED==='true'});
+ return {...createTrustedCustomerServices({env,production,fetchImpl,allowMissingCheckout:true}),
+  filmResearchSignal:obinPreparation?.researchSignal};
 }

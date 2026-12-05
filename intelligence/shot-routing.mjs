@@ -13,7 +13,7 @@ export function routeShot(beat,index){
 
 // Rank only verified and affordable candidates. These are compatibility rules,
 // not a claim of measured quality or availability on the remote account.
-export function routeManagedBeat(beat,prices,{reviews,format}={}){
+export function routeManagedBeat(beat,prices,{reviews,format,genre,ocme}={}){
  const has=key=>Object.hasOwn(prices,key);
  if(beat.singing){
   if(!has('ltx'))throw Error('An audio-driven provider is required for visible singing');
@@ -30,8 +30,14 @@ export function routeManagedBeat(beat,prices,{reviews,format}={}){
   // Bounded impact preserves strong contract/compatibility advantages. Cost remains a tiebreaker.
   option.score+=(scorecard[option.engine].mean-3)*0.8;
  }
+ const task=complex?'ensemble':continuity?'continuity':'narrative';
+ let memoryInfluenced=false;
+ if(candidates.length>1&&typeof ocme?.routeScore==='function')for(const option of candidates){
+  const delta=ocme.routeScore({engine:option.engine,format,task,genre});
+  if(Number.isFinite(delta)&&delta!==0){option.score+=Math.max(-.35,Math.min(.35,delta));memoryInfluenced=true;}
+ }
  candidates.sort((a,b)=>(b.score-a.score)||(prices[a.engine]-prices[b.engine]));
  if(!candidates.length)throw Error('No compatible narrative provider');
  const best=candidates[0];
- return {...beat,action:best.engine==='ltx'?'Instrumental or acting coverage: no lip movement that implies singing. '+beat.action.slice(0,1900):beat.action,engine:best.engine,routing:{basis:best.basis,evidence:scorecard?'matched-owner-reviews':'contract-compatibility',...(scorecard?{reviewCount:scorecard[best.engine].count}:{}),alternatives:candidates.slice(1).map(c=>c.engine)}};
+ return {...beat,action:best.engine==='ltx'?'Instrumental or acting coverage: no lip movement that implies singing. '+beat.action.slice(0,1900):beat.action,engine:best.engine,routing:{basis:best.basis,evidence:scorecard?'matched-owner-reviews':'contract-compatibility',...(scorecard?{reviewCount:scorecard[best.engine].count}:{}),...(memoryInfluenced?{ocmeEvidence:'exact-revision-reviewed-bounded'}:{}),alternatives:candidates.slice(1).map(c=>c.engine)}};
 }

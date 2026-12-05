@@ -67,6 +67,12 @@ DOMAIN_TERMS = {
     "human interaction",
     "rhythmic editing",
     "audiovisual transitions",
+    "film character reference preparation",
+    "film wardrobe continuity",
+    "film storyboarding",
+    "film set continuity",
+    "film choreography",
+    "music video ai production workflow",
 }
 
 INJECTION_PATTERNS = [
@@ -101,6 +107,10 @@ ALLOWED_DISCIPLINES = {
     "visual effects",
     "film directing",
     "music video directing",
+    "character reference preparation",
+    "wardrobe continuity",
+    "storyboarding",
+    "ai production workflow",
 }
 
 TRUSTED_VIDEO_HOSTS = {

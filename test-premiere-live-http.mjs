@@ -76,7 +76,19 @@ try{
  const orders='/api/customer/production/orders';
  const data={requestId:randomUUID(),songId:audio,photoIds:[photo],durationSeconds:15,format:'vertical',artistName:'Fixtureartist',
  title:'Fixture Only',genre:'R&B',vibe:'Club',creativeDirection:'Use a blue stage.',audioRightsConfirmed:true,price:'0.01'};
- assert.equal((await req(orders,{cookie:stranger,data})).status,400);
+ assert.equal((await req(orders,{cookie:stranger,data})).status,400); 
+ const obinInput={...data,requestId:randomUUID(),subgenre:'Alternative R&B'};
+ delete obinInput.price;
+ const reviewed=await req('/api/customer/production/preparation',{cookie:artist,data:obinInput});
+ assert.equal(reviewed.status,200,await reviewed.clone().text());
+ const reviewPayload=await reviewed.json();
+ assert.equal(reviewPayload.providerCalls,0);assert.equal(reviewPayload.variableDispatch,false);
+ const obinReview={id:reviewPayload.preparationId,renderer:'existing-fixed-production'};
+ assert.equal((await req(orders,{cookie:artist,data:{...obinInput,obinReview,subgenre:'changed'}})).status,400);
+ const reviewedCheckout=await req(orders,{cookie:artist,data:{...obinInput,obinReview}});
+ assert.equal(reviewedCheckout.status,200,await reviewedCheckout.clone().text());
+ assert.equal((await reviewedCheckout.json()).price,'7.99');
+
  const created=await req(orders,{cookie:artist,data});
  assert.equal(created.status,200,await created.clone().text());
  const order=await created.json();assert.equal(order.price,'7.99');
@@ -92,6 +104,11 @@ try{
   assert.equal(capture.status,200,await capture.clone().text());
   const status=await capture.json();assert.equal(status.paid,true);assert.equal(status.state,'queued');
  }
+ const filmPage=await req('/my-studio.html',{cookie:artist});
+ assert.match(await filmPage.text(),/value="short-film"/);
+ const filmOrder=await req(orders,{cookie:artist,data:{...data,requestId:randomUUID(),productionStyle:'short-film'}});
+ assert.equal(filmOrder.status,200,await filmOrder.clone().text());
+ assert.equal((await filmOrder.json()).price,'7.99');
  const boundary=await req(orders,{cookie:artist,data:{...data,requestId:randomUUID(),durationSeconds:60}});
  // The 16-second uploaded fixture cannot be bought for a longer-duration quote.
  assert.equal(boundary.status,400);

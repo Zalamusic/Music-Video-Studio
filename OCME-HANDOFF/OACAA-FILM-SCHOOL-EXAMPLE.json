@@ -1,0 +1,14 @@
+{
+  "referenceId": "approved-club-study",
+  "genre": "rnb",
+  "source": "owned",
+  "materialBasis": "owned-original",
+  "rightsDigest": "0000000000000000000000000000000000000000000000000000000000000000",
+  "discloseFrames": false,
+  "asset": {
+    "id": "approved-club-study",
+    "kind": "video",
+    "path": "/absolute/private/development/authorized-clip.mp4",
+    "expectedSha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}

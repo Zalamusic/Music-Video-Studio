@@ -1,0 +1,123 @@
+{
+  "acceptedBaseline": {
+    "filename": "CutLoopz-OBIN-OACAA-Integrated-Qualification.zip",
+    "sha256": "9e49bac841b22c312e69a1651c82231648adeb17e9bc44f43aeffb26487f81e4",
+    "tests": 320,
+    "bytes": 4215584
+  },
+  "candidate": {
+    "node": "22.23.5",
+    "suites": {
+      "premiere": 20,
+      "cinematic": 63,
+      "music-director": 17,
+      "visual-preproduction": 30,
+      "oacaa": 42,
+      "oacaa-live": 72,
+      "oacaa-final": 21,
+      "film-school": 63,
+      "site-regression": 50,
+      "cinematic-long": 1
+    },
+    "nodeTests": 379,
+    "pythonTests": 23,
+    "totalTests": 402,
+    "additionalV33RealAudioAssertions": 7
+  },
+  "actualOwnedZalaLocalPreflight": {
+    "entry": "actual CutLoopz server and authenticated customer HTTP",
+    "shotCount": 10,
+    "scoreEndMs": 60000,
+    "beats": 66,
+    "sections": 8,
+    "observedCutDurations": [
+      4000,
+      5000,
+      6000,
+      7000,
+      8000
+    ],
+    "reviewBound": true,
+    "stagingEstimateUSD": 9,
+    "paidCheckoutEnabled": false,
+    "providerCalls": 0,
+    "variablePaidDispatch": false
+  },
+  "fullLengthLocal": {
+    "cpuTimelineSeconds": 360,
+    "cpuPictureFrames": 8640,
+    "cpuAssemblyClips": 72,
+    "mixedMockLedgerShots": 48,
+    "receiptRecoveryAndCapTest": true
+  },
+  "observedPublicDiscovery": [
+    {
+      "scope": {
+        "genre": "rnb",
+        "discipline": "editing",
+        "focus": "rhythm",
+        "trigger": "specialist-gap",
+        "format": "technical",
+        "source": "crossref",
+        "subgenre": "neo-soul",
+        "style": "story-led",
+        "aesthetic": "noir"
+      },
+      "source": "crossref",
+      "status": "metadata-only",
+      "results": 6,
+      "first": "https://doi.org/10.5594/j17686"
+    },
+    {
+      "source": "commons",
+      "status": "metadata-only",
+      "results": 6,
+      "first": "https://commons.wikimedia.org/wiki/Special:Redirect/page/85211691"
+    }
+  ],
+  "publicCommonsCandidate": {
+    "status": "review-required",
+    "title": "Butterfly dance (1895).webm",
+    "description": "https://commons.wikimedia.org/wiki/Special:Redirect/page/48943169",
+    "durationMs": 67960,
+    "license": {
+      "name": "Public domain",
+      "kind": "public-domain",
+      "url": "https://commons.wikimedia.org/wiki/Help:Public_domain",
+      "creator": "William K.L. Dickson and William Heise",
+      "credit": "IVAC",
+      "attributionRequired": false
+    }
+  },
+  "largerCommonsImportAttempt": "held",
+  "publicCommonsMediaRetrieved": true,
+  "livePublicMediaAndLocalStudy": {
+    "source": "https://commons.wikimedia.org/w/index.php?title=File:Fred_Ott_Sneeze_1894_remastered.webm&oldid=1175629439",
+    "bytes": 872353,
+    "sourceSha1": "1f300c324294080d01bd253eb59e3e0a186c4047",
+    "localSha256": "ac7d0796a211cb1fb273de4b00c24acec6cb6a2aa1ad255c5dd59d630ab85b21",
+    "httpStatus": [
+      200,
+      200
+    ],
+    "sampledFrames": 21,
+    "durationMs": 2800,
+    "audio": "unavailable-no-audio-track",
+    "externalAI": false,
+    "retained": false
+  },
+  "otherEvidence": {
+    "RenderDashboard": "sign-in-required",
+    "FalReadOnly": "account-ready-not-a-cap",
+    "passwordReset": "actual-local-http-with-mail-sink",
+    "embeddedArtwork": "actual-local-MP3-decoded-audio-SHA-equality",
+    "wholeStereoMux": "real-local-fixture",
+    "authenticatedAI": "blocked-no-authorized-key-rate-scope",
+    "qualifiedProductionInspectors": "none-registered",
+    "realZalaNewRender": false,
+    "deployed": false,
+    "charged": false,
+    "privateOutboundTransfers": 0
+  },
+  "requirementsMatrix": "FINAL-REQUIREMENTS-TRACEABILITY.md"
+}

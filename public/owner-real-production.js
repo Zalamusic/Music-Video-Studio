@@ -5,11 +5,36 @@
  const usd=x=>Number.isFinite(x)?new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:6}).format(x):'Not available';
  const stopStates=new Set(['complete','failed','needs-review','unavailable']);
  const openSocketStatus=new Set(['queued','preparing','created','submitting','processing','assembling']);
- let quote=null,poll=null,pollToken=0,uploadBusy=false,approving=false;
+ let quote=null,heldVariablePayload=null,pendingVariablePayload=null,poll=null,pollToken=0,uploadBusy=false,approving=false;
  async function get(url){const r=await fetch(url,{credentials:'same-origin',cache:'no-store'});if(r.status===401){location.assign('/account.html?return=owner-production');throw Error('Please sign in as the owner.');}if(!r.ok)throw Error('Owner production is temporarily unavailable.');return r.json();}
  async function mutate(url,body){
   const r=await fetch(url,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-CutLoopz-Owner-Production':authVersion},body:JSON.stringify(body)});
   const data=await r.json().catch(()=>null);if(!r.ok||!data)throw Error(data?.error||'Owner production request could not be completed.');return data;
+ }
+ async function prepareVariable(body){
+  let r,plan;
+  for(let attempt=0;attempt<60;attempt++){
+   r=await fetch('/api/customer/production/preparation',{method:'POST',credentials:'same-origin',cache:'no-store',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+   plan=await r.json().catch(()=>null);
+   if(!(plan?.preparationId===body.requestId&&plan?.status==='vocal-preparing'&&r.status===202))break;
+   const wait=$('ownerVariablePlan');wait.hidden=false;wait.textContent='Checking the isolated vocal locally. No upload to a generator, request or charge.';
+   if(attempt===59)throw Error('Vocal preparation is still running. Select Request quote again to refresh this same preparation without re-uploading.');
+   await new Promise(resolve=>setTimeout(resolve,2500));
+  }
+  if(plan?.preparationId===body.requestId&&plan?.vocalPilot?.status==='lead-and-start-frame-review-required'){
+   const voice=plan.vocalPilot, note=$('ownerVariablePlan');
+   note.hidden=false;note.textContent='Local vocal candidate '+(voice.window.startMs/1000)+'–'+(voice.window.endMs/1000)+
+    ' sec. Review '+voice.candidateDigest+' · preparation '+plan.preparationId;
+   throw Error('The exact isolated lead and starting photo need one staging review. No shot was submitted.');
+  }
+  if(!r.ok||plan?.preparationId!==body.requestId||plan?.variableQualification?.renderer!=='oacaa-variable-production-v1'||
+   !/^[a-f0-9]{64}$/.test(plan.variableQualification.reviewDigest||'')||plan.variableQualification.dispatchApproved!==false)
+   throw Error('This music-driven plan is not eligible for staging. Nothing was sent or charged. The fixed renderer was not selected.');
+  const note=$('ownerVariablePlan');
+  note.hidden=false;note.textContent=plan.timeline.length+' reviewed shots · staged estimate '+usd(plan.variableQualification.estimatedRenderUSD)+
+   ' · preparation '+plan.preparationId+' · review '+plan.variableQualification.reviewDigest;
+  return {id:body.requestId,renderer:plan.variableQualification.renderer,reviewDigest:plan.variableQualification.reviewDigest};
  }
  async function upload(kind,file){
   const form=new FormData();form.append('file',file);
@@ -18,7 +43,7 @@
   if(!response.ok||!uuid(result?.id))throw Error('A '+kind+' file was rejected. Check the file format and length.');
   return result.id;
  }
- project.addEventListener('input',()=>{quote=null;confirm.hidden=true;confirm.reset();});
+ project.addEventListener('input',()=>{quote=null;heldVariablePayload=null;pendingVariablePayload=null;$('ownerVariablePlan').hidden=true;confirm.hidden=true;confirm.reset();});
  project.addEventListener('submit',async e=>{
   e.preventDefault();if(uploadBusy||approving)return;
   const data=new FormData(project),photos=data.getAll('photos').filter(f=>f.size>0),song=data.get('song');
@@ -27,17 +52,30 @@
   const fieldset=[...project.elements];for(const input of fieldset)input.disabled=true;
   state.textContent='Uploading and checking your inputs. No render has been sent.';
   try{
-   const songId=await upload('audio',song),photoIds=[];
-   for(const file of photos)photoIds.push(await upload('image',file));
-   const payload={songId,photoIds,audioRightsConfirmed:data.has('audioRightsConfirmed'),durationSeconds:Number(data.get('durationSeconds'))};
-   for(const key of ['title','artistName','format','productionStyle','creativeDirectionMode','genre','vibe','creativeDirection'])payload[key]=data.get(key);
+   let payload=heldVariablePayload??pendingVariablePayload;
+   if(!payload){
+    const songId=await upload('audio',song),photoIds=[];
+    for(const file of photos)photoIds.push(await upload('image',file));
+    payload={songId,photoIds,audioRightsConfirmed:data.has('audioRightsConfirmed'),durationSeconds:Number(data.get('durationSeconds'))};
+    for(const key of ['title','artistName','format','productionStyle','creativeDirectionMode','genre','vibe','creativeDirection'])payload[key]=data.get(key);
+    if(data.has('variableTimeline')){
+     payload.title=String(payload.title||'').trim()||'Owner Production Test';
+     payload.requestId=crypto.randomUUID();
+     pendingVariablePayload=payload;
+    }
+   }
+   if(pendingVariablePayload){
+    payload.obinReview=await prepareVariable(payload);
+    heldVariablePayload=payload;pendingVariablePayload=null;
+   }
    quote=await mutate(root+'/quotes',payload);
+   if(payload.obinReview&&quote.renderer!==payload.obinReview.renderer)throw Error('Wrong renderer returned; no render was sent.');
    if(!uuid(quote.quoteId)||quote.terms!==authVersion)throw Error('Invalid production quote.');
    $('ownerQuote').textContent=quote.title+' · '+quote.durationSeconds+' seconds · '+quote.orientation+
     ' · maximum estimated render cost '+usd(quote.maxEstimatedRenderUSD)+'. Quote expires at '+new Date(quote.expiresAt).toLocaleTimeString()+'.';
    state.textContent='Your quote is ready. No provider request has been sent.';
    confirm.hidden=false;confirm.querySelector('input').focus();
-  }catch(err){quote=null;state.textContent=err.message;}
+  }catch(err){quote=null;state.textContent=heldVariablePayload?'Variable quote held for staging authorization. No render or charge. Request the quote again after the operator clears this review.':err.message;}
   finally{uploadBusy=false;for(const input of fieldset)input.disabled=false;}
  });
  confirm.addEventListener('submit',async e=>{
@@ -50,7 +88,7 @@
     approvePaidRender:true,approvalTerms:q.terms,approvalMicros:q.approvalMicros
    });
    if(!uuid(result.id))throw Error('Could not read your queued order.');
-   quote=null;confirm.hidden=true;confirm.reset();
+   quote=null;heldVariablePayload=null;pendingVariablePayload=null;confirm.hidden=true;confirm.reset();
    state.textContent='Owner test approved and queued. No PayPal payment was taken.';
    history.replaceState(null,'',location.pathname+'?order='+encodeURIComponent(result.id));void watch(result.id);void recent();
   }catch(err){state.textContent=err.message;}
@@ -64,14 +102,19 @@
    $('ownerJobStatus').textContent=job.title+': '+job.message+(job.totalScenes>0?' '+job.completedScenes+' of '+job.totalScenes+' scenes ready.':'');
    $('ownerCost').textContent='Maximum estimated render cost: '+usd(job.maxEstimatedRenderUSD)+'. Actual provider cost: '+(job.actualProviderCostUSD==null?'not verified.':usd(job.actualProviderCostUSD)+'.');
    const q=job.quality;
+   const shots=job.productionPlan?.shots??[];
+   const hasPerformance=shots.some(shot=>shot.singing&&shot.recordedEndpoint==='fal-ai/ltx-2.3/audio-to-video');
+   const singingEvidence=hasPerformance?'The receipt confirms audio-driven singing, but mouth accuracy still needs review.':
+    shots.length?'No audio-driven singing shot is recorded. Picture-only mouth movement is not lip synchronization.':'No provider-linked singing evidence is available.';
+
    $('ownerQuality').hidden=job.state!=='complete';
    $('ownerQuality').textContent=q?.technical==='verified'
-    ? 'File checks passed: '+q.width+' × '+q.height+' at '+q.fps+' fps. '+(q.visualSamples?'Sampled stills were reviewed. ':'')+'Singing sync, natural motion and creative editing quality were not verified.'
+    ? 'File checks passed: '+q.width+' × '+q.height+' at '+q.fps+' fps. '+(q.visualSamples?'Sampled stills were reviewed. ':'') +singingEvidence+' Natural motion and creative editing quality were not verified.'
     : 'No quality report is available for this production.';
    $('ownerShotList').replaceChildren();
    for(const shot of job.productionPlan?.shots??[]){
     const row=document.createElement('li');
-    row.textContent=shot.startSeconds+'–'+shot.endSeconds+' s: '+(shot.purpose||'Coverage')+' · '+shot.endpoint+(shot.singing?' · singing planned ('+shot.vocals+')':' · no visible lead singing planned');
+    row.textContent=shot.startSeconds+'–'+shot.endSeconds+' s: '+(shot.phase?shot.phase+' · ':'')+(shot.purpose||'Coverage')+' · '+(shot.recordedEndpoint?shot.recordedEndpoint+' (execution receipt)':(shot.endpoint+' (planned; no execution receipt)'))+(shot.singing?' · singing planned ('+shot.vocals+')':' · no visible lead singing planned');
     $('ownerShotList').append(row);
    }
    $('ownerPlan').hidden=!$('ownerShotList').childElementCount;
@@ -79,7 +122,7 @@
    $('ownerReceiptList').replaceChildren();
    for(const receipt of Array.isArray(job.providerRequests)?job.providerRequests:[]){
     const row=document.createElement('li'),code=document.createElement('code');
-    row.textContent='Scene '+receipt.scene+' · '+receipt.engine+' · try '+receipt.attempt+': ';
+    row.textContent='Scene '+receipt.scene+' · '+(receipt.endpoint||receipt.engine)+' · try '+receipt.attempt+(receipt.current?' · current':' · earlier')+(receipt.pipelineStatus?' · '+receipt.pipelineStatus:'')+': ';
     code.textContent=receipt.requestId;row.append(code);$('ownerReceiptList').append(row);
    }
    $('ownerReceipts').hidden=!$('ownerReceiptList').childElementCount;
@@ -105,7 +148,7 @@
  (async()=>{try{
   const cfg=await get(root+'/config');
   state.textContent=cfg.enabled?'Owner renders are available up to '+usd(cfg.maxEstimatedRenderUSD)+' estimated per job. Requesting a quote does not send a render.':'The owner render pathway is disabled. Previously queued jobs are still visible.';
-  project.hidden=!cfg.enabled;
+  project.hidden=!cfg.enabled;$('ownerVariableMode').hidden=cfg.variablePreview!==true;
   const id=new URLSearchParams(location.search).get('order');if(id)void watch(id);
   void recent();
  }catch(err){state.textContent=err.message;}})();

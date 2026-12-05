@@ -1,0 +1,425 @@
+{
+  "asOfUTC": "2026-12-04",
+  "repository": "https://github.com/Zalamusic/Music-Video-Studio",
+  "deliveryStatus": "Local actual fixture footage, gated worker and OCME bridge; no live run or provider disclosure.",
+  "releaseBranch": "cutloopz-premiere-obin-director-ready",
+  "releaseBranchHeadVerifiedByPublicGit": "b882fc29a87d346dc0616d1ea5ac650fb1b65f2f",
+  "reportedLastRenderCommit": "b882fc29a87d346dc0616d1ea5ac650fb1b65f2f",
+  "reportedRenderEvidence": "https://chatgpt.com/c/6b126515-b514-83e9-98ef-39b047bcb095?messageId=65d18dca-b106-47cf-89ff-f65c6983e923",
+  "renderCurrentDashboardVerified": false,
+  "exactDeployedSourceReference": "https://github.com/Zalamusic/Music-Video-Studio/tree/b882fc29a87d346dc0616d1ea5ac650fb1b65f2f",
+  "publicDefaultBranchHead": "248befc12be8e975b2137387346f1480869368ed",
+  "separateResearchBranchHead": "0f8f92c564d2116c2436d98ecc9d4b7df8715043",
+  "includedTree": {
+    "name": "CutLoopz-Premiere-OBIN-Music-and-Film.zip",
+    "originalArchiveSHA256": "5fe5a799eb1da25f96398a091f5251d907a4527279c5768fb52a7707553e065c",
+    "originalArchiveBytes": 4241357,
+    "status": "Newest complete local Music & Film candidate available; based on release branch, no verified remote candidate commit.",
+    "historicalLocalChecks": {
+      "premiere": 20,
+      "cinematic": 27,
+      "node": "22.23.5",
+      "network": "fixture responses; no paid renders"
+    },
+    "originalArtifactLibraryReference": "https://chatgpt.com/library?file_id=libfile_3f3749ab6f2081918e6f73ad58eaddf0&account_id=personal"
+  },
+  "includedSourceFiles": 702,
+  "explicitlyExcludedFromCandidate": [
+    {
+      "file": "public/cutloopz-showcase-loop.mp4",
+      "sha256": "4c5d83d86beb30ea3e4c0ae78200b0fffc579e3c0be496e1845a6ef7c7bc9b60",
+      "size": 616866
+    }
+  ],
+  "filesInVerifiedBranchNotInOriginalCandidate": [
+    "CUTLOOPZ_ARTIST_BUTTONS_ONE_ROW.tar.gz",
+    "CutLoopz-V57-Clean-Transfer.zip",
+    "CutLoopz-V58-Studio-Bridge.zip",
+    "obin_memory.sqlite3",
+    "public/customer-pilot.js",
+    "public/customer-production-review.js",
+    "server-backup.js.txt"
+  ],
+  "filesOnlyInLocalCandidate": [
+    "OBIN-MUSIC-VIDEO-AND-SHORT-FILM.md",
+    "OBIN-PRODUCTION-QUALITY-2026-12-04.md",
+    "customer-musetalk-benchmark.mjs",
+    "intelligence/obin-film.mjs",
+    "obin/evaluation/baddie-2026-12-04.holdout.json",
+    "test-musetalk-benchmark.mjs",
+    "test-obin-film-director.mjs"
+  ],
+  "samePathLocalChangesFromVerifiedBranch": [
+    "OBIN-SINGING-SYNC.md",
+    "customer-direct-production.mjs",
+    "customer-lipsync-benchmark.mjs",
+    "customer-owner-production.mjs",
+    "customer-performance-vocals.mjs",
+    "customer-production-capabilities.mjs",
+    "customer-worker.mjs",
+    "cutloopz-minimax-adapter.mjs",
+    "cutloopz-pilot-orchestrator.mjs",
+    "intelligence/obin-coverage.mjs",
+    "intelligence/obin-direction-memory.mjs",
+    "owner-real-production.html",
+    "package.json",
+    "public/cutloopz-project-backup.js",
+    "public/my-studio.html",
+    "public/my-studio.js",
+    "public/owner-real-production.html",
+    "public/owner-real-production.js",
+    "scripts/obin-lipsync-benchmark.mjs",
+    "test-lipsync-benchmark.mjs",
+    "test-obin-cinematic-coverage.mjs",
+    "test-obin-direction-memory.mjs",
+    "test-owner-real-production.mjs",
+    "test-premiere-live-http.mjs",
+    "test-production-v2-routing.mjs"
+  ],
+  "sourceModification": "V2 changes are separately enumerated; previous upstream branch/local candidate metadata is historical. No verified V2 GitHub commit.",
+  "privacy": "No live databases, tokens, generated video or customer media. Three owner-only text records, four labeled outcomes (including one unexecuted reference), synthetic planning examples, no sharing link changed.",
+  "stagingVerification": {
+    "node": "v22.23.5",
+    "premiere": {
+      "tests": 20,
+      "pass": 20,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "cinematicIncludingOCME": {
+      "tests": 50,
+      "pass": 50,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "newV2TestCount": 11,
+    "method": "Clean offline npm ci, local provider fixtures, actual V1-to-V2 isolated process/volume/backup check. No provider job or real deployment."
+  },
+  "stage": "Actual-footage-aware OBIN cross-shot continuity, consolidated staging",
+  "v2SourceChangesFromV1": {
+    "modified": [
+      "customer-assembly.mjs",
+      "customer-direct-production.mjs",
+      "customer-runtime-composition.mjs",
+      "customer-worker.mjs",
+      "cutloopz-pilot-orchestrator.mjs",
+      "intelligence/ocme.mjs",
+      "intelligence/shot-routing.mjs",
+      "package.json",
+      "scripts/ocme-manage.mjs"
+    ],
+    "added": [
+      "intelligence/ocme-v2/curriculum.json",
+      "intelligence/ocme-v2/director.mjs",
+      "intelligence/ocme-v2/reference-catalog.json",
+      "test-ocme-v2.mjs",
+      "test-ocme-v2-persistence.mjs"
+    ],
+    "base": "CutLoopz-Premiere-OCME-Staging-Handoff.zip",
+    "base_sha256": "f1c3d2f1e86edc1adf52809a049c1918073dc99bd219696b17c29692b4058e25"
+  },
+  "referencePolicy": "Fourteen local metadata-only items. Human rights review before any asset use. No automatic fetch or training.",
+  "v2Evidence": "Eight exact owner-only nightclub records (same-size/timestamp provenance, local file hashes; not remote byte-for-byte proof).",
+  "v21SourceChangesFromV2": {
+    "base": "CutLoopz-Premiere-OCME-V2.zip",
+    "base_sha256": "ab9650db6d4e98d2d51d460db95006381cf5f356c1f927f470b4c9af6847acb8",
+    "modified": [
+      "cutloopz-pilot-orchestrator.mjs",
+      "intelligence/ocme-v2/director.mjs",
+      "obin/intelligence_engine.py",
+      "package.json",
+      "scripts/ocme-manage.mjs"
+    ],
+    "added": [
+      "intelligence/ocme-v2/context-v21.mjs",
+      "intelligence/ocme-v2/memory-health-v21.mjs",
+      "obin/ocme_research_contract.py",
+      "obin/test_ocme_research_contract.py",
+      "test-ocme-context-v21.mjs",
+      "test-ocme-memory-health-v21.mjs",
+      "test-ocme-v21-integration.mjs"
+    ]
+  },
+  "stagingVerificationV21": {
+    "node": "v22.23.5",
+    "premiere": 20,
+    "cinematic": 63,
+    "python": 13,
+    "providerJobCalls": 0
+  },
+  "musicDirectorSourceChangesFromV21": {
+    "base": "CutLoopz-Premiere-OCME-V2.1.zip",
+    "base_sha256": "6f605f98a65e1dd066e78cceceb51ecb0c7aec0bc79e34818dcd958b1be7e658",
+    "modified": [
+      "customer-direct-production.mjs",
+      "intelligence/ocme.mjs",
+      "package.json"
+    ],
+    "added": [
+      "customer-advanced-music-direction.mjs",
+      "intelligence/ocme-music-context.mjs",
+      "intelligence/ocme-music-llm.mjs",
+      "intelligence/ocme-music-planning.mjs",
+      "obin/music_intelligence_vnext.py",
+      "obin/requirements-music-vnext.txt",
+      "obin/test_music_intelligence_vnext.py",
+      "obin/train_music_genre_vnext.py",
+      "obin/test_train_music_genre_vnext.py",
+      "scripts/obin-music-preview.mjs",
+      "test-ocme-music-context.mjs",
+      "test-ocme-music-direction.mjs",
+      "test-ocme-music-planning.mjs"
+    ]
+  },
+  "musicDirectorVerification": {
+    "node": "v22.23.5",
+    "premiere": 20,
+    "cinematic": 63,
+    "advancedMusic": 16,
+    "python": 20,
+    "separateV33Assertions": 7,
+    "owned60sAudioAndReferenceCli": true,
+    "whisperCpuSyntheticSpeech": true,
+    "liveProviderCalls": 0,
+    "liveGpuCalls": 0
+  },
+  "visualChangesFromMusicDirector": {
+    "base": "CutLoopz-OBIN-Music-Director-Staging.zip",
+    "base_sha256": "4851fa59914f62ec16114b7c68059655ca7ddaee9074aeb242dd50ce273ba7d1",
+    "modified": [
+      "customer-advanced-music-direction.mjs",
+      "customer-direct-production.mjs",
+      "intelligence/ocme.mjs",
+      "obin/ocme_research_contract.py",
+      "obin/research_engine.py",
+      "obin/research_guard.py",
+      "package.json"
+    ],
+    "added": [
+      "customer-visual-preproduction.mjs",
+      "scripts/obin-visual-preview.mjs",
+      "obin/test_visual_research.py",
+      "intelligence/visual-bibles.mjs",
+      "intelligence/visual-blocking.mjs",
+      "intelligence/visual-contact-sheet.mjs",
+      "intelligence/visual-memory.mjs",
+      "intelligence/visual-route.mjs",
+      "test-visual-bibles.mjs",
+      "test-visual-blocking.mjs",
+      "test-visual-contact-sheet.mjs",
+      "test-visual-memory.mjs",
+      "test-visual-preproduction.mjs"
+    ]
+  },
+  "visualVerification": {
+    "node": "v22.23.5",
+    "premiere": 20,
+    "cinematic": 63,
+    "advancedMusic": 16,
+    "visual": 30,
+    "python": 22,
+    "separateV33Assertions": 7,
+    "ownedFull60s": true,
+    "referenceAuditCoverageSeconds": 181.626,
+    "liveProviderCalls": 0,
+    "liveGpuCalls": 0
+  },
+  "oacaaChangesFromVisualPreproduction": {
+    "base": "CutLoopz-OBIN-Visual-Preproduction-Staging.zip",
+    "base_sha256": "5c7652cab8aea548785785e3ae346dc768b235bd23cfc230de6d57339a19d3e0",
+    "modified": [
+      "customer-advanced-music-direction.mjs",
+      "customer-direct-production.mjs",
+      "customer-visual-preproduction.mjs",
+      "package.json"
+    ],
+    "added": [
+      "intelligence/oacaa/canonical.mjs",
+      "intelligence/oacaa/constitution.mjs",
+      "intelligence/oacaa/environment.mjs",
+      "intelligence/oacaa/evidence.mjs",
+      "intelligence/oacaa/executive.mjs",
+      "intelligence/oacaa/ledger.mjs",
+      "intelligence/oacaa/specialists.mjs",
+      "intelligence/oacaa/stage-store.mjs",
+      "intelligence/oacaa/timeline.mjs",
+      "scripts/obin-oacaa.mjs",
+      "test-oacaa-constitution.mjs",
+      "test-oacaa-evidence.mjs",
+      "test-oacaa-integration.mjs",
+      "test-oacaa-ledger.mjs",
+      "test-oacaa-specialists.mjs",
+      "test-oacaa-timeline.mjs"
+    ]
+  },
+  "oacaaVerification": {
+    "node": "v22.23.5",
+    "reportedNodeTests": 171,
+    "existingNodeTests": 129,
+    "newNodeTests": 42,
+    "python": 22,
+    "separateV33Assertions": 7,
+    "ownedFull60sContract": true,
+    "ownedFull60sMockCheckpointReceipts": 10,
+    "providerNetworkCalls": 0,
+    "paidGpuCalls": 0
+  },
+  "liveQualificationChangesFromOACAA": {
+    "base": "CutLoopz-OBIN-OACAA-Staging.zip",
+    "base_sha256": "b83b43fe6fa839cd4afa8572725329ae6c06ed60ec33d3657cfce4f7aca31a0e",
+    "modified": [
+      "package.json"
+    ],
+    "added": [
+      "Dockerfile.oacaa",
+      "intelligence/oacaa/live-budget.mjs",
+      "intelligence/oacaa/live-coordinator.mjs",
+      "intelligence/oacaa/live-delivery.mjs",
+      "intelligence/oacaa/live-providers.mjs",
+      "intelligence/oacaa/live-render-port.mjs",
+      "intelligence/oacaa/live-research.mjs",
+      "intelligence/oacaa/live-specialists.mjs",
+      "intelligence/oacaa/live-workflow.mjs",
+      "intelligence/oacaa/local-cut.mjs",
+      "intelligence/oacaa/media-evidence.mjs",
+      "intelligence/oacaa/production-bridge.mjs",
+      "obin/requirements-oacaa-live.txt",
+      "render.oacaa.yaml",
+      "scripts/oacaa-qualification-health.mjs",
+      "scripts/obin-oacaa-live.mjs",
+      "scripts/start-oacaa-qualification.sh",
+      "test-live-providers.mjs",
+      "test-live-research.mjs",
+      "test-live-specialists.mjs",
+      "test-oacaa-live-integration.mjs",
+      "test-oacaa-local-cut.mjs",
+      "test-oacaa-media-evidence.mjs",
+      "test-oacaa-production-bridge.mjs"
+    ]
+  },
+  "liveQualificationVerification": {
+    "node": "v22.23.5",
+    "totalNodeTests": 212,
+    "newNodeTests": 41,
+    "pythonTests": 22,
+    "separateV33Assertions": 7,
+    "realPublicResearchGET": 1,
+    "liveProviderInferenceCalls": 0,
+    "privateMediaOutbound": 0,
+    "paidGpuCalls": 0,
+    "separateLoopbackHealth": true,
+    "owned60sPlan": true
+  },
+  "applicationChangesFromLiveQualification": {
+    "base": "CutLoopz-OBIN-OACAA-Live-Qualification.zip",
+    "base_sha256": "151c78f14e361cdc98a4dceb3235e4fff5604c9a3b7bc1927a1fc1efd12d763b",
+    "modified": [
+      "customer-auth.js",
+      "customer-runtime-composition.mjs",
+      "intelligence/oacaa/live-delivery.mjs",
+      "intelligence/oacaa/live-render-port.mjs",
+      "intelligence/oacaa/live-research.mjs",
+      "intelligence/oacaa/live-specialists.mjs",
+      "intelligence/oacaa/live-workflow.mjs",
+      "intelligence/oacaa/local-cut.mjs",
+      "intelligence/oacaa/media-evidence.mjs",
+      "package.json",
+      "public/customer-production-checkout.js",
+      "public/my-studio.html",
+      "public/my-studio.js",
+      "scripts/obin-oacaa-live.mjs",
+      "server.js",
+      "test-live-research.mjs",
+      "test-live-specialists.mjs",
+      "test-oacaa-local-cut.mjs",
+      "test-oacaa-media-evidence.mjs",
+      "test-premiere-live-http.mjs"
+    ],
+    "added": [
+      "Dockerfile.cutloopz-staging",
+      "render.cutloopz-staging.yaml",
+      "customer-obin-preparation.mjs",
+      "test-final-render-recovery.mjs",
+      "test-obin-customer-integrated.mjs"
+    ]
+  },
+  "applicationVerification": {
+    "node": "v22.23.5",
+    "totalNodeTests": 228,
+    "pythonTests": 22,
+    "separateV33Assertions": 7,
+    "authenticatedLocalApplicationOwned60s": true,
+    "networkPaidProviderGenerationCalls": 0,
+    "liveReasoningCalls": 0,
+    "realGpuRuns": 0,
+    "renderDeployed": false
+  },
+  "filmSchoolChangesFromApplicationIntegration": {
+    "base": "CutLoopz-OBIN-OACAA-Application-Integration.zip",
+    "base_sha256": "857e4c75df70b023980edbfee7993ed17c25b56e0f6b8aca7b446320ceed2f00",
+    "modified": [
+      "customer-direct-production.mjs",
+      "customer-visual-preproduction.mjs",
+      "package.json",
+      "scripts/obin-oacaa-live.mjs"
+    ],
+    "added": [
+      "intelligence/oacaa/film-audio-analysis.mjs",
+      "intelligence/oacaa/film-discovery.mjs",
+      "intelligence/oacaa/film-memory.mjs",
+      "intelligence/oacaa/film-observations.mjs",
+      "intelligence/oacaa/film-ocme-context.mjs",
+      "intelligence/oacaa/film-operator.mjs",
+      "intelligence/oacaa/film-school.mjs",
+      "intelligence/oacaa/film-shot-analysis.mjs",
+      "test-film-audio-analysis.mjs",
+      "test-film-discovery.mjs",
+      "test-film-memory.mjs",
+      "test-film-observations.mjs",
+      "test-film-school-integration.mjs",
+      "test-film-shot-analysis.mjs"
+    ]
+  },
+  "filmSchoolVerification": {
+    "node": "v22.23.5",
+    "totalNodeTests": 254,
+    "pythonTests": 22,
+    "separateV33Assertions": 7,
+    "newFilmSchoolTests": 26,
+    "ownedSyntheticLocalFilmAnalysis": true,
+    "liveYouTubeCalls": 0,
+    "liveAIObservationCalls": 0,
+    "paidGPU": 0,
+    "renderDeployed": false
+  },
+  "parentRelease": {
+    "file": "CutLoopz-OBIN-OACAA-Editorial-Timing-Fix.zip",
+    "sha256": "4a7384ba07bec7e16a7ce8d37537ce9fb82516fdd53cbbb4103c10795f3e8aca",
+    "modifiedSourceFiles": [
+      "customer-intermediate-retention.mjs",
+      "customer-provider-image.mjs",
+      "customer-render-services.mjs",
+      "customer-startup.mjs",
+      "customer-variable-production.mjs",
+      "customer-variable-qa.mjs",
+      "customer-worker.mjs",
+      "cutloopz-kling-adapter.mjs",
+      "cutloopz-pilot-orchestrator.mjs",
+      "intelligence/oacaa/shot-evidence-consensus.mjs",
+      "package.json"
+    ],
+    "addedSourceFiles": [
+      "customer-variable-continuity-frame.mjs",
+      "intelligence/oacaa/continuity-media.mjs",
+      "intelligence/oacaa/continuity-state.mjs",
+      "test-continuity-media.mjs",
+      "test-continuity-state.mjs",
+      "test-obin-continuity-worker.mjs",
+      "test-variable-continuity-frame.mjs"
+    ]
+  },
+  "currentQualification": "actual-footage-continuity-results.json",
+  "requirementsMatrix": "FINAL-REQUIREMENTS-TRACEABILITY.md"
+}

@@ -1,3 +1,4 @@
+import {createIsolatedStagingGuard,isolatedStagingReady} from './customer-isolated-staging.mjs';
 import {createCreativePreviewRouter} from './cutloopz-creative-preview.mjs';
 import {createCutLoopzReviewsRouter} from './cutloopz-reviews-router.mjs';
 import {createProductionRouter} from './cutloopz-production-router.mjs';
@@ -74,7 +75,7 @@ const VIDEO_ADMIN_KEY = (
 // Paid provider generation is disabled by default.
 // Only explicitly enable it when we choose to use FAL.
 const ENABLE_PAID_GENERATION =
- process.env.ENABLE_PAID_GENERATION === 'true';
+ process.env.ENABLE_PAID_GENERATION === 'true' && isolatedStagingReady();
 const active = new Set();
 await Promise.all([
  fs.mkdir(OUT, { recursive: true }),
@@ -114,6 +115,7 @@ const customerUpload = multer({
 // Search metadata is prepared for launch, but private preview must not be indexed.
 // Only an explicitly approved official launch may set CUTLOOPZ_PUBLIC_LAUNCH=true.
 app.use((req,res,next)=>{if(process.env.CUTLOOPZ_PUBLIC_LAUNCH!=='true')res.set('X-Robots-Tag','noindex, nofollow, noarchive');next();});
+app.use(createIsolatedStagingGuard());
 app.use(express.json({
  limit: '256kb'
 }));
@@ -2440,6 +2442,7 @@ document.getElementById('labForm').addEventListener('submit',async function(even
 });
 let customerRuntime;
 let productionAvailable = () => false;
+let obinCustomerPreparation;
 const customerEnv = { ...process.env,
  PAYPAL_ENV: process.env.PAYPAL_ENV || 'sandbox',
  CUTLOOPZ_CUSTOMER_PRIVATE_ROOT: process.env.CUTLOOPZ_CUSTOMER_PRIVATE_ROOT || path.join(OUT,'customer-private')
@@ -2455,6 +2458,13 @@ try {
  if (!path.isAbsolute(customerRoot)) throw Error('Customer private root must be absolute');
  await fs.mkdir(customerRoot,{recursive:true,mode:0o700});
  if (await fs.realpath(customerRoot) !== customerRoot) throw Error('Customer private root must be canonical');
+ if (customerEnv.CUTLOOPZ_OBIN_CUSTOMER_PREPARATION !== 'disabled') {
+  try {
+   const {createCustomerObinPreparation,mountCustomerObinPreparation}=await import('./customer-obin-preparation.mjs');
+   obinCustomerPreparation=await createCustomerObinPreparation({root:customerRoot,env:customerEnv});
+   mountCustomerObinPreparation({app,authRouter:customerAuthRouter,service:obinCustomerPreparation});
+  } catch(error) { reportCustomerError(Error('Private OBIN preparation did not mount; existing production remains unchanged.')); }
+ }
  if (ENABLE_PAID_GENERATION) {
   try {
    const {mountCustomerProductionOnServer} = await import('./customer-server-mount.mjs');
@@ -2462,7 +2472,7 @@ try {
    const {createOwnerProductionPolicy} = await import('./customer-owner-production.mjs');
    const ownerPolicy=createOwnerProductionPolicy(customerEnv);
    const mounted = await mountCustomerProductionOnServer({app,env:customerEnv,authRouter:customerAuthRouter,ownerPolicy,
-    services:{...await composeCustomerRuntime({env:customerEnv,fal}),onError:reportCustomerError}});
+    services:{...await composeCustomerRuntime({env:customerEnv,fal,obinPreparation:obinCustomerPreparation}),onError:reportCustomerError}});
    customerRuntime = mounted.runtime;
    productionAvailable = mounted.enabled;
    if (!productionAvailable()) console.log('[CutLoopz] Owner production available; customer PayPal checkout is not configured or enabled.');
@@ -2532,4 +2542,4 @@ const glamourRuntime = registerCutLoopzGlamourRoutes({
 glamourRuntime?.start();
 
 let shuttingDown=false;
-for(const signal of ['SIGTERM','SIGINT'])process.once(signal,async()=>{if(shuttingDown)return;shuttingDown=true;try{customerRuntime?.stopScheduling();glamourRuntime?.stop();await new Promise(resolve=>httpServer.close(resolve));await glamourRuntime?.drain();await customerRuntime?.shutdown();process.exit(0);}catch(e){console.error('[CutLoopz] Shutdown:',e.message);process.exit(1);}});
+for(const signal of ['SIGTERM','SIGINT'])process.once(signal,async()=>{if(shuttingDown)return;shuttingDown=true;try{customerRuntime?.stopScheduling();glamourRuntime?.stop();await new Promise(resolve=>httpServer.close(resolve));await glamourRuntime?.drain();await customerRuntime?.shutdown();await obinCustomerPreparation?.close();process.exit(0);}catch(e){console.error('[CutLoopz] Shutdown:',e.message);process.exit(1);}});

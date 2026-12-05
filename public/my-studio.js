@@ -72,7 +72,7 @@
    const {SHORT_VIDEO_TIERS,FULL_VIDEO_TIER,usd,durationLabel}=videoCatalog;
    const {minSeconds,maxSeconds,step,cents}=FULL_VIDEO_TIER;
    $('duration').replaceChildren(...SHORT_VIDEO_TIERS.map(tier=>new Option(tier.seconds+' seconds · '+usd(tier.cents),String(tier.seconds))),
-    new Option('Full-length music video (up to 6 minutes) · '+usd(cents),'full'),new Option('Saved custom length (planning only)','custom'));
+    new Option('Full-length production (up to 6 minutes) · '+usd(cents),'full'),new Option('Saved custom length (planning only)','custom'));
    $('fullDuration').replaceChildren(...Array.from({length:(maxSeconds-minSeconds)/step+1},(_,i)=>minSeconds+i*step)
     .map(seconds=>new Option(durationLabel(seconds),String(seconds))));
    $('fullDuration').value='180';
@@ -89,13 +89,14 @@
   auto:'Allow OBIN to select the production style best suited to your music and creative direction.',
   performance:'Artist performance, expressive movement, dynamic camera work, and synchronized vocals.',
   story:'Turn your music into a visual story through characters, environments, and cinematic sequences.',
-  hybrid:'Combine artist performance and cinematic storytelling in one edited production.'
+  hybrid:'Combine artist performance and cinematic storytelling in one edited production.',
+  'short-film':'Direct a visual story with a goal, obstacle, choice and consequence. Upload a soundtrack or score. No generated dialogue.'
  };
  function refreshProductionChoices({openBrief=false}={}){
   const mode=$('productionDirectionMode').value;
   $('productionDirectionHelp').textContent=directionHelp[mode];
   $('productionStyleHelp').textContent=styleHelp[$('productionPerformanceMode').value];
-  if(openBrief&&mode!=='obin')$('directCreativeBrief').open=true;
+  if(openBrief&&(mode!=='obin'||$('productionPerformanceMode').value==='short-film'))$('directCreativeBrief').open=true;
  }
 
  function selectedDuration(){
@@ -165,9 +166,9 @@
   }
   if(!videoCatalog?.videoPriceCents(duration)){notify('generationStatus','Choose a listed duration and price tier for production.',true);return;}
   const text=(id)=>$(id).value;
-  const brief={song,photos,artistName,title:text('title'),lyrics:text('lyrics'),genre:text('obinGenre'),vibe:text('obinVibe'),
+  const brief={song,photos,artistName,title:text('title'),lyrics:text('lyrics'),genre:text('obinGenre'),subgenre:$('obinSubgenre')?.value||'',vibe:text('obinVibe'),
    durationSeconds:duration,format:text('format'),creativeDirectionMode:text('productionDirectionMode'),
-   productionStyle:text('productionPerformanceMode'),performanceMode:text('productionPerformanceMode')==='hybrid'?'auto':text('productionPerformanceMode'),
+   productionStyle:text('productionPerformanceMode'),performanceMode:text('productionPerformanceMode')==='short-film'?'story':text('productionPerformanceMode')==='hybrid'?'auto':text('productionPerformanceMode'),
    creativeDirection:[text('visualStyle'),text('direction'),text('characterNotes')].filter(Boolean).join('. ').slice(0,5200)};
   btn.disabled=true;$('resumeGeneration').disabled=true;
   try{
@@ -205,7 +206,7 @@
  }
 
  const serializable=()=>({source:selectedSource,creativeDirectionMode:$('productionDirectionMode').value,productionStyle:$('productionPerformanceMode').value,performanceMode:$('productionPerformanceMode').value,artistName:$('productionArtist').value, songLink:(evaluatorMode||selectedSource==='link')?$('songLink').value.trim().slice(0,2048):'',title:$('title').value,lyrics:$('lyrics').value,songSeconds:selectedDuration(),sceneSeconds:Number($('sceneSeconds').value),style:$('visualStyle').value,format:$('format').value,direction:$('direction').value,
-  characterNotes:$('characterNotes').value,obinGenre:$('obinGenre')?.value,obinVibe:$('obinVibe')?.value,songName:lastSongFile?.name||(evaluatorMode?$('evaluationAudio').dataset.previousName:$('songAudio').dataset.previousName)||'',photoName:lastPhotoFile?.name||$('artistPhoto').dataset.previousName||'',page,scenePage,scenes,musicResult,analysisSourceKey,storyboardSourceKey});
+  characterNotes:$('characterNotes').value,obinGenre:$('obinGenre')?.value,obinSubgenre:$('obinSubgenre')?.value,obinVibe:$('obinVibe')?.value,songName:lastSongFile?.name||(evaluatorMode?$('evaluationAudio').dataset.previousName:$('songAudio').dataset.previousName)||'',photoName:lastPhotoFile?.name||$('artistPhoto').dataset.previousName||'',page,scenePage,scenes,musicResult,analysisSourceKey,storyboardSourceKey});
  function saveLocal(){
    try{localStorage.setItem(storageKey,JSON.stringify({at:Date.now(),draft:serializable()}));return true;}
    catch{notify('saveStatus','Storage is full. Draft not saved.',true);return false;}
@@ -336,6 +337,7 @@
    $('direction').value=safeText(draft.direction).slice(0,4000);
    $('characterNotes').value=safeText(draft.characterNotes).slice(0,1000);
    if($('obinGenre'))$('obinGenre').value=safeText(draft.obinGenre).slice(0,100);
+   if($('obinSubgenre'))$('obinSubgenre').value=safeText(draft.obinSubgenre).slice(0,80);
    if($('obinVibe'))$('obinVibe').value=safeText(draft.obinVibe).slice(0,120);
    $('songAudio').dataset.previousName=selectedSource==='upload'?safeText(draft.songName).slice(0,180):'';
    $('evaluationAudio').dataset.previousName=evaluatorMode?safeText(draft.songName).slice(0,180):'';
@@ -680,7 +682,7 @@
    wardrobe?.reset();productionCheckout?.reset();$('audioRights').checked=false;
    Promise.all([mediaWrite('audio',null),mediaWrite('photo',null),...Array.from({length:5},(_,i)=>mediaWrite('extra'+i,null))]).catch(()=>notify('saveStatus','Project reset; stored files could not be cleared. Clear site data in browser settings.',true));
    if(account&&!evaluatorMode)fetch('/api/customer-auth/studio/draft',{method:'DELETE',credentials:'same-origin'}).catch(()=>{});
-   for(const id of fieldNames){const element=$(id);element.value=element.tagName==='SELECT'?element.options[0].value:'';}
+   for(const id of [...fieldNames,'obinGenre','obinSubgenre','obinVibe']){const element=$(id);if(element)element.value=element.tagName==='SELECT'?element.options[0].value:'';}
    selectedSource=evaluatorMode?'link':'upload';syncSourceDisplay();
    $('songLinkStatus').textContent='Paste a public song link for free creative planning (not for video generation).';$('songLinkStatus').style.color='';$('openSongLink').hidden=true;$('openSongLink').removeAttribute('href');
    $('duration').value='30';$('fullDuration').value='180';$('customTime').value='';refreshProductionChoices();syncCustomTime();$('sceneSeconds').value='15';$('format').value='vertical';$('songAudio').value='';$('evaluationAudio').value='';$('artistPhoto').value='';$('extraReferences').value='';$('productionArtist').value='';
@@ -720,8 +722,8 @@
  $('fullDuration').addEventListener('change',()=>{syncCustomTime();invalidateSongOutputs();wardrobe?.changed();});
  $('customTime').addEventListener('input',()=>{syncCustomTime();invalidateSongOutputs();wardrobe?.changed();});
  $('productionDirectionMode').addEventListener('change',()=>refreshProductionChoices({openBrief:true}));
- $('productionPerformanceMode').addEventListener('change',()=>refreshProductionChoices());
- for(const id of ['obinGenre','obinVibe'])$(id)?.addEventListener('input',scheduleSave);
+ $('productionPerformanceMode').addEventListener('change',()=>{refreshProductionChoices({openBrief:true});scheduleSave();});
+ for(const id of ['obinGenre','obinSubgenre','obinVibe'])$(id)?.addEventListener('input',scheduleSave);
  // Do not rebuild scene inputs on resize. On Android the on-screen keyboard
  // changes the viewport height, and rebuilding would destroy the focused
  // input immediately (the keyboard flashes open then closed). CSS alone

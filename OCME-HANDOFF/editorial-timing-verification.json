@@ -1,0 +1,87 @@
+{
+  "status": "IMPLEMENTED AND LOCALLY VERIFIED",
+  "nodeVersion": "22.16.0",
+  "previousRelease": {
+    "file": "CutLoopz-OBIN-OACAA-Vocal-GPU-Qualification.zip",
+    "sha256": "8d1b54e366aa07b76abe7ef251d79b90512b694cd525d2a912beda2e167f205c",
+    "historicalSuitePasses": 430
+  },
+  "regressionPasses": 431,
+  "pythonPassed": 23,
+  "suiteResults": {
+    "premiere": {
+      "passed": 20,
+      "failed": 0,
+      "skipped": 0
+    },
+    "cinematic": {
+      "passed": 63,
+      "failed": 0,
+      "skipped": 0
+    },
+    "music-director": {
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0
+    },
+    "visual-preproduction": {
+      "passed": 30,
+      "failed": 0,
+      "skipped": 0
+    },
+    "oacaa": {
+      "passed": 42,
+      "failed": 0,
+      "skipped": 0
+    },
+    "oacaa-live": {
+      "passed": 72,
+      "failed": 0,
+      "skipped": 0
+    },
+    "oacaa-final": {
+      "passed": 50,
+      "failed": 0,
+      "skipped": 2
+    },
+    "film-school": {
+      "passed": 63,
+      "failed": 0,
+      "skipped": 0
+    },
+    "site-regression": {
+      "passed": 50,
+      "failed": 0,
+      "skipped": 0
+    },
+    "cinematic-long": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    "targeted": {
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "targetedRunCountedAgain": false,
+  "reproducedBeforeRepair": "The existing export had no bound 750 ms fade and its decoded picture was still bright inside the approved fade; it applied the 250 ms default.",
+  "unchangedDependencyLockCleanOfflineInstall": "passed",
+  "localCinema": {
+    "source": "synthetic media with mocked generation/approval, actual local app/worker and FFmpeg",
+    "totalFrames": 360,
+    "rate": 24,
+    "fadeMs": 750,
+    "firstFrameAfterFade": 96,
+    "masterSoundtrackVerifiedOnOriginalTimeline": true,
+    "changedOrUnboundVariableFadeHeldBeforeGenerationOrExport": true
+  },
+  "liveQualification": {
+    "renderDeployment": false,
+    "paidJobs": 0,
+    "privateMediaTransfers": 0,
+    "runPodStarted": false,
+    "museTalkQualified": false
+  }
+}

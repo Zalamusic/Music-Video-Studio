@@ -13,7 +13,7 @@ test('owner notes are matched as genre blends and only known guardrails survive'
   {id:'range-d',verifiedBy:'owner-review',genres:[],enabled:['send all footage']}
  ];
  const r=selectDirectionMemory('R&B / hip-hop',ext);
- assert.deepEqual(r.evidenceIds,['cutloopz-owner-baddie-15s-v1','range-a']);
+ assert.deepEqual(r.evidenceIds,['cutloopz-owner-baddie-15s-v1','cutloopz-owner-baddie-15s-v2','range-a']);
  assert.equal(r.avoidApproachReset,true);
  assert.equal(Object.isFrozen(r),true);
 });
@@ -24,11 +24,11 @@ test('production memory uses a private root file; malformed or redirected files 
   const data=JSON.stringify({version:1,reviewed:[{id:'owner-verified',verifiedBy:'owner-review',genres:[],enabled:['avoidApproachReset']}]});
   await writeFile(other,data);
   await symlink(other,p);
-  assert.equal((await loadDirectionMemory('pop',root)).evidenceIds.length,1);
+  assert.equal((await loadDirectionMemory('pop',root)).evidenceIds.length,2);
   await rm(p);
   await writeFile(p,data);
-  assert.equal((await loadDirectionMemory('pop',root)).evidenceIds.length,2);
+  assert.equal((await loadDirectionMemory('pop',root)).evidenceIds.length,3);
   await writeFile(p,'{');
-  assert.equal((await loadDirectionMemory('pop',root)).evidenceIds.length,1);
+  assert.equal((await loadDirectionMemory('pop',root)).evidenceIds.length,2);
  } finally {await rm(root,{recursive:true,force:true});}
 });

@@ -57,3 +57,26 @@ console.log(JSON.stringify(planned.sceneIntelligence.map(x=>({
  blocking:x.blocking.body,edit:x.edit.kind??'cut',extras:x.blocking.extras.map(e=>e.id)
 })),null,2));
 console.log('PASS: owner production entry point, song-responsive coverage, release feedback, research into prompt, explicit artist choices, separate frame for new angle, timing and routing; no network or new media.');
+
+const reviewed={...directorMemory,motivateReactionShots:true,choreographInteraction:true};
+const richer={...analysis,music:{...music,rhythmEvents:[{startSeconds:10,energyChange:'falling',energyBoundary:true}]},guidance:{...guidance,directionMemory:reviewed}};
+const story=buildLocalDirection({...draft,productionStyle:'story'},richer,budget).beats;
+assert.equal(story[1].cinematography.size,'CU');
+assert.equal(story[1].edit.kind,'cutaway');
+assert.deepEqual(story[1].blocking.extras.map(x=>x.id),['seated-guest']);
+assert.equal(story[1].blocking.start,story[0].blocking.end);
+assert.equal(story[2].blocking.start,story[0].blocking.end);
+assert.match(story[2].action,/audio-energy boundary begins at song time 10s/);
+assert.match(story[2].action,/grounded transfer of weight/);
+const sung=buildLocalDirection(draft,richer,budget).beats;
+assert.equal(sung[1].singing,true);
+assert.equal(sung[1].blocking.extras.length,0);
+assert.notEqual(sung[1].edit.kind,'cutaway');
+const solitary=buildLocalDirection({...draft,creativeDirection:'Solo. No extras.',productionStyle:'story'},richer,budget).beats;
+assert.ok(solitary.every(x=>x.blocking.extras.length===0));
+const mildVocals={...richer,beats:[{startSeconds:0,endSeconds:5,vocalActivity:false,vocalCoverage:0},{startSeconds:5,endSeconds:10,vocalActivity:true,vocalCoverage:.42},{startSeconds:10,endSeconds:15,vocalActivity:true,vocalCoverage:.38}]};
+assert.deepEqual(buildLocalDirection({...draft,productionStyle:'auto'},mildVocals,budget).beats.map(x=>x.singing),[false,true,false]);
+assert.deepEqual(buildLocalDirection({...draft,productionStyle:'story'},mildVocals,budget).beats.map(x=>x.singing),[false,false,false]);
+assert.deepEqual(buildLocalDirection({...draft,productionStyle:'auto'},mildVocals,{...budget,hasPerformance:false}).beats.map(x=>x.singing),[false,false,false]);
+const unmeasured={...mildVocals,beats:mildVocals.beats.map(x=>({...x,vocalActivity:null,vocalCoverage:null}))};
+assert.deepEqual(buildLocalDirection({...draft,productionStyle:'auto'},unmeasured,budget).beats.map(x=>x.singing),[false,false,false]);

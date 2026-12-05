@@ -1,0 +1,16 @@
+{
+  "basePrompt": "Portrait music video in a nightclub. Same performer, plum satin jacket, amber light. A profile tracking shot takes the performer from the marked door into the room. Show only two existing extras in the background.",
+  "context": {
+    "engine":"minimax",
+    "brief":"Portrait music video in a nightclub. Same performer, plum satin jacket, amber light. A profile tracking shot takes the performer from the marked door into the room. Show only two existing extras in the background.",
+    "shotText":"Track the lead in profile as they enter the doorway and walk to the approved mark; background extras keep existing independent tasks.",
+    "genre":"R&B and jazz",
+    "format":"vertical",
+    "task":"ensemble",
+    "authorization":"obin",
+    "phase":"setup",
+    "hasRequestedExtras":true,
+    "singing":false,
+    "shot":{"camera":{"size":"MWS","angle":"eye-level","movement":"tracking"}}
+  }
+}

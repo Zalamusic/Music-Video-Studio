@@ -14,7 +14,7 @@ export async function mountCustomerProductionOnServer({ app, authRouter, env = p
  if(!hasCheckout&&!ownerPolicy?.enabled())throw Error(validEnvironment?'PayPal checkout credentials or merchant ID not configured; owner test not enabled':'PayPal sandbox or authorized live checkout required; owner test not enabled');
  const enabled=()=>hasCheckout&&env.PAYPAL_ENV===environment&&env.ENABLE_PAID_GENERATION==='true'&&
   (environment==='sandbox'||env.CUTLOOPZ_LIVE_CHECKOUT_ENABLED==='true');
- const runtime = await start(app, { ...services,root,environment,ownerPolicy,request:hasCheckout?services.request:null,merchantId:hasCheckout?env.PAYPAL_MERCHANT_ID:null,
+ const runtime = await start(app, { ...services,root,environment,workerEnv:env,ownerPolicy,request:hasCheckout?services.request:null,merchantId:hasCheckout?env.PAYPAL_MERCHANT_ID:null,
   jobWorkers: productionConcurrency(env).jobWorkers,
   registrationRecords: () => authRouter.registrationRecords?.() ?? [],
   authenticatedUser: req => authRouter.authenticatedUser(req), enabled });

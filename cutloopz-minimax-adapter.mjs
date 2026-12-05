@@ -3,7 +3,7 @@ import {createSingleFalSubmit} from './customer-fal-submit.mjs';
 import {loadProviderImage} from './customer-provider-image.mjs';
 import {createLtxAdapter} from './cutloopz-ltx-adapter.mjs';
 export const MINIMAX_MODEL='minimax/h3-max/reference-to-video';
-const LEGACY_MODEL='fal-ai/minimax-h3-turbo/reference-to-video';
+export const LEGACY_MINIMAX_MODEL='fal-ai/minimax-h3-turbo/reference-to-video';
 // 768p base + conservative headroom for at most two still references and one starting frame.
 // Re-confirm the published meter and configured upper bound before enabling production.
 export const MINIMAX_FIVE_SECOND_FLOOR_USD=0.46;
@@ -14,10 +14,10 @@ function trustedUrl(value){const u=new URL(value);if(u.protocol!=='https:'||!/(^
 export function createMinimaxAdapter({fal,fetchImpl=fetch,run,submitOnce=createSingleFalSubmit({fetchImpl})}={}){
  if(!fal?.queue||!fal?.storage)throw Error('fal client required');
  // New receipts identify the model; older untagged receipt IDs still poll their original endpoint.
- const transports=new Map([MINIMAX_MODEL,LEGACY_MODEL].map(model=>[model,createLtxAdapter({
+ const transports=new Map([MINIMAX_MODEL,LEGACY_MINIMAX_MODEL].map(model=>[model,createLtxAdapter({
   fal:{storage:fal.storage,queue:{status:(_m,o)=>fal.queue.status(model,o),result:(_m,o)=>fal.queue.result(model,o)}},fetchImpl,run
  })]));
- const decode=id=>typeof id==='string'&&id.startsWith('max:')?[transports.get(MINIMAX_MODEL),id.slice(4)]:[transports.get(LEGACY_MODEL),id];
+ const decode=id=>typeof id==='string'&&id.startsWith('max:')?[transports.get(MINIMAX_MODEL),id.slice(4)]:[transports.get(LEGACY_MINIMAX_MODEL),id];
  async function uploadImage(file){
   const probe=await validateReferenceImage(file);
   if(!minimaxAspectAllowed(probe))throw Error('MiniMax reference aspect ratio out of range');

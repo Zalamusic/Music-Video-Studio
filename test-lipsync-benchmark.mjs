@@ -132,3 +132,39 @@ test('changed or ambiguous pricing blocks private upload and generation',async()
  fetchImpl:async()=>Response.json({prices:[{endpoint_id:endpoint,currency:'USD',unit:'minute',unit_price:6}]})});
  await assert.rejects(t.verifyCurrentPrice(),/could not be verified/);
 });
+
+test('reviewed lead crop binds the quote; only mouth-region changes on the original timeline',async()=>{
+ const dir=await mkdtemp(path.join(tmpdir(),'obin-sync-crop-'));
+ try{
+  const video=path.join(dir,'original.mp4'),vocals=path.join(dir,'isolated.wav');
+  await ff('-f','lavfi','-i','color=c=black:s=180x320:r=24:d=4','-f','lavfi','-i','sine=sample_rate=48000:d=4','-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac',video);
+  await ff('-f','lavfi','-i','sine=frequency=660:sample_rate=48000:d=4','-c:a','pcm_s16le',vocals);
+  const window={...segment,crop:{x:20,y:32,width:128,height:160},mouthPatch:{x:32,y:60,width:64,height:48}};
+  const inputs={video,vocals,segments:[window]};
+  const quote=await quoteLipsync(inputs);
+  const moved=await quoteLipsync({...inputs,segments:[{...window,mouthPatch:{...window.mouthPatch,x:34}}]});
+  assert.notEqual(quote.quoteId,moved.quoteId);
+  await assert.rejects(quoteLipsync({...inputs,segments:[{...window,crop:{...window.crop,x:200}}]}),/bounded even/);
+  const tasks=await prepareBenchmarkMedia({...inputs,dir,quote});
+  let submitted=0;
+  const transport={
+   async stage({video}){
+    const p=JSON.parse((await exec('ffprobe',['-v','error','-show_streams','-of','json',video])).stdout);
+    assert.equal(p.streams[0].width,128);assert.equal(p.streams[0].height,160);
+    return {};
+   },async submit(){submitted++;return 'fixture_roi';},async status(){return {state:'ready',url:'test'};},
+   async download(_url,file){await ff('-f','lavfi','-i','color=c=white:s=128x160:r=24:d=2','-c:v','libx264','-f','mp4',file);}
+  };
+  const args={dir,quote,transport,...tasks,approval:approval(quote)};
+  await advanceBenchmark(args);await advanceBenchmark(args);
+  const result=path.join(dir,'corrected.mp4');
+  async function pixel(time,x,y){
+   const {stdout}=await exec('ffmpeg',['-v','error','-ss',time,'-i',result,'-vf',`crop=4:4:${x}:${y},format=gray`,'-frames:v','1','-threads','1','-f','rawvideo','-'],{encoding:'buffer'});
+   return stdout[0];
+  }
+  assert.ok((await pixel('2',70,104))>200,'middle of the mouth patch is changed');
+  assert.ok((await pixel('2',8,8))<24,'background outside the patch is unchanged');
+  assert.ok((await pixel('0.5',70,104))<24,'earlier frames remain unchanged');
+  assert.equal(submitted,1);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});

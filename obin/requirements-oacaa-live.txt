@@ -1,0 +1,3 @@
+# CPU-only qualification runtime. No model packages or weights are downloaded here.
+numpy==2.3.5
+librosa==0.11.0

@@ -4,6 +4,7 @@ import {spawnSync} from 'node:child_process';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createFalLipsyncBenchmark,quoteLipsync,advanceBenchmark,prepareBenchmarkMedia} from '../customer-lipsync-benchmark.mjs';
+import {createMuseTalkLipsyncBenchmark} from '../customer-musetalk-benchmark.mjs';
 
 function usage(){return 'node scripts/obin-lipsync-benchmark.mjs quote|prepare|advance MANIFEST.json PRIVATE_WORK_DIR [QUOTE_ID APPROVED_CENTS]';}
 async function main(){
@@ -28,7 +29,7 @@ async function main(){
  const spec=JSON.parse(await readFile(manifest,'utf8'));
  if(typeof spec.video!=='string'||typeof spec.vocals!=='string'||spec.ownedMedia!==true||spec.approvedLeadVocalStem!==true)
   throw Error('Owner must confirm media rights and an aligned lead-only vocal stem.');
- const media={video:path.resolve(path.dirname(manifest),spec.video),vocals:path.resolve(path.dirname(manifest),spec.vocals),segments:spec.segments};
+ const media={video:path.resolve(path.dirname(manifest),spec.video),vocals:path.resolve(path.dirname(manifest),spec.vocals),segments:spec.segments,provider:spec.provider,deadlineSeconds:spec.deadlineSeconds};
  const quote=await quoteLipsync({...media,workDir:dir});
  if(command==='quote'){console.log(JSON.stringify(quote,null,2));return;}
  const tasks=await prepareBenchmarkMedia({...media,dir,quote});
@@ -38,9 +39,15 @@ async function main(){
  }
  if(quote.quoteId!==approvedId||quote.estimatedCents!==Number(approvedCents))throw Error('Approved ID and exact estimate no longer match. Read the current quote before approving.');
  if(spec.approvedPrivateProviderUpload!==true)throw Error('Private media leaves this machine. Confirm this explicitly in the manifest.');
- if(!process.env.FAL_KEY)throw Error('FAL_KEY is required for this explicitly approved action.');
- const {createClient}=await import('@fal-ai/client');
- const transport=createFalLipsyncBenchmark({apiKey:process.env.FAL_KEY,fal:createClient({credentials:process.env.FAL_KEY})});
+ let transport;
+ if(quote.provider==='musetalk-1.5'){
+  transport=createMuseTalkLipsyncBenchmark({token:process.env.REPLICATE_API_TOKEN,deadlineSeconds:quote.deadlineSeconds,
+   maxRateUSD:spec.verifiedReplicateUSDPerComputeSecond,termsReviewed:spec.replicateResearchTermsReviewed===true});
+ }else{
+  if(!process.env.FAL_KEY)throw Error('FAL_KEY is required for this explicitly approved action.');
+  const {createClient}=await import('@fal-ai/client');
+  transport=createFalLipsyncBenchmark({apiKey:process.env.FAL_KEY,fal:createClient({credentials:process.env.FAL_KEY})});
+ }
  const state=await advanceBenchmark({dir,quote,approval:{quoteId:approvedId,maximumCents:Number(approvedCents),approvePaidMedia:true},transport,...tasks});
  console.log(JSON.stringify(state,null,2));
 }

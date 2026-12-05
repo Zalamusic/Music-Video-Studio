@@ -5,11 +5,13 @@ import {open} from 'node:fs/promises';
 import path from 'node:path';
 
 const flags = Object.freeze([
- 'avoidApproachReset','preferSingleLeadPlate','requireDistinctBackgroundActions'
+ 'avoidApproachReset','preferSingleLeadPlate','requireDistinctBackgroundActions','motivateReactionShots','choreographInteraction'
 ]);
 const builtIn = Object.freeze([
  {id:'cutloopz-owner-baddie-15s-v1',verifiedBy:'owner-review',genres:[],
-  enabled:flags}
+  enabled:flags.slice(0,3)},
+ {id:'cutloopz-owner-baddie-15s-v2',verifiedBy:'owner-review',genres:[],
+  enabled:['motivateReactionShots','choreographInteraction']}
 ]);
 const genreWords = s => new Set(String(s||'').toLowerCase().replace(/r\s*&\s*b|rhythm and blues/g,'rnb')
  .replace(/hip[ -]+hop/g,'hiphop').match(/[a-z0-9]+/g)||[]);

@@ -45,6 +45,12 @@ async function request(path,body,base=ROOT+'/orders'){
  const res=await fetch(base+path,{credentials:'same-origin',cache:'no-store',...(body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
  return result(res,'Production service is temporarily unavailable. Your Studio draft is safe.');
 }
+async function preparationAvailable(){
+ const res=await fetch(ROOT+'/preparation',{credentials:'same-origin',cache:'no-store'});
+ if(res.status===404)return false;
+ const state=await result(res,'OBIN preparation is unavailable. Your Studio draft is safe.');
+ return state.available===true&&state.paidDispatch===false;
+}
 async function availability(){
  const config=await request('/availability',undefined,ROOT);
  if(!config.available)throw Error('Video checkout is unavailable. Your Studio draft is safe.');
@@ -165,7 +171,6 @@ export function mountProductionCheckout({status,receipt,results,progressText,pro
   await showCheckout(current,await availability());
  }
  async function create({song,photos,savedPhotoIds=[],...details}){
-  const config=await availability();
   const fileRefs=[song,...photos];
   const signature=JSON.stringify({...details,savedPhotoIds});
   if(!snapshot||snapshot.signature!==signature||snapshot.files.length!==fileRefs.length||fileRefs.some((file,i)=>file!==snapshot.files[i])){
@@ -173,6 +178,9 @@ export function mountProductionCheckout({status,receipt,results,progressText,pro
   }
   if(snapshot.order){await restore(snapshot.order.id);return;}
   const stage=snapshot;
+  const useObin=await preparationAvailable();
+  if(snapshot!==stage)return;
+  const config=useObin?null:await availability(); // old release: preserve checkout availability before upload
   notify('Uploading your soundtrack…');
   stage.songId ||=await upload('audio',song);
   for(const [i,file] of photos.entries()){
@@ -180,12 +188,58 @@ export function mountProductionCheckout({status,receipt,results,progressText,pro
    if(!stage.photoIds[i]){notify(`Uploading artist photo ${i+1} of ${photos.length}…`);stage.photoIds[i]=await upload('image',file);}
   }
   if(snapshot!==stage)return;
-  notify('Checking your files and preparing checkout…');
-  const order=await request('',{...details,songId:stage.songId,photoIds:[...stage.photoIds,...savedPhotoIds],requestId:stage.requestId,audioRightsConfirmed:true});
-  if(!isId(order.id))throw Error('Invalid order reference.');
+  const payload={...details,songId:stage.songId,photoIds:[...stage.photoIds,...savedPhotoIds],requestId:stage.requestId,audioRightsConfirmed:true};
+  async function proceed(obinReview){
+   if(snapshot!==stage)return;
+   const checkoutConfig=config??await availability();
+   if(snapshot!==stage)return;
+   notify('Checking your files and preparing checkout…');
+   const order=await request('',{...payload,...(obinReview?{obinReview}:{})});
+   if(!isId(order.id))throw Error('Invalid order reference.');
+   if(snapshot!==stage)return;
+   stage.order=order;select(order.id);await showCheckout(order,checkoutConfig);
+  }
+  if(!useObin){await proceed();return;}
+  notify('OBIN is analyzing your music and preparing a private shot plan…');
+  stage.preparation ||= await request('/preparation',payload,ROOT);
   if(snapshot!==stage)return;
-  stage.order=order;select(order.id);
-  await showCheckout(order,config);
+  const p=stage.preparation;
+  if(p.preparationId!==stage.requestId||p.variableDispatch!==false)throw Error('This production review could not be verified.');
+  clearTimer();closeButtons();active=null;panel.replaceChildren();
+  node('h4','Review your OBIN preparation',panel);
+  node('p',`${details.title||'Music video'} · ${details.durationSeconds} seconds`,panel);
+  node('p',p.message||'Your media remains private. Nothing was charged.',panel);
+  if(Array.isArray(p.cinematicKnowledge?.applied)&&p.cinematicKnowledge.applied.length){
+   const descriptions={
+    'visual-bookend-frames':'Compare opening and closing poses across cuts',
+    'visual-world-anchor':'Keep floor marks and key lighting stable across camera angles',
+    'visual-identity-anchors':'Compare returning characters to approved visual anchors',
+    'visual-wardrobe-boundary':'Review wardrobe continuity across cuts',
+    'visual-reference-coverage':'Check approved reference coverage before choosing angles',
+    'visual-fabric-contact':'Check fabric and accessory clearance before the next shot',
+    'visual-portal-handoff':'Continue motion from the prior doorway or stair beat',
+    'visual-ensemble-intent':'Give approved background characters distinct timing and actions',
+    'visual-rhythm-performance':'Use the score and verified vocal windows for the performance',
+   };
+   const list=node('ul','',panel);
+   for(const lesson of p.cinematicKnowledge.applied.slice(0,9)){
+    if(!Object.hasOwn(descriptions,lesson.id)||!Number.isInteger(lesson.shots)||lesson.shots<1||lesson.shots>72)continue;
+    node('li',descriptions[lesson.id]+' ('+lesson.shots+' '+(lesson.shots===1?'shot':'shots')+')',list);
+   }
+  }
+  if(Array.isArray(p.timeline)&&p.timeline.length){
+   const list=node('ol','',panel);
+   for(const shot of p.timeline.slice(0,72)){
+     if(!Number.isFinite(shot.startMs)||!Number.isFinite(shot.endMs)||shot.endMs<=shot.startMs)continue;
+     node('li',`${(shot.startMs/1000).toFixed(1)}–${(shot.endMs/1000).toFixed(1)}s · ${String(shot.task||'Shot').slice(0,160)}`,list);
+   }
+  }
+  node('p','The variable-shot preview is not the current paid render plan. Checkout uses CutLoopz’s existing production renderer. No charge until you approve checkout.',panel);
+  action(panel,'Continue with current production renderer',async()=>{
+   try{await proceed({id:p.preparationId,renderer:'existing-fixed-production'});}
+   catch(error){notify(error.message,true);}
+  });
+  notify('Review your plan before continuing. Nothing has been charged.');
  }
  return {create,restore,reset(){clearTimer();closeButtons();active=null;snapshot=null;panel.replaceChildren();receipt.textContent='';clearResult();notify('');}};
 }

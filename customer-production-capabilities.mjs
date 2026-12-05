@@ -18,20 +18,20 @@ export function configuredProductionBudget(env=process.env){
 export function productionMode(body={}){
  const productionStyle=body.productionStyle??body.performanceMode??'auto';
  const creativeDirectionMode=body.creativeDirectionMode??'obin';
- if(!['auto','performance','story','hybrid'].includes(productionStyle)||!['obin','vision','collaborative'].includes(creativeDirectionMode))throw Object.assign(Error('Choose an available creative direction and production style.'),{expose:true});
- return {productionStyle,creativeDirectionMode,performanceMode:productionStyle};
+ if(!['auto','performance','story','hybrid','short-film'].includes(productionStyle)||!['obin','vision','collaborative'].includes(creativeDirectionMode))throw Object.assign(Error('Choose an available creative direction and production style.'),{expose:true});
+ return {productionStyle,creativeDirectionMode,performanceMode:productionStyle==='short-film'?'story':productionStyle};
 }
 export function affordableOrderBudget(budget,durationSeconds,maximumUSD,productionStyle){
  const windowCount=durationSeconds/5;
  const prices=Object.fromEntries(Object.entries(budget.prices).filter(([,v])=>
   Math.ceil(v*1e6)*windowCount<=Math.floor(maximumUSD*1e6)));
- if(productionStyle==='story')delete prices.ltx;
+ if(['story','short-film'].includes(productionStyle))delete prices.ltx;
  const hasNarrative=Object.hasOwn(prices,'minimax')||Object.hasOwn(prices,'kling');
  const hasPerformance=Object.hasOwn(prices,'ltx');
  const actionable=reason=>Object.assign(Error(reason),{expose:true});
  if(productionStyle==='performance'&&!hasPerformance)throw actionable('Visible performance is unavailable at this duration. Choose Story or try a shorter length.');
  if(productionStyle==='hybrid'&&(!hasPerformance||!hasNarrative))throw actionable('Performance + Story needs both production routes. Choose an available style or try a shorter length.');
- if(productionStyle==='story'&&!hasNarrative)throw actionable('Story production is unavailable at this duration. Try a shorter length.');
+ if(['story','short-film'].includes(productionStyle)&&!hasNarrative)throw actionable('Story production is unavailable at this duration. Try a shorter length.');
  if(productionStyle==='auto'&&!hasNarrative&&!hasPerformance)throw actionable('No production route is available at this duration. Try a shorter length.');
  return {prices,maximumUSD,hasNarrative,hasPerformance};
 }

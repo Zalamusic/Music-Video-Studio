@@ -196,7 +196,7 @@ async function sendResetEmail(email, name, token) {
 }
 
 export function createCustomerAuthRouter({
-  storageDirectory = '/app/outputs', onRegistered = async () => {}
+  storageDirectory = '/app/outputs', onRegistered = async () => {}, deliverPasswordReset = sendResetEmail
 } = {}) {
   const router = express.Router();
 
@@ -493,7 +493,7 @@ export function createCustomerAuthRouter({
       await save();
 
       try {
-        await sendResetEmail(
+        await deliverPasswordReset(
           user.email,
           user.name,
           token
@@ -587,7 +587,10 @@ export function createCustomerAuthRouter({
       }
 
       const newHash = await hashPassword(password);
-
+      // Hashing yields to other requests. A concurrent reset must not
+      // reuse the already consumed or replaced token.
+      if(user.passwordReset?.tokenHash!==hashedToken||!(Date.parse(user.passwordReset?.expiresAt)>Date.now()))
+        return res.status(400).json({ok:false,error:'Invalid or expired password reset link.'});
       user.passwordHash = newHash;
       delete user.passwordReset;
 
@@ -654,7 +657,7 @@ export function createCustomerAuthRouter({
     // Strip unrecognized keys; never store client-supplied account identifiers.
     const allowed=['source','title','lyrics','songSeconds','sceneSeconds','style','format','direction',
       'artistName','songLink','songName','photoName','characterNotes','scenePage','page','scenes','musicResult',
-      'analysisSourceKey','storyboardSourceKey','obinGenre','obinVibe','performanceMode','creativeDirectionMode','productionStyle'];
+      'analysisSourceKey','storyboardSourceKey','obinGenre','obinSubgenre','obinVibe','performanceMode','creativeDirectionMode','productionStyle'];
     const draft = Object.fromEntries(allowed.filter(key => Object.hasOwn(source,key)).map(key=>[key,source[key]]));
     try {
       drafts = drafts.filter(item=>item.userId!==session.user.id);

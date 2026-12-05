@@ -1,0 +1,32 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {assessReviewedWordTiming} from './intelligence/oacaa/film-word-alignment.mjs';
+const sourceSha256='a'.repeat(64),vocalSha256='b'.repeat(64),reviewDigest='c'.repeat(64);
+const intervals=Array.from({length:12},(_,i)=>({startMs:150+i*450,endMs:370+i*450}));
+const manifest={schemaVersion:1,sourceSha256,vocalSha256,reviewDigest,reviewed:true,intervals};
+const input={manifest,sourceSha256,vocalSha256,durationMs:6000};
+const activity={status:'observed-isolated-stem-activity',intervals:[{startMs:0,endMs:5900,confidence:.78}]};
+test('one-to-one reviewed label calibration measures boundaries and fails shifted/missing detections',()=>{
+ const measured=shift=>({status:'provisional-local-word-estimates',activity,intervals:intervals.map(x=>({startMs:x.startMs+shift,endMs:x.endMs+shift,confidence:.92,text:'not retained'}))});
+ const result=assessReviewedWordTiming({...input,timing:measured(23)});
+ assert.equal(result.diagnostics.status,'meets-local-timing-gates-for-this-fixture');
+ assert.equal(result.diagnostics.matches,12);
+ assert.equal(result.diagnostics.meanBoundaryErrorMs,23);
+ assert.equal(result.diagnostics.p90BoundaryErrorMs,23);
+ assert.equal(result.status,'reviewed-word-times-supported-by-stem');
+ assert.deepEqual(result.intervals,intervals);
+ assert.ok(!JSON.stringify(result).includes('not retained'));
+ assert.equal(assessReviewedWordTiming({...input,timing:measured(160)}).diagnostics.status,'failed-local-timing-gates');
+ assert.equal(assessReviewedWordTiming({...input,timing:{...measured(23),intervals:measured(23).intervals.slice(0,9)}}).diagnostics.status,'failed-local-timing-gates');
+});
+test('reviewed timing requires exact independent labels and abstains without acoustic evidence',()=>{
+ const fallback=assessReviewedWordTiming({...input,timing:{status:'unavailable-local-word-estimates',activity}});
+ assert.equal(fallback.fallback,'use-reviewed-word-times');
+ assert.equal(fallback.diagnostics.status,'insufficient-independent-word-comparison');
+ const contradiction=assessReviewedWordTiming({...input,timing:{status:'unavailable-local-word-estimates',activity:{intervals:[{startMs:20,endMs:200}]}}});
+ assert.equal(contradiction.status,'unavailable-insufficient-acoustic-support');
+ assert.equal(contradiction.fallback,'use-isolated-vocal-activity-only');
+ assert.deepEqual(contradiction.intervals,[]);
+ assert.throws(()=>assessReviewedWordTiming({...input,sourceSha256:'d'.repeat(64)}),/exact source and stem/);
+ assert.throws(()=>assessReviewedWordTiming({...input,manifest:{...manifest,intervals:[{startMs:150,endMs:370,lyric:'private'}]}}),/exact source and stem/);
+});

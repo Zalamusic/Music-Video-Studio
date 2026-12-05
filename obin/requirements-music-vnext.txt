@@ -1,0 +1,5 @@
+# CPU staging audio analysis. ffmpeg and ffprobe must be installed separately.
+numpy>=1.26,<3
+librosa==0.11.0
+# Optional CPU transcription (separately approved local CT2 weight directory):
+# faster-whisper==1.2.1

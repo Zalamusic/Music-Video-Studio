@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "evaluationGroup": "im-a-baddie-heldout",
+  "disposition": "heldout-evaluation-only",
+  "trainingEligible": false,
+  "trainingPerformed": false,
+  "evidence": [
+    {"rangeSeconds": [0, 5], "preserve": "Side-oriented entrance travels past people or props and reaches a distinct mark rather than looking at lens."},
+    {"rangeSeconds": [5, 10], "ownerIssue": "Singing sync unacceptable; limited changes in composition through a useful console interaction.", "fixToVerify": "Separate art direction from audio-driven singing, give the lead one readable solo plate, and on non-singing coverage answer the established action with a motivated close-up."},
+    {"rangeSeconds": [10, 15], "preserve": "A rear/profile turn advances geography into the sitting group without a new entrance; preserve costume and independently acting guests."}
+  ],
+  "benchmarkWindow":{"startFrame":156,"endFrameExclusive":196,"fps":24,"method":"crop-only lead input, feathered lower-face composite","baselineEndpoint":"minimax/h3-max/reference-to-video","providerCandidateVerdict":"not-run"},
+  "promotionCriteria":["Singing onset, sustained vowel and release match the isolated lead and original mix on normal-speed playback.","No lip motion in a rest unless plausible independent movement.","Lead identity, jaw contour, expression, eyes and head motion survive.","No guest or unrelated crop changes; no visible feather-edge seam.","The original soundtrack packets and 360-frame duration remain unchanged."],
+  "referencesIncluded": false
+}

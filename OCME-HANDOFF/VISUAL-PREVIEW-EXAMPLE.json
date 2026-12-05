@@ -1,0 +1,29 @@
+{
+  "order": {
+    "id":"staging-private-boarding-example",
+    "renderBudgetUSD":5,
+    "plan":{
+      "songPath":"/absolute/private/stage/approved-13s.wav",
+      "photoPaths":["/absolute/private/stage/lead-front.png"],
+      "durationSeconds":13,
+      "format":"landscape",
+      "genre":"artist-specified style",
+      "productionStyle":"story",
+      "creativeDirection":"Follow the approved artist from entrance to destination. Keep the original appearance and the approved wardrobe. Keep the camera static."
+    }
+  },
+  "visual":{
+    "canon":{
+      "characters":[{"id":"lead","role":"lead","appearance":"Use the original approved appearance","references":[{"id":"ref-1","view":"front","framing":"full-body"}]}],
+      "wardrobe":[{"id":"look-a","characterId":"lead","clothing":"Original approved coat and trousers","footwear":"Approved shoes","fabric":"Reviewed fabric only","movement":"Retain hem weight and drape","references":[{"id":"ref-1","view":"front"}]}],
+      "shots":[{"id":"scene-1","cast":[{"characterId":"lead","wardrobeId":"look-a","view":"front","framing":"full-body"}]}]
+    },
+    "layout":{
+      "rooms":[{"id":"entry","bounds":[0,0,12,8],"lightKey":"doorway","objects":[{"id":"bench","rect":[5,5,6,7]}]}],
+      "cast":[{"id":"lead","role":"lead"}],
+      "shots":[{"id":"scene-1","environmentId":"entry","cameraSide":"right","actors":[{"id":"lead","start":[2,2],"end":[4,2],"actionId":"approach","startProgress":0,"endProgress":0.5}]}]
+    },
+    "cameraByShot":{"scene-1":{"size":"WS","angle":"eye-level","movement":"static","lens":35}},
+    "protectedShotIds":["scene-1"]
+  }
+}

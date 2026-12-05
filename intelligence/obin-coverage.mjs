@@ -168,7 +168,16 @@ export function createCinematicCoverage(draft,analysis,count){
  const requestedAngles=[[/\b(?:side[- ]profile|from the side)\b/i,'Side-profile opening favoring the musical action'],[/\b(?:rear[- ]follow|from behind)\b/i,'Rear-follow opening respecting the already established screen direction'],[/\brack focus\b/i,'Rack focus after the movement, from the foreground object to the lead']].filter(([pattern])=>pattern.test(brief)).map(([,description])=>description);
  return (beat,i,singing,look,previous)=>{
   const music=musicalCoverage(beat,analysis);
-  const {s,k}=candidate(arc,i,count,music,previous,memory);
+  let {s,k}=candidate(arc,i,count,music,previous,memory);
+  const solo=/\b(no|without) (?:a )?(?:crowd|extras|other people|background characters)\b|\b(?:solo|empty)\b/i.test(brief);
+  const reactionExtra=!solo&&!singing&&!look.changeLook&&i>0&&i<count-1&&memory?.motivateReactionShots
+    &&!previous?.usedReaction&&previous?.blocking.extras.find(e=>/guest/.test(e.id));
+  if(reactionExtra){
+   k=3;
+   s=shot('Pay off an established guest eyeline without resetting the lead',
+    ['CU','over-the-shoulder','push-in',85],previous.blocking.end,previous.blocking.end,
+    'Frame the guest just past the lead’s shoulder. Let the established action register in a brief glance, then let the guest return to their own activity. The lead holds the established mark.');
+  }
   // A cutaway can omit the lead’s face; an intended vocal can never use it.
   const performanceMotion=music.intensity==='low'?'Keep jaw clear; let the breath and eyes carry the phrase.':'Make one accent with the shoulders; keep hands, props and hair clear of the mouth.';
   const camera=singing?singingCamera(previous,music,i,memory):s.camera;
@@ -180,13 +189,12 @@ export function createCinematicCoverage(draft,analysis,count){
    'Start in side-profile coverage with foreground parallax; do not ask the lead to walk at the lens',
    'Respect eyelines across the action axis; answer the prior look instead of replaying it',
    'Use a low three-quarter or rear-quarter payoff; keep the end-state readable',
-   'Isolate one detail; hold enough frames for a readable action cut',
+   reactionExtra?'Hold one readable eyeline and a visible shift of attention':'Isolate one detail; hold enough frames for a readable action cut',
    'Travel across the lead, not straight into the face',
   ][k];
   const actorNotes=singing?`Only the lead sings to this exact audio window. ${performanceMotion}`:
    'This is picture-only coverage; no readable mouthing, speaking to camera, or matching lyrics by the supporting cast.';
-  const solo=/\b(no|without) (?:a )?(?:crowd|extras|other people|background characters)\b|\b(?:solo|empty)\b/i.test(brief);
-  const extras=!solo&&arc.extras.length?(opening?arc.extras.slice(0,2):singing?[]:final?arc.extras.slice(1):[arc.extras[(i+1)%arc.extras.length]]):[];
+  const extras=reactionExtra?[reactionExtra]:!solo&&arc.extras.length?(opening?arc.extras.slice(0,2):singing?[]:final?arc.extras.slice(1):[arc.extras[(i+1)%arc.extras.length]]):[];
   const extrasClear=solo?'Respect the solo brief: nobody else appears in frame.':singing?(memory?.preferSingleLeadPlate?'Use a single-lead plate; no other face in readable focus to receive lyrics.':'Any visible background people remain out of focus, in independent non-singing activity.'):
    memory?.requireDistinctBackgroundActions?'Place named extras on separate marks, separate their triggers, and never mirror gestures.':'Keep unfeatured people in separate spaces and moving on independent cues.';
   const lateAction=i>=5&&!final&&!singing&&k!==3;
@@ -196,15 +204,22 @@ export function createCinematicCoverage(draft,analysis,count){
   const lateBlocking=k===1?'Continue from the last planted mark; answer the established eyeline with a measured glance and exhale.':
    'Cross the existing action laterally with one motivated shift onto the opposite foot; no return to the starting mark.';
   const performerBody=singing?performanceMotion:lateAction?lateBlocking:s.body;
-  const continuation=previous&&!look.changeLook&&k!==3&&previous.shotIndex!==3&&!opening;
+  const continuation=previous&&!look.changeLook&&k!==3&&(previous.shotIndex!==3||previous.reactionShot)&&!opening;
   const purpose=singing?'Let the vocalist deliver the phrase without losing the geographic line':s.purpose;
   const accent=music.accentOffset===null?'Time the gesture to a readable accent if one is apparent; do not invent a beat time.':
    `Land one visual accent near +${music.accentOffset.toFixed(2)}s in the shot, without retiming audio.`;
   const posture=k===3&&!singing?'Use plausible contact and material response.':'Let eyes lead head movement, transfer weight through a grounded foot and settle shoulders before cutting.';
+  const cue=(analysis.music?.rhythmEvents??[]).find(e=>e.energyBoundary===true&&
+   Number.isFinite(e.startSeconds)&&e.startSeconds>=beat.startSeconds&&e.startSeconds<beat.startSeconds+5&&
+   ['rising','falling','steady'].includes(e.energyChange));
+  const musicalTurn=cue&&!singing?`An audio-energy boundary begins at song time ${cue.startSeconds}s (${cue.energyChange}). Let the action answer that change; keep the connected shot and original audio timeline.`:null;
+  const physical=memory?.choreographInteraction&&!singing&&!reactionExtra&&!opening&&!requestedStatic&&
+   (continuation||extras.length>0)
+   ?'Use one responsive phrase: eyes toward the established person or prop, then a grounded transfer of weight. Let other people respond a fraction later, if they respond at all.':null;
   const notes=[
    `Shot purpose: ${purpose}. ${requestedStatic?'Keep the camera locked; let motivated physical action provide all motion':coverage}.`,performerBody,
    `Measured energy: ${music.intensity} (${music.change}). ${scaleText[music.intensity]??scaleText.medium} ${accent}`,
-   actorNotes,extrasClear,posture,
+   musicalTurn,physical,actorNotes,extrasClear,posture,
    continuation?`Cut on the established action, retaining the prior position/prop: ${previous.blocking.end}.`:null,
    requestedAngles.length&&!singing?requestedAngles.join('. ')+'.':null,
    draft.format==='vertical'?'Compose 9:16 with eyes clear of the top safe area and useful foreground-to-background depth.':null,
@@ -214,6 +229,7 @@ export function createCinematicCoverage(draft,analysis,count){
    wardrobe:look.wardrobe,setting:arc.setting,atmosphere:arc.light,start:text(continuation?previous.blocking.end:start),
    end:text(end),body:text(performerBody),extras,...(solo||singing&&memory?.preferSingleLeadPlate?{castPolicy:'solo'}:{})};
   return {camera:actualCamera,shotIndex:k,singing,notes,blocking,purpose,music,
+   usedReaction:!!previous?.usedReaction||!!reactionExtra,reactionShot:!!reactionExtra,
    usedInsert:!!previous?.usedInsert||k===3&&!singing,recentChoices:[...(previous?.recentChoices??[]),k].slice(-2),
    // Matching screen position isn't the same as reusing the previous *camera*.
    // Route consumers should only reuse the literal frame for compatible coverage.

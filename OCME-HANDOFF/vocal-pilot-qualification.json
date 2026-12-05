@@ -1,0 +1,96 @@
+{
+  "baseline": {
+    "file": "CutLoopz-OBIN-OACAA-Render-Staging-Pilot.zip",
+    "sha256": "06d5e5714c1baa8c274316912d46ee4eb04dac208b638ff339e001f7c65ac954",
+    "tests": 412
+  },
+  "candidate": {
+    "nodeVersion": "22.23.5",
+    "nodePasses": {
+      "premiere": 20,
+      "cinematic": 63,
+      "music-director": 17,
+      "visual-preproduction": 30,
+      "oacaa": 42,
+      "oacaa-live": 72,
+      "oacaa-final": 49,
+      "film-school": 63,
+      "site-regression": 50,
+      "cinematic-long": 1
+    },
+    "pythonPasses": 23,
+    "regressionPasses": 430,
+    "optionalRealMediaChecks": "two private real-thread checks separately run, skipped in ordinary suite"
+  },
+  "actualOriginalSongLocalCpuWordTiming": {
+    "wordStatus": "provisional-local-word-times",
+    "count": 38,
+    "rawCandidateCount": 103,
+    "confidence": {
+      "low": 0.8503,
+      "high": 0.9998
+    },
+    "sampleRate": 44100,
+    "sampleCount": 2646000,
+    "modelRevision": "0d3d19a32d3338f10357c0889762bd8d64bbdeba",
+    "groundTruthVerified": false,
+    "stemAlignment": "zero-offset-verified",
+    "externalTransfers": false,
+    "elapsedMs": 14408
+  },
+  "actualStrictOwnerPreflight": {
+    "entry": "actual private app and 60s local CPU vocal preparation",
+    "totalDurationSeconds": 60,
+    "status": "lead-and-start-frame-review-required",
+    "candidateWindow": {
+      "startMs": 51000,
+      "endMs": 56000,
+      "coverage": 0.98,
+      "wordCount": 9,
+      "wordTimingStatus": "provisional-not-verified"
+    },
+    "wallSeconds": 67,
+    "paidLaunch": false,
+    "providerCalls": 0,
+    "privateTransfers": 0
+  },
+  "actualShortBaseline": {
+    "engine": "previously authorized Sync Pro, not MuseTalk",
+    "frames": 40,
+    "fps": 24,
+    "originalCompositeAudioPacketMatches": 705,
+    "eyesAndHeadVisualSpotChecks": 4,
+    "mouthChangesVisible": true,
+    "phonemeTimingAndIdentityQualified": false,
+    "museTalkRan": false
+  },
+  "leadInterference": {
+    "fixtureCategories": [
+      "backing",
+      "harmonies",
+      "adlibs",
+      "instrumental"
+    ],
+    "actualSongPurityVerified": false,
+    "reason": "No independent complete reference tracks or exact lead evidence sufficient to qualify lead purity"
+  },
+  "runpod": {
+    "gpuRateUSDPerHour": 0.75,
+    "illustrativeStartupAndModelLoadSeconds": 180,
+    "boundedExecutionSeconds": 300,
+    "illustrativeIdleSeconds": 5,
+    "illustrativeDiskGB": 20,
+    "illustrativeComputeAndDiskBeforeOtherCostsUSD": 0.1015,
+    "verifiedProviderHardCapUSD": null,
+    "requiredCapUSD": 1,
+    "actualInvoice": null,
+    "credentialsOrLiveTransport": false,
+    "resourcesStarted": 0
+  },
+  "effects": {
+    "deployed": false,
+    "charged": false,
+    "privateOutboundTransfers": 0,
+    "newVendorMediaJobs": 0
+  }
+}

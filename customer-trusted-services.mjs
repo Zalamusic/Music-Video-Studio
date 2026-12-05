@@ -8,5 +8,5 @@ export function createTrustedCustomerServices({env=process.env,production,fetchI
  let request=null;
  if(validEnvironment){try{request=(env.PAYPAL_ENV==='live'?opts=>createLiveMembershipPayPalRequest({...opts,enabled:true}):createSandboxPayPalRequest)({clientId:env.PAYPAL_CLIENT_ID,secret:env.PAYPAL_CLIENT_SECRET,fetchImpl});}
  catch(e){if(!allowMissingCheckout)throw e;}}
- return {prepareOrder:production.prepareOrder,prepare:production.prepare,coordinator:production.coordinator,adapter:production.adapter,prepareContinuity:production.prepareContinuity,request};
+ return {ocme:production.ocme,prepareOrder:production.prepareOrder,prepare:production.prepare,coordinator:production.coordinator,adapter:production.adapter,prepareContinuity:production.prepareContinuity,request};
 }

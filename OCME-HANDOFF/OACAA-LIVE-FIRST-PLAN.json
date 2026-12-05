@@ -1,0 +1,959 @@
+{
+  "title": "I’m A Baddie",
+  "artist": "Zala QI",
+  "stagingOnly": true,
+  "paidGenerationAllowed": false,
+  "soundtrack": {
+    "startMs": 0,
+    "endMs": 60000,
+    "preserve": true
+  },
+  "format": "vertical",
+  "measurement": {
+    "beatMarkers": 66,
+    "acousticSections": 8
+  },
+  "cost": {
+    "published768pOutputOnlyUSDCents": 480,
+    "provisionalProjectionUSDCents": 900,
+    "providerCapVerified": false
+  },
+  "shots": [
+    {
+      "id": "scene-1",
+      "name": "Arrival",
+      "startMs": 0,
+      "endMs": 6000,
+      "section": "unknown",
+      "energy": "medium",
+      "cutCue": "downbeat-candidate",
+      "camera": {
+        "size": "WS",
+        "angle": "eye-level",
+        "movement": "tracking",
+        "lens": 35
+      },
+      "objective": "Establish the nightclub and show her already crossing the entrance.",
+      "action": "Cross the foyer threshold and take two grounded steps toward the booth line.",
+      "expression": "Relaxed confidence, lips at rest.",
+      "lighting": "Preserve the established key side, motivated sources and approved light changes.",
+      "color": "Preserve the approved palette, reference skin tone and intended grade.",
+      "wardrobe": "The approved white cropped zip top, blue denim, short curls and hoops; no new accessories.",
+      "environment": "One continuous nightclub floor, blue architectural strips and amber practicals, with a clear entrance-to-exit lane.",
+      "background": [
+        {
+          "id": "host",
+          "purpose": "Goal: Welcome guests but keep aisle clear. Action: Look to the entering guest then return attention to the door. Eyeline: toward task or conversation partner. Begin 900 ms into this shot."
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "actorId": "lead",
+            "position": [
+              1,
+              3
+            ],
+            "actionId": "club-arrival-to-exit",
+            "progress": 0
+          },
+          {
+            "actorId": "host",
+            "position": [
+              4,
+              1.4
+            ],
+            "actionId": null,
+            "progress": null
+          }
+        ],
+        "lightKey": "blue-neon-side-amber-practicals",
+        "cameraSide": "right"
+      },
+      "closing": {
+        "actors": [
+          {
+            "actorId": "lead",
+            "position": [
+              2.4,
+              3
+            ],
+            "actionId": "club-arrival-to-exit",
+            "progress": 0.1
+          },
+          {
+            "actorId": "host",
+            "position": [
+              4,
+              1.4
+            ],
+            "actionId": null,
+            "progress": null
+          }
+        ],
+        "lightKey": "blue-neon-side-amber-practicals",
+        "cameraSide": "right"
+      },
+      "editorial": {
+        "type": "cut",
+        "atMs": 0,
+        "pictureOnly": true
+      },
+      "sourceMs": 6000,
+      "trimInMs": 0,
+      "trimOutMs": 0,
+      "lipSync": "none",
+      "model": "minimax/h3-max/reference-to-video",
+      "estimatedUSDCents": 100
+    },
+    {
+      "id": "scene-2",
+      "name": "Recognition",
+      "startMs": 6000,
+      "endMs": 12000,
+      "section": "unknown",
+      "energy": "medium",
+      "cutCue": "beat",
+      "camera": {
+        "size": "MCU",
+        "angle": "eye-level",
+        "movement": "static",
+        "lens": 65
+      },
+      "objective": "Let recognition register without stopping her into a pose.",
+      "action": "Keep walking; catch the booth guest’s eye once, soften the jaw, and finish on the next footfall.",
+      "expression": "Brief mutual recognition.",
+      "lighting": "Preserve the established key side, motivated sources and approved light changes.",
+      "color": "Preserve the approved palette, reference skin tone and intended grade.",
+      "wardrobe": "The approved white cropped zip top, blue denim, short curls and hoops; no new accessories.",
+      "environment": "One continuous nightclub floor, blue architectural strips and amber practicals, with a clear entrance-to-exit lane.",
+      "background": [
+        {
+          "id": "host",
+          "purpose": "Goal: Welcome guests but keep aisle clear. Action: Pull a chair behind the stand. Eyeline: toward task or conversation partner. Begin 1800 ms into this shot."
+        },
+        {
+          "id": "booth-guest",
+          "purpose": "Goal: Finish a quiet exchange at the booth. Action: Set down a phone and notice the lead arriving. Eyeline: toward task or conversation partner. Begin 2700 ms into this shot."
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "actorId": "lead",
+            "position": [
+              2.4,
+              3
+            ],
+            "actionId": "club-arrival-to-exit",
+            "progress": 0.1
+          },
+          {
+            "actorId": "host",
+            "position": [
+              4,
+              1.4
+            ],
+            "actionId": null,
+            "progress": null
+          },
+          {
+            "actorId": "booth-guest",
+            "position": [
+              6,
+              6.6
+            ],
+            "actionId": null,
+            "progress": null
+          }
+        ],
+        "lightKey": "blue-neon-side-amber-practicals",
+        "cameraSide": "right"
+      },
+      "closing": {
+        "actors": [
+          {
+            "actorId": "lead",
+            "position": [
+              3.7,
+              3
+            ],
+            "actionId": "club-arrival-to-exit",
+            "progress": 0.2
+          },
+          {
+            "actorId": "host",
+            "position": [
+              4,
+              1.4
+            ],
+            "actionId": null,
+            "progress": null
+          },
+          {
+            "actorId": "booth-guest",
+            "position": [
+              6,
+              6.6
+            ],
+            "actionId": null,
+            "progress": null
+          }
+        ],
+        "lightKey": "blue-neon-side-amber-practicals",
+        "cameraSide": "right"
+      },
+      "editorial": {
+        "type": "cut",
+        "atMs": 6000,
+        "pictureOnly": true
+      },
+      "sourceMs": 6000,
+      "trimInMs": 0,
+      "trimOutMs": 0,
+      "lipSync": "none",
+      "model": "minimax/h3-max/reference-to-video",
+      "estimatedUSDCents": 100
+    },
+    {
+      "id": "scene-3",
+      "name": "Crossing",
+      "startMs": 12000,
+      "endMs": 20000,
+      "section": "unknown",
+      "energy": "medium",
+      "cutCue": "section",
+      "camera": {
+        "size": "MS",
+        "angle": "eye-level",
+        "movement": "tracking",
+        "lens": 40
+      },
+      "objective": "Continue toward the edge of the dance floor on the same movement line.",
+      "action": "Round the booth corner, reach the opening in the crowd, and clear the aisle before shifting weight.",
+      "expression": "Focused but relaxed.",
+      "lighting": "Preserve the established key side, motivated sources and approved light changes.",
+      "color": "Preserve the approved palette, reference skin tone and intended grade.",
+      "wardrobe": "The approved white cropped zip top, blue denim, short curls and hoops; no new accessories.",
+      "environment": "One continuous nightclub floor, blue architectural strips and amber practicals, with a clear entrance-to-exit lane.",
+      "background": [
+        {
+          "id": "booth-guest",
+          "purpose": "Goal: Finish a quiet exchange at the booth. Action: Turn to finish speaking to the person off-frame. Eyeline: toward task or conversation partner. Begin 1700 ms into this shot."
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "actorId": "lead",
+            "position": [
+              3.7,
+              3
+            ],
+            "actionId": "club-arrival-to-exit",
+            "progress": 0.2
+          },
+          {
+            "actorId": "booth-guest",
+            "position": [
+              6,
+              6.6
+            ],
+            "actionId": null,
+            "progress": null
+          }
+        ],
+        "lightKey": "blue-neon-side-amber-practicals",
+        "cameraSide": "right"
+      },
+      "closing": {
+        "actors": [
+          {
+            "actorId": "lead",
+            "position": [
+              5.6,
+              3
+            ],
+            "actionId": "club-arrival-to-exit",
+            "progress": 0.3
+          },
+          {
+            "actorId": "booth-guest",
+            "position": [
+              6,
+              6.6
+            ],
+            "actionId": null,
+            "progress": null
+          }
+        ],
+        "lightKey": "blue-neon-side-amber-practicals",
+        "cameraSide": "right"
+      },
+      "editorial": {
+        "type": "cut",
+        "atMs": 12000,
+        "pictureOnly": true
+      },
+      "sourceMs": 8000,
+      "trimInMs": 0,
+      "trimOutMs": 0,
+      "lipSync": "none",
+      "model": "minimax/h3-max/reference-to-video",
+      "estimatedUSDCents": 100
+    },
+    {
+      "id": "scene-4",
+      "name": "The handoff",
+      "startMs": 20000,
+      "endMs": 26000,
+      "section": "unknown",
+      "energy": "high",
+      "cutCue": "beat",
+      "camera": {
+        "size": "MWS",
+        "angle": "eye-level",
+        "movement": "static",
+        "lens": 35
+      },
+      "objective": "Briefly acknowledge the host and continue into open floor space.",
+      "action": "Give the host a brief nod; host steps outward. Keep her feet moving through the open lane—no hand contact.",
+      "expression": "Faint amused smile.",
+      "lighting": "Preserve the established key side, motivated sources and approved light changes.",
+      "color": "Preserve the approved palette, reference skin tone and intended grade.",
+      "wardrobe": "The approved white cropped zip top, blue denim, short curls and hoops; no new accessories.",
+      "environment": "One continuous nightclub floor, blue architectural strips and amber practicals, with a clear entrance-to-exit lane.",
+      "background": [
+        {
+          "id": "host",
+          "purpose": "Goal: Welcome guests but keep aisle clear. Action: Give a short return nod and step aside. Eyeline: toward task or conversation partner. Begin 1000 ms into this shot."
+        },
+        {
+          "id": "dancer",
+          "purpose": "Goal: Make room for their dance partner and return to their own rhythm. Action: Pause to let the aisle clear. Eyeline: toward task or conversation partner. Begin 2500 ms into this shot."
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "actorId": "lead",
+            "position": [
+              5.6,
+              3
+            ],
+            "actionId": "club-arrival-to-exit",
+            "progress": 0.3
+          },
+          {
+            "actorId": "host",
+            "position": [
+              4,
+              1.4
+            ],
+            "actionId": null,
+            "progress": null
+          },
+          {
+            "actorId": "dancer",
+            "position": [
+              9,
+              5.8
+            ],
+            "actionId": null,
+            "progress": null
+          }
+        ],
+        "lightKey": "blue-neon-side-amber-practicals",
+        "cameraSide": "right"
+      },
+      "closing": {
+        "actors": [
+          {
+            "actorId": "lead",
+            "position": [
+              6.6,
+              3
+            ],
+            "actionId": "club-arrival-to-exit",
+            "progress": 0.4
+          },
+          {
+            "actorId": "host",
+            "position": [
+              4,
+              1.4
+            ],
+            "actionId": null,
+            "progress": null
+          },
+          {
+            "actorId": "dancer",
+            "position": [
+              9,
+              5.8
+            ],
+            "actionId": null,
+            "progress": null
+          }
+        ],
+        "lightKey": "blue-neon-side-amber-practicals",
+        "cameraSide": "right"
+      },
+      "editorial": {
+        "type": "cut",
+        "atMs": 20000,
+        "pictureOnly": true
+      },
+      "sourceMs": 6000,
+      "trimInMs": 0,
+      "trimOutMs": 0,
+      "lipSync": "none",
+      "model": "minimax/h3-max/reference-to-video",
+      "estimatedUSDCents": 100
+    },
+    {
+      "id": "scene-5",
+      "name": "Own the floor",
+      "startMs": 26000,
+      "endMs": 32000,
+      "section": "unknown",
+      "energy": "high",
+      "cutCue": "section",
+      "camera": {
+        "size": "MS",
+        "angle": "eye-level",
+        "movement": "static",
+        "lens": 50
+      },
+      "objective": "Build confidence through a clean two-step and turn initiated from her planted foot.",
+      "action": "Lead from the hip into two small, grounded steps; pivot through the planted foot and pause at the end.",
+      "expression": "Enjoyment without playing to the camera.",
+      "lighting": "Preserve the established key side, motivated sources and approved light changes.",
+      "color": "Preserve the approved palette, reference skin tone and intended grade.",
+      "wardrobe": "The approved white cropped zip top, blue denim, short curls and hoops; no new accessories.",
+      "environment": "One continuous nightclub floor, blue architectural strips and amber practicals, with a clear entrance-to-exit lane.",
+      "background": [
+        {
+          "id": "dancer",
+          "purpose": "Goal: Make room for their dance partner and return to their own rhythm. Action: Shift one step in place with a partner off-frame. Eyeline: toward task or conversation partner. Begin 2400 ms into this shot."
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "actorId": "lead",
+            "position": [
+              6.6,
+              3
+            ],
+            "actionId": "club-arrival-to-exit",
+            "progress": 0.4
+          },
+          {
+            "actorId": "dancer",
+            "position": [
+              9,
+              5.8
+            ],
+            "actionId": null,
+            "progress": null
+          }
+        ],
+        "lightKey": "blue-neon-side-amber-practicals",
+        "cameraSide": "right"
+      },
+      "closing": {
+        "actors": [
+          {
+            "actorId": "lead",
+            "position": [
+              7.4,
+              3
+            ],
+            "actionId": "club-arrival-to-exit",
+            "progress": 0.5
+          },
+          {
+            "actorId": "dancer",
+            "position": [
+              9.16,
+              5.8
+            ],
+            "actionId": null,
+            "progress": null
+          }
+        ],
+        "lightKey": "blue-neon-side-amber-practicals",
+        "cameraSide": "right"
+      },
+      "editorial": {
+        "type": "cut",
+        "atMs": 26000,
+        "pictureOnly": true
+      },
+      "sourceMs": 6000,
+      "trimInMs": 0,
+      "trimOutMs": 0,
+      "lipSync": "none",
+      "model": "minimax/h3-max/reference-to-video",
+      "estimatedUSDCents": 100
+    },
+    {
+      "id": "scene-6",
+      "name": "Floor peak",
+      "startMs": 32000,
+      "endMs": 39000,
+      "section": "unknown",
+      "energy": "high",
+      "cutCue": "section",
+      "camera": {
+        "size": "MWS",
+        "angle": "low",
+        "movement": "tracking",
+        "lens": 35
+      },
+      "objective": "Play the rhythmic high point with a controlled shoulder accent and a short travelling phrase.",
+      "action": "Shift weight across one full phrase; let the shoulder accents follow the beat rather than repeating a walk cycle.",
+      "expression": "Confident and rhythmic, not exaggerated.",
+      "lighting": "Preserve the established key side, motivated sources and approved light changes.",
+      "color": "Preserve the approved palette, reference skin tone and intended grade.",
+      "wardrobe": "The approved white cropped zip top, blue denim, short curls and hoops; no new accessories.",
+      "environment": "One continuous nightclub floor, blue architectural strips and amber practicals, with a clear entrance-to-exit lane.",
+      "background": [
+        {
+          "id": "dancer",
+          "purpose": "Goal: Make room for their dance partner and return to their own rhythm. Action: Keep a small counter-rhythm, with eyes on their own partner. Eyeline: toward task or conversation partner. Begin 1400 ms into this shot."
+        },
+        {
+          "id": "booth-guest",
+          "purpose": "Goal: Finish a quiet exchange at the booth. Action: Retrieve their phone at the booth. Eyeline: toward task or conversation partner. Begin 3900 ms into this shot."
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "actorId": "lead",
+            "position": [
+              7.4,
+              3
+            ],
+            "actionId": "club-arrival-to-exit",
+            "progress": 0.5
+          },
+          {
+            "actorId": "dancer",
+            "position": [
+              9.16,
+              5.8
+            ],
+            "actionId": null,
+            "progress": null
+          },
+          {
+            "actorId": "booth-guest",
+            "position": [
+              6,
+              6.6
+            ],
+            "actionId": null,
+            "progress": null
+          }
+        ],
+        "lightKey": "blue-neon-side-amber-practicals",
+        "cameraSide": "right"
+      },
+      "closing": {
+        "actors": [
+          {
+            "actorId": "lead",
+            "position": [
+              8.2,
+              3
+            ],
+            "actionId": "club-arrival-to-exit",
+            "progress": 0.6
+          },
+          {
+            "actorId": "dancer",
+            "position": [
+              9,
+              5.8
+            ],
+            "actionId": null,
+            "progress": null
+          },
+          {
+            "actorId": "booth-guest",
+            "position": [
+              6,
+              6.6
+            ],
+            "actionId": null,
+            "progress": null
+          }
+        ],
+        "lightKey": "blue-neon-side-amber-practicals",
+        "cameraSide": "right"
+      },
+      "editorial": {
+        "type": "cut",
+        "atMs": 32000,
+        "pictureOnly": true
+      },
+      "sourceMs": 7000,
+      "trimInMs": 0,
+      "trimOutMs": 0,
+      "lipSync": "none",
+      "model": "minimax/h3-max/reference-to-video",
+      "estimatedUSDCents": 100
+    },
+    {
+      "id": "scene-7",
+      "name": "Quiet reset",
+      "startMs": 39000,
+      "endMs": 44000,
+      "section": "unknown",
+      "energy": "medium",
+      "cutCue": "section",
+      "camera": {
+        "size": "CU",
+        "angle": "eye-level",
+        "movement": "static",
+        "lens": 85
+      },
+      "objective": "Drop the visual intensity without changing her goal or restarting the routine.",
+      "action": "Complete the earlier turn, settle her breath and look sideways at the booth without moving her lips to the track.",
+      "expression": "Composed half-smile while catching her breath.",
+      "lighting": "Preserve the established key side, motivated sources and approved light changes.",
+      "color": "Preserve the approved palette, reference skin tone and intended grade.",
+      "wardrobe": "The approved white cropped zip top, blue denim, short curls and hoops; no new accessories.",
+      "environment": "One continuous nightclub floor, blue architectural strips and amber practicals, with a clear entrance-to-exit lane.",
+      "background": [
+        {
+          "id": "booth-guest",
+          "purpose": "Goal: Finish a quiet exchange at the booth. Action: Acknowledge the lead from the booth then look away. Eyeline: toward task or conversation partner. Begin 2100 ms into this shot."
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "actorId": "lead",
+            "position": [
+              8.2,
+              3
+            ],
+            "actionId": "club-arrival-to-exit",
+            "progress": 0.6
+          },
+          {
+            "actorId": "booth-guest",
+            "position": [
+              6,
+              6.6
+            ],
+            "actionId": null,
+            "progress": null
+          }
+        ],
+        "lightKey": "blue-neon-side-amber-practicals",
+        "cameraSide": "right"
+      },
+      "closing": {
+        "actors": [
+          {
+            "actorId": "lead",
+            "position": [
+              8.35,
+              3
+            ],
+            "actionId": "club-arrival-to-exit",
+            "progress": 0.7
+          },
+          {
+            "actorId": "booth-guest",
+            "position": [
+              6,
+              6.6
+            ],
+            "actionId": null,
+            "progress": null
+          }
+        ],
+        "lightKey": "blue-neon-side-amber-practicals",
+        "cameraSide": "right"
+      },
+      "editorial": {
+        "type": "cut",
+        "atMs": 39000,
+        "pictureOnly": true
+      },
+      "sourceMs": 5000,
+      "trimInMs": 0,
+      "trimOutMs": 0,
+      "lipSync": "none",
+      "model": "minimax/h3-max/reference-to-video",
+      "estimatedUSDCents": 50
+    },
+    {
+      "id": "scene-8",
+      "name": "Return the look",
+      "startMs": 44000,
+      "endMs": 50000,
+      "section": "unknown",
+      "energy": "high",
+      "cutCue": "beat",
+      "camera": {
+        "size": "MCU",
+        "angle": "eye-level",
+        "movement": "static",
+        "lens": 50
+      },
+      "objective": "Return the friend’s glance and let it motivate her turn toward the exit.",
+      "action": "Acknowledge the friend, then release eye contact and turn her shoulders toward the exit lane.",
+      "expression": "Knowing acknowledgment toward the booth.",
+      "lighting": "Preserve the established key side, motivated sources and approved light changes.",
+      "color": "Preserve the approved palette, reference skin tone and intended grade.",
+      "wardrobe": "The approved white cropped zip top, blue denim, short curls and hoops; no new accessories.",
+      "environment": "One continuous nightclub floor, blue architectural strips and amber practicals, with a clear entrance-to-exit lane.",
+      "background": [
+        {
+          "id": "booth-guest",
+          "purpose": "Goal: Finish a quiet exchange at the booth. Action: Return the lead’s glance then resume the conversation. Eyeline: toward task or conversation partner. Begin 1200 ms into this shot."
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "actorId": "lead",
+            "position": [
+              8.35,
+              3
+            ],
+            "actionId": "club-arrival-to-exit",
+            "progress": 0.7
+          },
+          {
+            "actorId": "booth-guest",
+            "position": [
+              6,
+              6.6
+            ],
+            "actionId": null,
+            "progress": null
+          }
+        ],
+        "lightKey": "blue-neon-side-amber-practicals",
+        "cameraSide": "right"
+      },
+      "closing": {
+        "actors": [
+          {
+            "actorId": "lead",
+            "position": [
+              9.3,
+              3
+            ],
+            "actionId": "club-arrival-to-exit",
+            "progress": 0.8
+          },
+          {
+            "actorId": "booth-guest",
+            "position": [
+              6,
+              6.6
+            ],
+            "actionId": null,
+            "progress": null
+          }
+        ],
+        "lightKey": "blue-neon-side-amber-practicals",
+        "cameraSide": "right"
+      },
+      "editorial": {
+        "type": "cut",
+        "atMs": 44000,
+        "pictureOnly": true
+      },
+      "sourceMs": 6000,
+      "trimInMs": 0,
+      "trimOutMs": 0,
+      "lipSync": "none",
+      "model": "minimax/h3-max/reference-to-video",
+      "estimatedUSDCents": 100
+    },
+    {
+      "id": "scene-9",
+      "name": "Walkout",
+      "startMs": 50000,
+      "endMs": 56000,
+      "section": "unknown",
+      "energy": "high",
+      "cutCue": "downbeat-candidate",
+      "camera": {
+        "size": "WS",
+        "angle": "eye-level",
+        "movement": "tracking",
+        "lens": 35
+      },
+      "objective": "Follow the exit movement without replaying a walk from the start.",
+      "action": "Move past the dance-floor edge toward the hallway; background dancers do not turn with her.",
+      "expression": "Relaxed, clear exit intention.",
+      "lighting": "Preserve the established key side, motivated sources and approved light changes.",
+      "color": "Preserve the approved palette, reference skin tone and intended grade.",
+      "wardrobe": "The approved white cropped zip top, blue denim, short curls and hoops; no new accessories.",
+      "environment": "One continuous nightclub floor, blue architectural strips and amber practicals, with a clear entrance-to-exit lane.",
+      "background": [
+        {
+          "id": "dancer",
+          "purpose": "Goal: Make room for their dance partner and return to their own rhythm. Action: Continue their own movement as the lead passes. Eyeline: toward task or conversation partner. Begin 2000 ms into this shot."
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "actorId": "lead",
+            "position": [
+              9.3,
+              3
+            ],
+            "actionId": "club-arrival-to-exit",
+            "progress": 0.8
+          },
+          {
+            "actorId": "dancer",
+            "position": [
+              9,
+              5.8
+            ],
+            "actionId": null,
+            "progress": null
+          }
+        ],
+        "lightKey": "blue-neon-side-amber-practicals",
+        "cameraSide": "right"
+      },
+      "closing": {
+        "actors": [
+          {
+            "actorId": "lead",
+            "position": [
+              11.1,
+              3
+            ],
+            "actionId": "club-arrival-to-exit",
+            "progress": 0.9
+          },
+          {
+            "actorId": "dancer",
+            "position": [
+              9.16,
+              5.8
+            ],
+            "actionId": null,
+            "progress": null
+          }
+        ],
+        "lightKey": "blue-neon-side-amber-practicals",
+        "cameraSide": "right"
+      },
+      "editorial": {
+        "type": "cut",
+        "atMs": 50000,
+        "pictureOnly": true
+      },
+      "sourceMs": 6000,
+      "trimInMs": 0,
+      "trimOutMs": 0,
+      "lipSync": "none",
+      "model": "minimax/h3-max/reference-to-video",
+      "estimatedUSDCents": 100
+    },
+    {
+      "id": "scene-10",
+      "name": "Final button",
+      "startMs": 56000,
+      "endMs": 60000,
+      "section": "unknown",
+      "energy": "high",
+      "cutCue": "song-end",
+      "camera": {
+        "size": "MWS",
+        "angle": "eye-level",
+        "movement": "static",
+        "lens": 50
+      },
+      "objective": "End on her choosing when to look back, then let her leave the frame.",
+      "action": "Finish the same walk, glance back briefly over one shoulder, and pass out of view on the final held beat.",
+      "expression": "Small final smile without visible singing.",
+      "lighting": "Preserve the established key side, motivated sources and approved light changes.",
+      "color": "Preserve the approved palette, reference skin tone and intended grade.",
+      "wardrobe": "The approved white cropped zip top, blue denim, short curls and hoops; no new accessories.",
+      "environment": "One continuous nightclub floor, blue architectural strips and amber practicals, with a clear entrance-to-exit lane.",
+      "background": [
+        {
+          "id": "host",
+          "purpose": "Goal: Welcome guests but keep aisle clear. Action: Stay occupied beside the front stand. Eyeline: toward task or conversation partner. Begin 1000 ms into this shot."
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "actorId": "lead",
+            "position": [
+              11.1,
+              3
+            ],
+            "actionId": "club-arrival-to-exit",
+            "progress": 0.9
+          },
+          {
+            "actorId": "host",
+            "position": [
+              4,
+              1.4
+            ],
+            "actionId": null,
+            "progress": null
+          }
+        ],
+        "lightKey": "blue-neon-side-amber-practicals",
+        "cameraSide": "right"
+      },
+      "closing": {
+        "actors": [
+          {
+            "actorId": "lead",
+            "position": [
+              12.8,
+              3
+            ],
+            "actionId": "club-arrival-to-exit",
+            "progress": 1
+          },
+          {
+            "actorId": "host",
+            "position": [
+              4,
+              1.4
+            ],
+            "actionId": null,
+            "progress": null
+          }
+        ],
+        "lightKey": "blue-neon-side-amber-practicals",
+        "cameraSide": "right"
+      },
+      "editorial": {
+        "type": "cut",
+        "atMs": 56000,
+        "pictureOnly": true
+      },
+      "sourceMs": 4000,
+      "trimInMs": 0,
+      "trimOutMs": 0,
+      "lipSync": "none",
+      "model": "minimax/h3-max/reference-to-video",
+      "estimatedUSDCents": 50
+    }
+  ]
+}

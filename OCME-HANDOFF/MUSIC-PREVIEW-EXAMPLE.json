@@ -1,0 +1,23 @@
+{
+  "order": {
+    "renderBudgetUSD": 8,
+    "plan": {
+      "songPath": "/example/private-stage/approved-song.wav",
+      "photoPath": "/example/private-stage/approved-reference.png",
+      "durationSeconds": 15,
+      "format": "vertical",
+      "productionStyle": "story",
+      "creativeDirectionMode": "collaborative",
+      "creativeDirection": "One performer pauses by the library door. Keep the existing wardrobe and the original ending.",
+      "lyrics": "",
+      "genre": "Soul with jazz influence",
+      "vibe": "Intimate, purposeful"
+    }
+  },
+  "controls": {
+    "approvedSections": [
+      {"startMs": 0, "endMs": 4300, "label": "intro"},
+      {"startMs": 4300, "endMs": 15000, "label": "verse"}
+    ]
+  }
+}

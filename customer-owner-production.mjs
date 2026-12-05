@@ -5,6 +5,9 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {isSameCustomerOrigin} from './customer-request-origin.mjs';
 import {micros,ownerRequestId} from './customer-owner-ledger.mjs';
+import {MINIMAX_MODEL,LEGACY_MINIMAX_MODEL} from './cutloopz-minimax-adapter.mjs';
+import {LTX_MODEL} from './cutloopz-ltx-adapter.mjs';
+import {KLING_MODEL} from './cutloopz-kling-adapter.mjs';
 
 const terms='real-production-cost-v1';
 const page=fileURLToPath(new URL('./owner-real-production.html',import.meta.url));
@@ -14,37 +17,42 @@ export function createOwnerProductionPolicy(env=process.env){
  const optionalEmail=String(env.CUTLOOPZ_OWNER_EMAIL||'').trim().toLowerCase();
  const rawCap=Number(env.CUTLOOPZ_OWNER_MAX_RENDER_USD);
  const maxRenderUSD=Number.isFinite(rawCap)&&rawCap>=0.01&&rawCap<=40?Math.floor(rawCap*1e6)/1e6:0;
- return {id,maxRenderUSD,
+ return {id,maxRenderUSD,variablePreview:env.CUTLOOPZ_OACAA_VARIABLE_RENDERER_ENABLED==='true',
   enabled:()=>!!id&&maxRenderUSD>0&&env.CUTLOOPZ_OWNER_PRODUCTION_ENABLED==='true'&&env.ENABLE_PAID_GENERATION==='true',
   authorized:user=>!!id&&user?.id===id&&(!optionalEmail||String(user.email||'').trim().toLowerCase()===optionalEmail)
  };
 }
 const visibleQuote=q=>({quoteId:q.id,title:q.plan.title,durationSeconds:q.plan.durationSeconds,orientation:q.plan.format,
  maxEstimatedRenderUSD:q.renderBudgetMicros/1e6,approvalMicros:q.renderBudgetMicros,expiresAt:q.expiresAt,terms,currency:'USD',
- actualProviderCostUSD:null,actualCostStatus:'not-verified'});
+ actualProviderCostUSD:null,actualCostStatus:'not-verified',
+ ...(q.plan.oacaaVariable?{renderer:q.plan.oacaaVariable.kind,plannedShots:q.plan.oacaaVariable.shots.length}:{})});
 function providerReceipts(job){
  const result=[];
- const add=(clip,id,attempt)=>{
+ const add=(clip,id,attempt,current)=>{
   if(!Number.isInteger(clip?.number)||clip.number<1||clip.number>72||typeof id!=='string')return;
   const match=/^(minimax:(?:max:)?|ltx:|kling:)([A-Za-z0-9_-]{1,160})$/.exec(id);
-  if(!match||result.some(x=>x.requestId===match[2]))return;
-  result.push({scene:clip.number,engine:match[1].split(':')[0],attempt,requestId:match[2]});
+  if(!match||result.some(x=>x.scene===clip.number&&x.requestId===match[2]))return;
+  const endpoint=receiptEndpoints[match[1]];
+  result.push({scene:clip.number,engine:match[1].split(':')[0],endpoint,attempt,
+   current,requestId:match[2],pipelineStatus:current&&['created','submitted','processing','ready','failed'].includes(clip.status)?clip.status:null});
  };
  for(const clip of job?.clips??[]){
-  for(const [i,retry] of (clip.retryHistory??[]).entries())add(clip,retry?.pilotId,i+1);
-  add(clip,clip.pilotId,(clip.retryHistory?.length??0)+1);
+  for(const [i,retry] of (clip.retryHistory??[]).entries())add(clip,retry?.pilotId,i+1,false);
+  add(clip,clip.pilotId,(clip.retryHistory?.length??0)+1,true);
  }
  return result;
 }
-const endpointByEngine={minimax:'minimax/h3-max/reference-to-video',ltx:'fal-ai/ltx-2.3/audio-to-video',kling:'fal-ai/kling-video/v3/standard/image-to-video'};
-function auditPlan(job,quality){
+const endpointByEngine={minimax:MINIMAX_MODEL,ltx:LTX_MODEL,kling:KLING_MODEL};
+const receiptEndpoints={'minimax:max:':MINIMAX_MODEL,'minimax:':LEGACY_MINIMAX_MODEL,'ltx:':LTX_MODEL,'kling:':KLING_MODEL};
+function auditPlan(job,quality,receipts=[]){
  if(!Array.isArray(job?.clips))return null;
  const start=Date.parse(job.createdAt),finish=Date.parse(quality?.completedAt);
  const text=(x,n)=>typeof x==='string'?x.replace(/[\x00-\x1f]/g,' ').slice(0,n):null;
  return {method:text(job.directionMethod,40),elapsedSeconds:Number.isFinite(start)&&Number.isFinite(finish)&&finish>=start?Math.round((finish-start)/1000):null,
   shots:job.clips.slice(0,72).filter(c=>Object.hasOwn(endpointByEngine,c?.engine)&&Number.isFinite(c.startSeconds)&&Number.isFinite(c.durationSeconds)).map(c=>({
-   number:c.number,startSeconds:c.startSeconds,endSeconds:c.startSeconds+c.durationSeconds,endpoint:endpointByEngine[c.engine],
-   purpose:text(c.intelligence?.directing?.purpose,160),singing:c.intelligence?.singing===true,
+   number:c.number,startSeconds:c.startSeconds,endSeconds:c.startSeconds+c.durationSeconds,
+   endpoint:endpointByEngine[c.engine],recordedEndpoint:receipts.find(r=>r.scene===c.number&&r.current)?.endpoint??null,
+   purpose:text(c.intelligence?.directing?.purpose,160),phase:text(c.intelligence?.directing?.phase,32),singing:c.intelligence?.singing===true,
    vocals:c.intelligence?.singing===true&&c.engine==='ltx'?(job.performanceAudioPath?'isolated-vocal-stem':'original-mix'):null,
    look:text(c.intelligence?.directing?.lookId,60),location:text(c.intelligence?.directing?.locationId,60)
   }))};
@@ -82,7 +90,7 @@ export function mountOwnerProduction(app,{authenticatedUser,orders,experience,pr
   }catch{return res.sendStatus(503);}
  };
  app.get('/owner-real-production.html',guard,(_req,res)=>res.sendFile(page));
- app.get(root+'/config',guard,(_req,res)=>res.json({enabled:policy.enabled(),maxEstimatedRenderUSD:policy.maxRenderUSD,terms,currency:'USD'}));
+ app.get(root+'/config',guard,(_req,res)=>res.json({enabled:policy.enabled(),maxEstimatedRenderUSD:policy.maxRenderUSD,terms,currency:'USD',variablePreview:policy.variablePreview===true}));
  const mutation=handler=>async(req,res)=>{
   if(!isSameCustomerOrigin(req)||req.get('X-CutLoopz-Owner-Production')!==terms)return res.sendStatus(403);
   if(!req.is('application/json'))return res.sendStatus(415);
@@ -92,7 +100,7 @@ export function mountOwnerProduction(app,{authenticatedUser,orders,experience,pr
  };
  app.post(root+'/quotes',guard,mutation(async req=>{
   const body=req.body||{};
-  const prepared=await prepareOrder(req.ownerArtist,{...body,title:typeof body.title==='string'?body.title.trim().slice(0,120)||'Owner Production Test':'Owner Production Test'});
+  const prepared=await prepareOrder(req.ownerArtist,{...body,title:typeof body.title==='string'?body.title.trim().slice(0,120)||'Owner Production Test':'Owner Production Test'},{ownerQualification:true});
   if(!policy.enabled())throw Error('Owner production disabled');
   const budgetMicros=micros(prepared.renderBudgetUSD);
   if(!Number.isSafeInteger(budgetMicros)||budgetMicros<1||budgetMicros>micros(policy.maxRenderUSD))
@@ -117,7 +125,7 @@ export function mountOwnerProduction(app,{authenticatedUser,orders,experience,pr
    try{const record=await coordinator.read(o.jobId);if(record?.id===o.jobId){job=record;receipts=providerReceipts(job);}}
    catch(e){onError(e);}
   }
-  return {...status,...(includeReceipts?{providerRequests:receipts,quality,productionPlan:auditPlan(job,{completedAt})}:{}),title:String(o.plan.title||'Owner Production Test').slice(0,120),durationSeconds:o.plan.durationSeconds,
+  return {...status,...(includeReceipts?{providerRequests:receipts,quality,productionPlan:auditPlan(job,{completedAt},receipts)}:{}),title:String(o.plan.title||'Owner Production Test').slice(0,120),durationSeconds:o.plan.durationSeconds,
    authorizationType:'owner-test',paid:false,maxEstimatedRenderUSD:o.ownerAuthorization.renderBudgetMicros/1e6,
    actualProviderCostUSD:null,actualCostStatus:'not-verified',approvedAt:o.ownerAuthorization.approvedAt,
    resultUrl:status.state==='complete'?'/cinema.html?order='+encodeURIComponent(o.id):null};

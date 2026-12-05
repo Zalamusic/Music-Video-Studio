@@ -1,0 +1,17 @@
+# December 3 nightclub production: owner-only evidence
+
+**Restricted to the CutLoopz owner's project; not shared OCME knowledge.** V2-CLUB-EVIDENCE.jsonl holds the eight verbatim submitted prompts, recorded generation settings, receipt timestamps, returned seeds and local hashes. Asset and account URLs, input media, billing records and credentials are omitted. Provider endpoint is `minimax/h3-max/reference-to-video`; immutable provider model revision was not exposed. Returned seeds were not supplied as inputs in these receipts and do not guarantee future reproduction. Prompt expansion was disabled in submitted settings; the response expansion field was empty.
+
+## Provenance
+
+The eight successful December 3, 2026 UTC entries from fal indexed request history each reported a distinct output size. Each of those sizes equaled exactly one original local file (shot0.mp4 through shot7.mp4). File timestamps group correspondingly: entrance input 05:02:00Z and local output 05:02:17Z; other inputs 05:03:43Z and local outputs 05:04:11–12Z. These matches, the matching subject matter and the local assembly manifest establish strong evidence of shot attribution. SHA-256 hashes verify the local files, not the provider asset bytes: the historical CDN URLs returned 404 during verification. Keep that distinction if reusing the evidence.
+
+The local assembly script sets contiguous 24 fps ranges [0,176), [176,367), [367,538), [538,722), [722,897), [897,1078), [1078,1258), [1258,1440). It converts to 720×1280, assembles visuals and maps a separate soundtrack rather than using any generated clip audio as final audio. Final local file probed at **60.000 seconds** with H.264, 720×1280, 24 fps and 1,440 frames; AAC 48 kHz. Final SHA-256: `b2d3e992d384e3464da1b98d235fad45dd08a0e15ebc1352a31c52bce329bedf`. Three requests included a single audio reference (shots 2, 4, 6); the second shot (index 1) instead included a separate initial image, in addition to its two reference images. Output duration and requested duration are stored separately.
+
+## What the evidence says about quality
+
+- HTTP 200 and completed edit establish technical completion, not visual success by shot.
+- The owner praised the nightclub output for the look/wardrobe, camera work and believable extras. This is project-level qualitative feedback, not an independent numerical evaluation or controlled comparison.
+- No model-version-specific lift, lip-sync offset, motion/collision accuracy, per-shot approval or paid-production cost is established by this evidence. No failed variant was recovered for the exact eight-shot run, and feedback from other cuts is not attributed to this one.
+- Useful hypotheses to validate on distinct projects: separate identity and wardrobe references; continue from the prior shot's end-state rather than re-entering; alternate performance coverage with non-singing movement/inserts; give extras independent actions; reserve audio-reference conditioning for visible vocal coverage and edit the approved soundtrack against final frame boundaries. This one example does not promote any hypothesis to universally proven status.
+- File is evidence for owner review, not automatically ingested. Compare the baseline with a one-variable correction, timecode the defect and have an authorized reviewer validate the paired results. Only a generalized, sanitized technique should be considered for any separate shared-memory promotion.

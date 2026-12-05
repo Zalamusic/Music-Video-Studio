@@ -6,6 +6,7 @@ import {pipeline} from 'node:stream/promises';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import path from 'node:path';
+import {museEndpoint,museRateUSD} from './customer-musetalk-benchmark.mjs';
 
 export const endpoint='fal-ai/sync-lipsync/v2/pro';
 const queue='https://queue.fal.run/';
@@ -98,24 +99,51 @@ const vstream=p=>p.streams.find(s=>s.codec_type==='video');
 const astream=p=>p.streams.find(s=>s.codec_type==='audio');
 const frame=t=>Number.isFinite(t)&&Math.abs(t*fps-Math.round(t*fps))<1e-6?Math.round(t*fps):NaN;
 
-export async function quoteLipsync({video,vocals,segments,workDir}){
+export async function quoteLipsync({video,vocals,segments,workDir,provider='fal-pro',deadlineSeconds}){
  for(const f of [video,vocals]){const s=await stat(f);if(!s.isFile()||s.size<1||s.size>maxBytes)throw Error('Invalid input file');}
  const v=await probe(video),a=await probe(vocals);
  const stream=vstream(v),frames=Math.round(Number(stream?.duration)*fps);
  if(!stream||!astream(v)||!astream(a)||!Number.isSafeInteger(frames)||frames<fps||frames>16*fps||
+    stream.r_frame_rate!=='24/1'||stream.avg_frame_rate!=='24/1'||Number(stream.nb_frames)!==frames||
+    Math.abs(Number(stream.start_time))>.000001||
     !Number.isInteger(stream.width)||!Number.isInteger(stream.height)||stream.width<64||stream.height<64||stream.width>1920||stream.height>1920||
     Number(astream(v).duration??v.format.duration)<frames/fps-.05||Math.abs(Number(astream(a).duration??a.format.duration)-frames/fps)>.05)
   throw Error('Use original 1–16 s MP4 with soundtrack and an exactly time-aligned vocal stem of the same length.');
  if(!Array.isArray(segments)||!segments.length||segments.length>3)throw Error('Select one to three target-only visible singing ranges.');
+ const rectangle=(r,w,h,minimum)=>{
+  if(!r||!['x','y','width','height'].every(k=>Number.isSafeInteger(r[k])&&r[k]>=0&&r[k]%2===0)||
+    r.width<minimum||r.height<minimum||r.x+r.width>w||r.y+r.height>h)throw Error('Crop and mouth patch must use bounded even pixel coordinates.');
+  return {x:r.x,y:r.y,width:r.width,height:r.height};
+ };
  const ranges=segments.map((s,i)=>{
   const start=frame(s.startSeconds),end=frame(s.endSeconds);
   if(s.onlyVisibleFaceIsLead!==true||!Number.isInteger(start)||!Number.isInteger(end)||start<0||end>frames||end-start<fps||i>0&&start<frame(segments[i-1].endSeconds))
    throw Error('Use ordered, disjoint frame-aligned singing ranges of at least one second, manually verified with only the lead face visible.');
+  if(s.crop!==undefined){
+   const crop=rectangle(s.crop,stream.width,stream.height,96);
+   const mouthPatch=rectangle(s.mouthPatch,crop.width,crop.height,32);
+   return {start,end,crop,mouthPatch};
+  }
+  if(s.mouthPatch!==undefined)throw Error('Mouth patch requires a reviewed single-face crop.');
   return {start,end};
  });
- const amount= ranges.reduce((sum,{start,end})=>sum+Math.ceil((end-start)/fps*centsPerMinute/60),0);
- const binding={endpoint,...(workDir?{workDirBinding:digest(workDir)}:{}),videoHash:await hash(video),vocalHash:await hash(vocals),ranges,frames,estimatedCents:amount};
+ if(!['fal-pro','musetalk-1.5'].includes(provider))throw Error('Unknown benchmark provider');
+ if(provider==='musetalk-1.5'&&(!Number.isSafeInteger(deadlineSeconds)||deadlineSeconds<5||deadlineSeconds>180))throw Error('MuseTalk deadline must be 5–180 seconds per range');
+ const amount=provider==='fal-pro'
+  ?ranges.reduce((sum,{start,end})=>sum+Math.ceil((end-start)/fps*centsPerMinute/60),0)
+  :ranges.length*Math.ceil(deadlineSeconds*museRateUSD*100);
+ const binding={endpoint:provider==='fal-pro'?endpoint:museEndpoint,provider,
+  ...(provider==='musetalk-1.5'?{deadlineSeconds,assumedUSDPerComputeSecond:museRateUSD}:{}),...(workDir?{workDirBinding:digest(workDir)}:{}),videoHash:await hash(video),vocalHash:await hash(vocals),ranges,frames,estimatedCents:amount};
  return {...binding,quoteId:digest(binding),dollars:amount/100,actualCostUSD:null,verification:'estimated-only'};
+}
+const submissionFile=(dir,quoteId,index)=>path.join(dir,'submission-'+quoteId+'-'+index);
+async function claimSubmission(dir,quoteId,index){
+ const claim=submissionFile(dir,quoteId,index)+'.guard';
+ let fd;
+ try{fd=await open(claim,'wx',0o600);}
+ catch(e){if(e.code==='EEXIST')throw Error('This paid take was already claimed. Reconcile the journal before proceeding; do not resubmit.');throw e;}
+ try{await fd.writeFile(clock()+'\n');await fd.sync();}finally{await fd.close();}
+ const root=await open(dir,'r');try{await root.sync();}finally{await root.close();}
 }
 export async function advanceBenchmark({dir,quote,approval,transport,prepare,validateOutput=async()=>{},finalize}){
  if(!/^[a-f0-9]{64}$/.test(quote?.quoteId)||approval?.quoteId!==quote.quoteId||approval?.maximumCents!==quote.estimatedCents||approval?.approvePaidMedia!==true)
@@ -123,26 +151,37 @@ export async function advanceBenchmark({dir,quote,approval,transport,prepare,val
  const file=path.join(dir,'lipsync-job.json');
  let state;
  try{state=JSON.parse(await readFile(file,'utf8'));}
- catch(e){if(e.code!=='ENOENT')throw e;state={quoteId:quote.quoteId,startedAt:clock(),model:endpoint,estimatedUSD:quote.dollars,actualCostUSD:null,visualQuality:'not-reviewed',takes:quote.ranges.map(()=>({state:'new'}))};await save(file,state);}
+ catch(e){if(e.code!=='ENOENT')throw e;state={quoteId:quote.quoteId,startedAt:clock(),model:quote.endpoint??endpoint,estimatedUSD:quote.dollars,actualCostUSD:null,visualQuality:'not-reviewed',takes:quote.ranges.map(({start,end})=>({state:'new',startFrame:start,endFrameExclusive:end,frameRate:fps}))};await save(file,state);}
  if(state.quoteId!==quote.quoteId||state.takes.length!==quote.ranges.length)throw Error('Work directory is bound to a different benchmark');
  if(state.completedAt)return state;
  for(const [i,take] of state.takes.entries()){
   if(take.state==='ready')continue;
+  const receiptFile=submissionFile(dir,quote.quoteId,i)+'.receipt.json';
+  if(['new','submitting','needs-reconciliation'].includes(take.state)){
+   try{
+    const recovered=JSON.parse(await readFile(receiptFile,'utf8'));
+    if(!validId(recovered.id))throw Error('Saved provider receipt is invalid.');
+    take.receipt=recovered.id;take.state='submitted';await save(file,state);
+   }catch(e){if(e.code!=='ENOENT')throw e;}
+  }
+  if(take.state==='failed')throw Error('Provider stopped this take; reconcile costs before evaluating another quote.');
   if(take.state==='submitting'||take.state==='needs-reconciliation')throw Error('Unknown paid submission; reconcile provider dashboard before taking action. Never repeat this POST.');
   if(take.state==='new'){
    if(transport.verifyCurrentPrice)await transport.verifyCurrentPrice();
    const input=await transport.stage(await prepare(i,quote.ranges[i]));
+   await claimSubmission(dir,quote.quoteId,i);
    take.state='submitting';take.submittedAt=clock();await save(file,state);
    try{
     const id=await transport.submit(input);
     if(!validId(id))throw Error('Missing receipt');
     take.receipt=id;
    }catch(e){
-    if(validId(e.receipt)){take.receipt=e.receipt;take.state='submitted';}
+    if(validId(e.receipt)){await save(receiptFile,{id:e.receipt});take.receipt=e.receipt;take.state='submitted';}
     else take.state='needs-reconciliation';
     await save(file,state);
     throw Error(take.receipt?'Paid confirmation uncertain; resume this same receipt only.':'Paid confirmation unknown; manual billing reconciliation required.');
    }
+   await save(receiptFile,{id:take.receipt});
    take.state='submitted';await save(file,state);
    // At most one new paid request per call. Existing receipts always resume.
    return state;
@@ -150,11 +189,17 @@ export async function advanceBenchmark({dir,quote,approval,transport,prepare,val
   if(take.state!=='submitted'||!validId(take.receipt))throw Error('Malformed benchmark state');
   const status=await transport.status(take.receipt);
   if(status.state==='pending')return state;
+  if(status.state==='failed'){
+   take.state='failed';take.providerStatus=['failed','canceled','aborted'].includes(status.providerStatus)?status.providerStatus:'failed';
+   take.computeSeconds=Number.isFinite(status.computeSeconds)?status.computeSeconds:null;await save(file,state);
+   throw Error('Provider stopped this take; reconcile costs before evaluating another quote.');
+  }
   if(status.state!=='ready')throw Error('Provider result unavailable; no automatic reprocessing');
   const dst=path.join(dir,'remote-'+i+'.mp4');
   const tmp=dst+'.'+randomUUID()+'.part';
   try{await transport.download(status.url,tmp);await validateOutput(tmp,quote.ranges[i]);await rename(tmp,dst);}finally{await rm(tmp,{force:true});}
-  take.state='ready';take.readyAt=clock();await save(file,state);
+  take.state='ready';take.readyAt=clock();
+  if(Number.isFinite(status.computeSeconds))take.computeSeconds=status.computeSeconds;await save(file,state);
  }
  await finalize();state.completedAt=clock();await save(file,state);
  return state;
@@ -165,20 +210,27 @@ function filters(w,h){
 }
 export async function prepareBenchmarkMedia({dir,video,vocals,quote}){
  const v=vstream(await probe(video));const w=v.width-v.width%2,h=v.height-v.height%2;
- const prepare=async(i,{start,end})=>{
+ const unchanged=async()=>{
+  if(await hash(video)!==quote.videoHash||await hash(vocals)!==quote.vocalHash)throw Error('The approved source or stem changed. New quote required.');
+ };
+ const prepare=async(i,{start,end,crop})=>{
+  await unchanged();
   const out=path.join(dir,'lead-'+i+'.mp4'),audio=path.join(dir,'vocals-'+i+'.wav');
-  await ff('-filter_threads','1','-i',video,'-an','-map','0:v:0','-vf',filters(w,h)+',trim=start_frame='+start+':end_frame='+end+',setpts=PTS-STARTPTS',...encode,out);
+  const cropFilter=crop?',crop='+[crop.width,crop.height,crop.x,crop.y].join(':'):'';
+  await ff('-filter_threads','1','-i',video,'-an','-map','0:v:0','-vf',filters(w,h)+',trim=start_frame='+start+':end_frame='+end+',setpts=PTS-STARTPTS'+cropFilter,...encode,out);
   await ff('-i',vocals,'-vn','-map','0:a:0','-af','aresample=48000,atrim=start_sample='+start*2000+':end_sample='+end*2000+',asetpts=PTS-STARTPTS','-ar','48000','-ac','1','-c:a','pcm_s16le',audio);
   const a=astream(await probe(audio));
   if(Number(vstream(await probe(out))?.nb_frames)!==end-start||Number(a?.duration_ts)!==(end-start)*2000)throw Error('Prepared video or vocal slice is not frame exact.');
+  await unchanged();
   return {video:out,audio};
  };
- const validateOutput=async(file,{start,end})=>{
+ const validateOutput=async(file,{start,end,crop})=>{
   const v=vstream(await probe(file));
-  if(!v||Math.abs(v.width/v.height-w/h)>.025||Math.abs(Number(v.duration)-(end-start)/fps)>1/fps+.001)
+  if(!v||Math.abs(v.width/v.height-(crop?crop.width/crop.height:w/h))>.025||Math.abs(Number(v.duration)-(end-start)/fps)>1/fps+.001)
    throw Error('Returned clip duration, dimensions or stream invalid; inspect provider output.');
  };
  const finalize=async()=>{
+  await unchanged();
   const clips=[];let previous=0;
   async function make(input,filter,n){
    const out=path.join(dir,'compare-'+clips.length+'.mp4');
@@ -186,9 +238,23 @@ export async function prepareBenchmarkMedia({dir,video,vocals,quote}){
    if(Number(vstream(await probe(out))?.nb_frames)!==n)throw Error('Corrected footage is missing frames; no timing stretch or automatic retry.');
    clips.push({file:path.basename(out),frames:n});
   }
-  for(const [i,{start,end}] of quote.ranges.entries()){
+  async function composite(i,{start,end,crop,mouthPatch:p}){
+   const n=end-start,x=crop.x+p.x,y=crop.y+p.y;
+   const feather=`clip(min(min(X,Y),min(W-1-X,H-1-Y))/6,0,1)*clip(min(N-1,${n}-N)/2,0,1)`;
+   const graph=`[0:v]${filters(w,h)},trim=start_frame=${start}:end_frame=${end},setpts=PTS-STARTPTS,split[full][src];`+
+    `[src]crop=${p.width}:${p.height}:${x}:${y}[original];`+
+    `[1:v]fps=24,scale=${crop.width}:${crop.height},setsar=1,trim=end_frame=${n},setpts=PTS-STARTPTS,crop=${p.width}:${p.height}:${p.x}:${p.y}[corrected];`+
+    `[original][corrected]blend=all_expr='A+(B-A)*${feather}':shortest=1[patch];`+
+    `[full][patch]overlay=${x}:${y}:shortest=1[v]`;
+   const out=path.join(dir,'compare-'+clips.length+'.mp4');
+   await ff('-filter_complex_threads','1','-i',video,'-i',path.join(dir,'remote-'+i+'.mp4'),'-filter_complex',graph,'-map','[v]','-an','-frames:v',String(n),...encode,out);
+   if(Number(vstream(await probe(out))?.nb_frames)!==n)throw Error('Localized correction did not preserve exact frame count.');
+   clips.push({file:path.basename(out),frames:n});
+  }
+  for(const [i,range] of quote.ranges.entries()){
+   const {start,end,crop}=range;
    if(start>previous)await make(video,filters(w,h)+',trim=start_frame='+previous+':end_frame='+start,start-previous);
-   await make(path.join(dir,'remote-'+i+'.mp4'),filters(w,h),end-start);
+   if(crop)await composite(i,range); else await make(path.join(dir,'remote-'+i+'.mp4'),filters(w,h),end-start);
    previous=end;
   }
   if(previous<quote.frames)await make(video,filters(w,h)+',trim=start_frame='+previous+':end_frame='+quote.frames,quote.frames-previous);
@@ -200,6 +266,8 @@ export async function prepareBenchmarkMedia({dir,video,vocals,quote}){
   await ff('-f','concat','-safe','1','-i',list,'-i',video,'-map','0:v:0','-map','1:a:0','-c','copy','-movflags','+faststart',temp);
   const p=await probe(temp);
   if(Number(vstream(p)?.nb_frames)!==quote.frames||!astream(p)||Math.abs(Number(astream(p).duration)-quote.frames/fps)>.05)throw Error('Corrected comparison is not the original soundtrack length');
+  const audioHash=async file=>(await ff('-i',file,'-map','0:a:0','-c:a','copy','-f','streamhash','-hash','sha256','-')).stdout;
+  if(await audioHash(video)!==await audioHash(temp))throw Error('Corrected comparison changed the original audio packets.');
   await ff('-i',temp,'-f','null','-');
   await rename(temp,path.join(dir,'corrected.mp4'));
  };

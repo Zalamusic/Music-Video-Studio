@@ -1,0 +1,17 @@
+{
+  "scope": {"tenantId":"owner-private","projectId":"music-study","revisionId":"rev-1"},
+  "order": {
+    "id":"music-study",
+    "renderBudgetUSD":8,
+    "plan":{
+      "songPath":"/absolute/private/obin/approved-13s.wav",
+      "photoPaths":["/absolute/private/obin/lead-front.png"],
+      "durationSeconds":13,
+      "format":"vertical",
+      "genre":"artist-supplied style",
+      "productionStyle":"story",
+      "creativeDirection":"Keep the approved person and original outfit. Show the progression specified by the artist. Keep the camera static."
+    }
+  },
+  "visual": {"protectedShotIds":["scene-1"]}
+}

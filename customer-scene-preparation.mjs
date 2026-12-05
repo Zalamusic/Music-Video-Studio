@@ -1,3 +1,5 @@
+import {attestVariableInputs,requireVariableRenderSnapshot} from './customer-variable-production.mjs';
+import {fingerprint} from './intelligence/oacaa/canonical.mjs';
 import path from 'node:path';
 import {realpath,readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
@@ -6,6 +8,12 @@ import {validateReferenceImage} from './customer-media-validation.mjs';
 export async function validateScenePreparation(plan,{root}={}){
  if(!path.isAbsolute(root||''))throw Error('Private frame root required');
  const base=await realpath(root);
+ if(plan.oacaaVariable){
+  const s=requireVariableRenderSnapshot(plan.oacaaVariable);
+  if(s.durationSeconds!==plan.durationSeconds||s.format!==plan.format||
+    fingerprint(await attestVariableInputs(base,plan))!==fingerprint(s.mediaProof))throw Error('Variable scene preparation no longer matches protected media');
+  return plan;
+ }
  const n=plan.durationSeconds/5;
  if(!Number.isInteger(n)||n<2||n>72||!Array.isArray(plan.sceneEngines)||plan.sceneEngines.length!==n||!Array.isArray(plan.scenePrompts)||plan.scenePrompts.length!==n)throw Error('Complete five-second scene plan required');
  const seen=new Set();

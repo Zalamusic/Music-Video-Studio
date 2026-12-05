@@ -27,8 +27,8 @@ const auth=async req=>req.headers['x-fixture-user']==='owner'?{id:owner,email:'c
  req.headers['x-fixture-user']==='wrong-email'?{id:owner,email:'stranger@example.invalid'}:null;
 let job;
 const coordinator={
- async create(plan){events.push(['created',plan.maximumEstimatedUSD]);assert.equal(plan.approved,true);job={id:randomUUID(),clips:[{status:'created',number:1}],status:'created'};return job;},
- async advance(){events.push(['fixture-render']);job.clips[0].status='ready';job.clips[0].pilotId='minimax:max:fixture-retry';job.clips[0].retryHistory=[{pilotId:'minimax:max:fixture-initial'}];job.status='ready';},
+ async create(plan){events.push(['created',plan.maximumEstimatedUSD]);assert.equal(plan.approved,true);job={id:randomUUID(),clips:[{status:'created',number:1,startSeconds:0,durationSeconds:5,engine:'minimax'}],status:'created'};return job;},
+ async advance(){events.push(['fixture-render']);job.clips[0].status='ready';job.clips[0].pilotId='minimax:max:fixture-retry';job.clips[0].retryHistory=[{pilotId:'minimax:fixture-initial'}];job.status='ready';},
  async read(id){assert.equal(id,job.id);return job;}
 };
 let paypalCalls=0;
@@ -92,7 +92,8 @@ try{
  assert.equal(result.actualProviderCostUSD,null);assert.equal(result.actualCostStatus,'not-verified');
  assert.deepEqual(result.quality,{technical:'verified',width:756,height:1344,fps:24,visualSamples:true,lipSyncAccuracy:'not-measured',naturalMotion:'not-measured',editorialQuality:'not-assessed'});
  assert.equal(result.authorizationType,'owner-test');assert.equal(result.paid,false);
- assert.deepEqual(result.providerRequests,[{scene:1,engine:'minimax',attempt:1,requestId:'fixture-initial'},{scene:1,engine:'minimax',attempt:2,requestId:'fixture-retry'}]);
+ assert.deepEqual(result.providerRequests,[{scene:1,engine:'minimax',endpoint:'fal-ai/minimax-h3-turbo/reference-to-video',attempt:1,current:false,requestId:'fixture-initial',pipelineStatus:null},{scene:1,engine:'minimax',endpoint:'minimax/h3-max/reference-to-video',attempt:2,current:true,requestId:'fixture-retry',pipelineStatus:'ready'}]);
+ assert.equal(result.productionPlan.shots[0].recordedEndpoint,'minimax/h3-max/reference-to-video');
  assert.deepEqual(events,[['created',4.125],['fixture-render'],['assemble',owner]]);
  assert.equal(orders.pendingRecovery().length,0);assert.equal(orders.rewards(owner,{liveEnabled:true}).qualifyingVideos,0);
  const reader=openOrders(databasePath);try{assert.equal(reader.get(oid).ownerAuthorization.userId,owner);assert.equal(reader.get(oid).payment,null);}finally{reader.close();}

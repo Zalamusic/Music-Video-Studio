@@ -23,8 +23,10 @@
 <label>Duration in seconds <input name="durationSeconds" type="number" min="10" max="360" step="5" value="15" required></label>
 <label>Orientation <select name="format"><option value="vertical">Vertical 9:16</option><option value="landscape">Landscape 16:9</option></select></label>
 <label>Creative direction <select name="creativeDirectionMode"><option value="obin">Let OBIN direct</option><option value="vision">Use your vision</option><option value="collaborative">Build on your ideas</option></select></label>
-<label>Production style <select name="productionStyle"><option value="auto">Let OBIN choose performance and story</option><option value="performance">Performance and lip sync</option><option value="story">Story without lip sync</option><option value="hybrid">Performance + Story</option></select></label>
+<label>Production style <select name="productionStyle"><option value="auto">Let OBIN choose performance and story</option><option value="performance">Performance and lip sync</option><option value="story">Story without lip sync</option><option value="hybrid">Performance + Story</option><option value="short-film">Short Film (soundtrack, no dialogue)</option></select></label>
 <label>Genre <input name="genre" maxlength="100"></label>
+<label id="ownerVariableMode" hidden><input type="checkbox" name="variableTimeline"> Review and quote the music-driven timeline (staging)</label>
+<p id="ownerVariablePlan" hidden></p>
 <label>Vibe <input name="vibe" maxlength="120"></label>
 <label class="owner-wide">Your creative direction <textarea name="creativeDirection" maxlength="6000" rows="4"></textarea></label>
 <label class="owner-wide owner-check"><input name="audioRightsConfirmed" type="checkbox" required> I have permission to use this soundtrack and these reference photos.</label>

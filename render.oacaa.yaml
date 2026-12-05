@@ -1,0 +1,22 @@
+# Opt-in Blueprint path for a SEPARATE authorized staging service. Import is not automatic.
+services:
+  - type: web
+    name: cutloopz-oacaa-qualification
+    runtime: docker
+    dockerfilePath: ./Dockerfile.oacaa
+    autoDeployTrigger: off
+    plan: starter
+    healthCheckPath: /healthz
+    disk:
+      name: oacaa-qualification-storage
+      mountPath: /var/data
+      sizeGB: 2
+    envVars:
+      - key: CUTLOOPZ_CUSTOMER_PRIVATE_ROOT
+        value: /var/data/oacaa
+      - key: CUTLOOPZ_OACAA_REASONING_ENABLED
+        value: "false"
+      - key: CUTLOOPZ_OACAA_RESEARCH_ENABLED
+        value: "false"
+      - key: CUTLOOPZ_OACAA_MODEL_PROBE_ENABLED
+        value: "false"

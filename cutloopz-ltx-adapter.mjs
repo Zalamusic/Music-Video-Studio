@@ -1,3 +1,5 @@
+import {createHash} from 'node:crypto';
+import {createReadStream} from 'node:fs';
 import {promises as fs} from 'node:fs';
 import {createSingleFalSubmit} from './customer-fal-submit.mjs';
 import {loadProviderImage} from './customer-provider-image.mjs';
@@ -28,10 +30,19 @@ export function createLtxAdapter({fal,fetchImpl=fetch,run=exec,submitOnce=create
  if(!fal?.queue||!fal?.storage)throw Error('fal client required');
  return {
  async health(){return {modelLoaded:!!process.env.FAL_KEY,modelId:LTX_MODEL}},
- async submit({songPath,photoPath,startSeconds,durationSeconds=5,format='landscape',creativePrompt='',allowPaidTest}){
+ async submit({songPath,photoPath,vocalWindow,startSeconds,durationSeconds=5,format='landscape',creativePrompt='',allowPaidTest}){
   if(allowPaidTest!=='yes'||!process.env.FAL_KEY)throw Error('Paid generation not authorized or configured');
   if(!Number.isFinite(startSeconds)||startSeconds<0||!Number.isFinite(durationSeconds)||durationSeconds<2||durationSeconds>10)throw Error('Invalid clip window');
   if(!['landscape','vertical'].includes(format)||creativePrompt.length>5000)throw Error('Invalid orientation or prompt exceeds 5000 characters');
+  if(vocalWindow){
+   const {startMs,endMs,stemSha256,scoreSha256}=vocalWindow;
+   if(!Number.isSafeInteger(startMs)||!Number.isSafeInteger(endMs)||startMs!==startSeconds*1000||
+      endMs-startMs!==durationSeconds*1000||!/^[a-f0-9]{64}$/.test(stemSha256)||!/^[a-f0-9]{64}$/.test(scoreSha256)||stemSha256===scoreSha256)
+    throw Error('Approved isolated vocal window and clip clock disagree');
+   const h=createHash('sha256');
+   for await(const chunk of createReadStream(songPath))h.update(chunk);
+   if(h.digest('hex')!==stemSha256)throw Error('Approved isolated vocal changed before the provider slice');
+  }
   const dir=await fs.mkdtemp(path.join(tmpdir(),'cl-ltx-'));
   try{
    const audio=path.join(dir,'clip.wav');

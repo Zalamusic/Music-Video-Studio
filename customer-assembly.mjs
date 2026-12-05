@@ -1,3 +1,5 @@
+import {requireVariableRenderSnapshot,variableClipEdit} from './customer-variable-production.mjs';
+import {fingerprint} from './intelligence/oacaa/canonical.mjs';
 import {editFilters,planFrameEdits} from './intelligence/obin-editing.mjs';
 import {compareSoundtrack,readPictureSignals} from './intelligence/obin-assembly-verification.mjs';
 import {execFile} from 'node:child_process';
@@ -10,8 +12,27 @@ const probe=async p=>JSON.parse((await run('ffprobe',['-v','error','-show_stream
 const duration=s=>Number(s?.duration);
 function finiteNear(a,b,delta){return Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=delta;}
 function fpsValue(value){const [a,b]=String(value).split('/').map(Number);return a/b;}
+// Local mechanical signals, not a creative failure verdict or a request to rerender.
+export function ocmeSignals(signals,clips){
+ const result=[];
+ for(const c of clips.slice(0,72)){
+  const start=c.startSeconds,end=start+c.durationSeconds,issues=[];
+  if((signals?.freeze??[]).some(x=>Number.isFinite(x.start)&&x.start<end&&Math.min(end,x.end??end)-Math.max(start,x.start)>=.8))issues.push('near-static span');
+  if((signals?.dark??[]).some(x=>Number.isFinite(x.start)&&x.start<end&&Math.min(end,x.end)-Math.max(start,x.start)>=.5))issues.push('near-black span');
+  if(issues.length)result.push({number:c.number,issues});
+ }
+ return result;
+}
 export function createAssembly({root,adapter,reviewQuality,synchronize}){return async job=>{
  if(!path.isAbsolute(root)||!/^[-a-f0-9]{36}$/.test(job.id)||job.status!=='ready'||!job.clips?.length)throw Error('Invalid assembly job');
+ if(job.oacaaVariable){
+  const v=requireVariableRenderSnapshot(job.oacaaVariable);
+  if(v.durationSeconds!==job.durationSeconds||v.format!==job.format||v.shots.length!==job.clips.length||v.shots.some((s,i)=>{
+   const c=job.clips[i];
+   return c.variableRenderKey!==s.renderKey||c.startSeconds!==s.startMs/1000||c.durationSeconds!==s.sourceMs/1000||
+    c.intelligence?.singing!==s.singing||fingerprint(c.intelligence?.edit??null)!==fingerprint(variableClipEdit(s));
+  }))throw Error('Approved variable picture edit changed before assembly');
+ }
  let t=0;for(const [i,c] of job.clips.entries()){if(c.number!==i+1||c.status!=='ready'||!c.pilotId||Math.abs(c.startSeconds-t)>1e-6||!Number.isFinite(c.durationSeconds)||c.durationSeconds<=0||!Number.isInteger(c.durationSeconds*24))throw Error('Invalid scene timeline');t+=c.durationSeconds;}
  if(Math.abs(t-job.durationSeconds)>1e-6)throw Error('Incomplete timeline');
  const dir=path.join(root,job.id);await fs.mkdir(dir,{recursive:true,mode:0o700});const work=await fs.mkdtemp(path.join(dir,'work-'));const output=path.join(dir,'final.mp4');
@@ -80,7 +101,7 @@ export function createAssembly({root,adapter,reviewQuality,synchronize}){return 
     }
    }
    const seconds=frames/24,speed=seconds/sourceSeconds;
-   const edits=editFilters(edit,seconds).map(f=>','+f).join('');
+   const edits=editFilters(edit,seconds,frames).map(f=>','+f).join('');
    // A guarded slow-motion insert uses a shorter source window and remaps its
    // timestamps; original track audio never enters the picture edit.
    const trim=edit.kind==='slow-motion'?'trim=duration='+sourceSeconds+',':'';
@@ -121,7 +142,7 @@ export function createAssembly({root,adapter,reviewQuality,synchronize}){return 
  await fs.writeFile(tempReport,JSON.stringify(report,null,2),{mode:0o600});
  await fs.rename(temp,output);
  await fs.rename(tempReport,reportPath);
- return {path:output,verified:true,technicalOnly:!reviewQuality,qualityReviewed:!!reviewQuality,qualityScope:report.creative,reportPath};
+ return {path:output,verified:true,technicalOnly:!reviewQuality,qualityReviewed:!!reviewQuality,qualityScope:report.creative,reportPath,...(job.ocmeProduction?{ocmeSignals:ocmeSignals(pictureSignals,job.clips)}:{})};
  }finally{await fs.rm(work,{recursive:true,force:true});}
 };}
 export async function customerDelivery({orders,user,id,root,now=Date.now()}){const o=orders.get(id);if(!user?.id||o?.userId!==user.id||!o.deliveryPath||o.reviewRequired)throw Error('Video unavailable');const expected=path.join(root,o.jobId,'final.mp4');if(o.deliveryPath!==expected||!/^[-a-f0-9]{36}$/.test(o.jobId))throw Error('Video unavailable');const real=await fs.realpath(expected);if(real!==expected)throw Error('Video unavailable');const s=await fs.stat(real);if(!s.isFile()||s.size<1||now-s.mtimeMs>=7*86400000)throw Error('Video expired');return {path:real,size:s.size,expiresAt:new Date(s.mtimeMs+7*86400000).toISOString()};}

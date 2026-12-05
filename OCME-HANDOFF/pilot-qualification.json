@@ -1,0 +1,120 @@
+{
+  "baseline": {
+    "file": "CutLoopz-OBIN-OACAA-Final-Directive-Qualification.zip",
+    "sha256": "e994df543f33ef34453f5645d315b05915b58e9b7ce3df4c9cc54f49c200bc63",
+    "tests": 402
+  },
+  "candidate": {
+    "nodeVersion": "22.23.5",
+    "nodePasses": {
+      "premiere": 20,
+      "cinematic": 63,
+      "music-director": 17,
+      "visual-preproduction": 30,
+      "oacaa": 42,
+      "oacaa-live": 72,
+      "oacaa-final": 31,
+      "film-school": 63,
+      "site-regression": 50,
+      "cinematic-long": 1
+    },
+    "pythonPasses": 23,
+    "passingTests": 412,
+    "optionalApprovedAudioTestInStandardSuite": "skipped there; successfully exercised separately on actual 60s and actual extensionless 10s inputs"
+  },
+  "actualLocalVocal": {
+    "durationSeconds": 60,
+    "model": "htdemucs-955717e8-cpu",
+    "alignment": {
+      "status": "zero-offset-verified",
+      "method": "exact-sample-grid-and-stereo-reconstruction",
+      "reconstructionCorrelation": 0.9999,
+      "relativeReconstructionError": 0.013,
+      "scanResolutionMs": 0.5,
+      "maxScannedOffsetMs": 16,
+      "bestOffsetEstimateMs": 0,
+      "verifiesLeadSingerOrPhonemeAlignment": false,
+      "sampleRate": 44100,
+      "channels": 2,
+      "sampleCount": 2646000,
+      "startSample": 0
+    },
+    "activityIntervals": 30,
+    "wallMs": 48217,
+    "performanceReviewed": false,
+    "privateAudioTransferred": false
+  },
+  "actualExtensionlessAudio": {
+    "durationSeconds": 10,
+    "model": "htdemucs-955717e8-cpu",
+    "alignment": {
+      "status": "zero-offset-verified",
+      "method": "exact-sample-grid-and-stereo-reconstruction",
+      "reconstructionCorrelation": 0.9999,
+      "relativeReconstructionError": 0.0138,
+      "scanResolutionMs": 0.5,
+      "maxScannedOffsetMs": 16,
+      "bestOffsetEstimateMs": 0,
+      "verifiesLeadSingerOrPhonemeAlignment": false,
+      "sampleRate": 44100,
+      "channels": 2,
+      "sampleCount": 441000,
+      "startSample": 0
+    },
+    "activityIntervals": 4,
+    "wallMs": 18654,
+    "performanceReviewed": false,
+    "privateAudioTransferred": false
+  },
+  "actualOwnerPreflight": {
+    "entry": "actual private app and 60s local CPU vocal preparation",
+    "totalDurationSeconds": 60,
+    "status": "lead-and-start-frame-review-required",
+    "candidateWindow": {
+      "startMs": 27000,
+      "endMs": 32000,
+      "coverage": 0.98
+    },
+    "wallSeconds": 65.7,
+    "paidLaunch": false,
+    "providerCalls": 0,
+    "privateTransfers": 0
+  },
+  "qualityIntegration": {
+    "cachedExactReceipt": true,
+    "structuredLocalDecode": true,
+    "independentFullCoverageConsensusGate": true,
+    "mockPaidReviewContractTests": true,
+    "externalLiveReviewersRegistered": false,
+    "verifiedVisibleLipSync": false
+  },
+  "runpod": {
+    "publishedFlexHourlyUSD": 0.75,
+    "tenMinutesComputeOnlyUSD": 0.125,
+    "priorSupportInquiryPending": true,
+    "requiredAllInHardCapUSD": 1,
+    "verifiedHardCap": false,
+    "launched": false
+  },
+  "proposedPilot": {
+    "capUSD": 11,
+    "falCapUSD": 10.9,
+    "geminiCapUSD": 0.1,
+    "newRenderSpendAllowedUSD": 0,
+    "costIllustrativeFalPictureAndOneLtxUSD": 4.9,
+    "costIllustrativeWithOptionalCorrectionUSD": 5.54,
+    "falExactVendorCapConfirmed": false,
+    "paidCorrectionsMaximum": 1,
+    "preparedVocalWindowSeconds": [
+      27,
+      32
+    ],
+    "externalAuthorizationGranted": false
+  },
+  "effects": {
+    "hostedRenderReleaseDeployed": false,
+    "publicProductionChanged": false,
+    "privateOutboundTransfers": 0,
+    "newPaidJobs": 0
+  }
+}

@@ -56,6 +56,13 @@ try{
  const plan=await service.prepare({...quote,id:'fixture-ten',ownerAuthorization:{verified:true}});
  assert.deepEqual(plan.sceneEngines,['kling','kling']);assert.equal(plan.sceneFrames.length,2);
  assert.match(plan.scenePrompts[0].prompt,/Artist instructions: Hold a still composition/);
+ const filmQuote=await service.prepareOrder(user,{...picked,productionStyle:'short-film',creativeDirection:'Setting: a rainy station. Goal: return a letter. Choice: leave it on the seat. Ending: its owner finds it.'});
+ assert.equal(filmQuote.plan.productionStyle,'short-film');
+ assert.equal(filmQuote.renderBudgetUSD,quote.renderBudgetUSD);
+ const film=await service.prepare({...filmQuote,id:'fixture-film',ownerAuthorization:{verified:true}});
+ assert.deepEqual(film.sceneEngines,['kling','kling']);
+ assert.match(film.scenePrompts[1].prompt,/owner finds it/);
+ assert.equal(calls,0);
  const job=await service.coordinator.create({...plan,approved:true,maximumEstimatedUSD:quote.renderBudgetUSD});
  const submitted=await service.coordinator.advance(job.id);
  assert.equal(submitted.clips[0].pilotId,'kling:fixture-1');assert.equal(received.duration,'5');

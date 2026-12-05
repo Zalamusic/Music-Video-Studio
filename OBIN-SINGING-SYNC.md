@@ -7,8 +7,7 @@ visible singing is sent to `fal-ai/ltx-2.3/audio-to-video`: it creates the shot
 conditioned with its audio; it is **not** a MuseTalk pass. A non-singing decision
 can route to a different model. The rendered file alone cannot identify any
 provider; the order's provider receipts and its shot metadata are needed to
-determine which shots were sent to LTX in the actual 15-second job. No receipt
-is inferred from cinematic or mouth movement.
+determine what was run. The latest audit matched the three receipt outputs to the attached footage: all three were MiniMax H3 Max. See OBIN-PRODUCTION-QUALITY-2026-12-04.md.
 
 ## Existing managed production
 
@@ -141,3 +140,58 @@ with the build argument `CUTLOOPZ_WITH_CPU_VOCALS=true`. Set
 FFmpeg, htdemucs weights/cache and CPU headroom in staging. This optional
 image path was not deployed or load-tested on Render. For the documented
 owner cut, use the offline CLI even if the production switch is off.
+
+## Pinned MuseTalk 1.5 owner research alternative
+
+For a separately approved research comparison using the same video, lead-only
+vocal stem and reviewed frame windows, make a separate private manifest and
+work directory. Add these manifest settings:
+
+    "provider": "musetalk-1.5",
+    "deadlineSeconds": 60,
+    "verifiedReplicateUSDPerComputeSecond": 0.0112,
+    "replicateResearchTermsReviewed": false
+
+Only after reviewing current account pricing/terms and approving the selected
+private media upload, set the terms flag to true and use
+`REPLICATE_API_TOKEN` in the operator shell. Do not add a model or key to the
+public Render app. The actual authenticated preflight verifies the model pin
+and input schema; account billing rates are **not** inferred from that
+endpoint. The adapter is limited to the published rate in this document; a
+different account rate or external terms require a fresh review and quote.
+Its `Cancel-After` (5–180 seconds, per range) requests a provider-side cancel;
+it is not an invoice or binding spend cap. At the public rate, 60 compute
+seconds corresponds to $0.672 (displayed estimate $0.68 for one range).
+[Replicate deadline billing](https://replicate.com/docs/topics/predictions/lifecycle/)
+says an aborted job that never starts is not billed; a started/canceled job
+can be billed for work done. A short deadline can also prevent cold workers
+from starting. No real processing duration or singing quality has been
+verified for this pinned community endpoint.
+
+MP4 and WAV slices are privately staged using the
+[Replicate files API](https://github.com/replicate/replicate-javascript#replicatefilescreate).
+Those uploads expire after 24 hours per the API docs. Audio and video use
+the same frame windows for both providers: 24 fps, integer start and
+exclusive end frame, no global duration or tempo change. Quote binds video
+and stem bytes, provider/model, deadline, frame windows and work directory;
+the source bytes are rechecked before and after preparation. One persistent
+paid claim per take plus durable provider receipts prevents repeated paid
+submissions on restart. Unknown acceptance still requires owner
+reconciliation. Provider compute seconds may appear in the receipt, but
+actual costs require invoice reconciliation. This path must not process
+public customer productions without a separate dependency and data-terms
+review.
+
+
+### Optional localized single-face crop
+
+For footage that contains other people outside the lead area, specify `crop`
+(full-source coordinates) and `mouthPatch` (coordinates inside the crop) on
+each selected segment. Both are objects with even integer `x`, `y`, `width`,
+`height`. Review every submitted frame; do not use if a second face, lead-face
+occlusion, or crossing head can enter the region. `onlyVisibleFaceIsLead`
+attests to the actual submitted crop. The benchmark returns only the feathered
+mouth patch to the picture, not the entire generated crop. A fixed patch is
+unsuitable when the artist moves too far. Review for seams, jaw movement and
+true singing accuracy before any promotion. The exact frame and sample
+windows, crop and patch positions are bound to the approved quote.

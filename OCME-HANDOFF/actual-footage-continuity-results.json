@@ -1,0 +1,138 @@
+{
+  "status": "IMPLEMENTED AND LOCALLY VERIFIED",
+  "nodeVersion": "22.16.0",
+  "parentPasses": 431,
+  "regressionPasses": 444,
+  "pythonPassed": 23,
+  "suiteResults": {
+    "premiere": {
+      "passed": 20,
+      "failed": 0,
+      "skipped": 0
+    },
+    "cinematic": {
+      "passed": 63,
+      "failed": 0,
+      "skipped": 0
+    },
+    "music-director": {
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0
+    },
+    "visual-preproduction": {
+      "passed": 30,
+      "failed": 0,
+      "skipped": 0
+    },
+    "oacaa": {
+      "passed": 42,
+      "failed": 0,
+      "skipped": 0
+    },
+    "oacaa-live": {
+      "passed": 72,
+      "failed": 0,
+      "skipped": 0
+    },
+    "oacaa-final": {
+      "passed": 50,
+      "failed": 0,
+      "skipped": 2
+    },
+    "film-school": {
+      "passed": 63,
+      "failed": 0,
+      "skipped": 0
+    },
+    "site-regression": {
+      "passed": 50,
+      "failed": 0,
+      "skipped": 0
+    },
+    "cinematic-long": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    "continuity": {
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0
+    },
+    "compatibility": {
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "compatibilitySuiteNotCountedAgain": true,
+  "finalAffectedSuitePassed": 11,
+  "decodedLocalComparison": {
+    "kind": "local-decoded-fixture-a-b",
+    "confirmedResetsBefore": 1,
+    "confirmedResetsAfter": 0,
+    "comparedContinuousEdgesBefore": 1,
+    "comparedContinuousEdgesAfter": 1,
+    "unchangedPrecedingShots": 1,
+    "replacedShots": 1,
+    "providerRequests": 0,
+    "incrementalVendorChargesUsd": 0,
+    "liveQualification": false,
+    "before": {
+      "openingVsPreviousOpening": 0,
+      "openingVsPreviousEnding": 0.062321,
+      "previousOpeningVsEnding": 0.062321,
+      "openingSequenceVsPreviousOpening": 0,
+      "openingSequenceVsPreviousEnding": 0.06282,
+      "previousOpeningMotion": 0.015395,
+      "currentOpeningMotion": 0.015395
+    },
+    "after": {
+      "openingVsPreviousOpening": 0.062321,
+      "openingVsPreviousEnding": 0,
+      "previousOpeningVsEnding": 0.062321,
+      "openingSequenceVsPreviousOpening": 0.062641,
+      "openingSequenceVsPreviousEnding": 0.045968,
+      "previousOpeningMotion": 0.015395,
+      "currentOpeningMotion": 0.015098
+    }
+  },
+  "existingWorkerComparison": {
+    "kind": "obin-continuity-worker-ab",
+    "confirmedResets": [
+      1,
+      0
+    ],
+    "cutDifference": [
+      0.062321,
+      0
+    ],
+    "changedShots": 1,
+    "preservedReceipts": 2,
+    "physicalPriorByteCheck": true,
+    "staleApprovalBlocked": true,
+    "clipOnlyInspectorBlocked": true,
+    "boundedCorrectionReservations": 1,
+    "newExternalCalls": 0,
+    "independentReviewer": "fixture-not-real"
+  },
+  "notQualified": [
+    "real artist identity",
+    "wardrobe on generated human footage",
+    "natural human locomotion",
+    "background realism",
+    "lip synchronization",
+    "creative pacing of the actual production",
+    "operator minutes on live production",
+    "actual vendor costs",
+    "production delivery through hosted Render"
+  ],
+  "effects": {
+    "deployed": false,
+    "gpuResourcesStarted": 0,
+    "livePaidJobs": 0,
+    "privateMediaOutbound": 0,
+    "actualVendorChargesUSD": 0
+  }
+}

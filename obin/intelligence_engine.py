@@ -10,6 +10,7 @@ import os
 import json
 import hashlib
 import argparse
+import subprocess
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -493,7 +494,24 @@ def export_knowledge():
 
     atomic_json(EXPORT_PATH, export)
 
+    # Study-only unless an operator has reviewed the exact export records.
+    # The Node entrypoint re-runs the offline review gate before quarantine.
+    ocme = "disabled"
+    if os.getenv("OBIN_OCME_IMPORT_ENABLED") == "true":
+        runner = Path(__file__).resolve().parent.parent / "scripts" / "ocme-manage.mjs"
+        manifest = os.getenv("OBIN_OCME_OPERATOR_REVIEWS", "")
+        if not manifest or not Path(manifest).is_absolute():
+            ocme = "study-only"
+        else:
+            try:
+                subprocess.run(["node", str(runner), "import-research", str(EXPORT_PATH.resolve()), manifest],
+                               check=True, timeout=15, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                ocme = "quarantined"
+            except (OSError, subprocess.SubprocessError):
+                ocme = "deferred"
+
     return {
+        "ocme_import": ocme,
         "status": "KNOWLEDGE_EXPORTED",
         "records": len(export["records"]),
         "path": str(EXPORT_PATH),
